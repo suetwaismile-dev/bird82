@@ -54,7 +54,7 @@ header.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1p
 .gsearch{flex:1 1 220px;display:flex;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:0 10px;min-height:44px}
 .gsearch input{border:0;outline:0;background:transparent;flex:1;font-size:16px;padding:8px 6px;min-height:0}
 .me{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
-select,input[type=text],input[type=date],input[type=url],input[type=search],textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:16px;min-height:44px;color:var(--ink)}
+select,input[type=text],input[type=number],input[type=date],input[type=url],input[type=search],textarea{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:16px;min-height:44px;color:var(--ink)}
 main{padding:18px max(3vw,16px) 110px;max-width:1080px}
 .ph h1{margin:0;font-size:clamp(26px,3.4vw,36px);line-height:1.1}
 .ph .desc{color:var(--mut);margin:6px 0 0}
@@ -150,6 +150,7 @@ body{-webkit-user-select:none;user-select:none}
 mark{-webkit-user-select:text;user-select:text}
 .at{color:var(--acct);font-weight:700}
 .gapt td{vertical-align:top;min-width:160px}.gapt td:first-child{min-width:220px}.gapt td>div{margin-bottom:4px}@media(max-width:600px){.gapt table,.gapt tbody,.gapt tr,.gapt td{display:block;min-width:0!important;border:0}.gapt tr:first-child{display:none}.gapt tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px 10px;background:var(--card)}.gapt td{padding:4px 0}.gapt td:before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}.gapt td:first-child:before{display:none}}
+.sprow{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 4.5em 2.6em;gap:6px;margin-bottom:6px}.sprow .btn{padding:0;min-width:0}.rank .r.unk .bar{background:var(--line)}.rank .r.unk span{color:var(--mut)}.stats .chips{margin:2px 0 4px}.stats .r{grid-template-columns:7em minmax(0,1fr) 8.5em}.stats .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:600px){.stats .r{grid-template-columns:5.5em minmax(0,1fr) 7em;font-size:13px}}
 .caseline{display:grid;gap:0;border-left:2px solid var(--line);margin-left:6px}.cl{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:8px 0 8px 14px;position:relative}.cl:before{content:'';position:absolute;left:-6px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--acc)}.cld{color:var(--mut);font-size:13px;padding-top:2px}.clb{display:grid;gap:2px}.clt{all:unset;cursor:pointer;font-weight:600;line-height:1.4}.clt:hover{text-decoration:underline}@media(max-width:600px){.cl{grid-template-columns:1fr;gap:2px}}
 .places{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-top:14px}
 .place{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}
@@ -295,7 +296,7 @@ const SECS=[
  {id:'field',b:0,n:'田野调查报告',d:'每次去现场的完整记录。正文可以划线写备注。',z:'跑现场辛苦了，记得喝水，也记得写下来。',ex:[['people','同去组员']]},
  {id:'cols',b:0,n:'专栏',d:'按主题长期整理。一篇可以放进几个专栏，也可以自己开新专栏。',z:'慢慢写，专栏是我们自己的小杂志。',ex:[]},
  {id:'people',b:1,n:'人物整理',d:'调查里出现过的人，按人归档相关资料。',z:'记人的时候也记得尊重人，私人信息只给组内看。',ex:[['role','身份'],['org','所属机构']]},
- {id:'timeline',b:1,n:'放生记录',d:'已经发生过的放生事件，按日期排列，并统计放生最多的地点。',z:'记录越长，我们越看得清规律。',ex:[['site','地点'],['count','数量'],['species','物种']]},
+ {id:'timeline',b:1,n:'放生记录',d:'已经发生过的放生事件，按日期排列，并统计放生最多的地点。',z:'记录越长，我们越看得清规律。',ex:[['site','地点'],['species','物种和数量'],['count','总数'],['who','谁放的'],['from','动物从哪来']]},
  {id:'calendar',b:1,n:'放生日历',d:'寺庙和组织已经排好的放生活动，按日期从近到远，提前知道才能提前去。',z:'下一场在哪，谁有空去看看？',ex:[['site','地点/寺庙'],['repeat','重复规律'],['species','预计物种']]},
  {id:'species',b:1,n:'物种记录',d:'每个被放生物种的基本情况和生态风险，自动连到时间线里出现过它的事件。',z:'认识它们，才知道放出去会怎样。',ex:[['alien','是否外来物种'],['risk','生态风险']]},
  {id:'law',b:1,n:'法律条文与划线意见',d:'贴上法条原文，选中任何一段就能划线写备注或修改意见，其他人可以回复。',z:'法条读起来累，划一句算一句。',ex:[['statute','法规名称'],['article','条款'],['suggest','整体修改意见']],bodyLabel:'法条原文'},
@@ -562,14 +563,45 @@ function gapTablePage(){const {rows,free}=gapRows();
 function gapExport(kind){const d=gapTableData();
   const tsv=d.map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
   navigator.clipboard.writeText(tsv).then(()=>toast('预览里不能下载，已复制成表格，去 Excel 或 Word 粘贴'),()=>toast('这个浏览器不让复制'))}
+/* 放生统计：物种和数量、谁放的、动物从哪来 */
+const WHO=['寺庙法会','民间自发','官方增殖放流','救助放归'],FROM=['花鸟市场','养殖场','野外捕捉'],UNITS=['只','尾','条','头','羽','斤','笼','袋'];
+function parseSp(txt){const out=[];String(txt||'').split(/[、，,;；]|\s和\s/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
+  if(/^未放/.test(p))return;const note=(p.match(/[（(]([^）)]*)[）)]/)||[])[1]||'',q=p.replace(/[（(][^）)]*[）)]/g,'').trim();
+  const m=q.match(/^(.*?)\s*约?\s*([\d.]+)\s*(万)?\s*余?\s*(只|尾|条|头|羽|斤|笼|袋|个)?\s*$/);
+  if(m&&m[1].trim())out.push({n:m[1].trim().replace(/约$/,''),c:Math.round(+m[2]*(m[3]?10000:1)),u:m[4]||'',note});else if(q)out.push({n:q,c:null,u:'',note})});return out}
+function spRows(it){const ex=it.ex||{};if(Array.isArray(ex.sp)&&ex.sp.length)return ex.sp;const r=parseSp(ex.species);const c=+ex.count;
+  if(c&&r.length===1&&r[0].c==null)r[0].c=c;return r}
+const spText=rows=>rows.filter(r=>r.n).map(r=>r.n+(r.c!=null&&r.c!==''?' '+r.c+(r.u?' '+r.u:''):'')+(r.note?'（'+r.note+'）':'')).join('、');
+function spTotal(it){const r=spRows(it),k=r.filter(x=>x.c!=null);if(k.length)return k.reduce((a,x)=>a+x.c,0);return +(it.ex&&it.ex.count)||null}
+const unk=v=>!v||v==='不明';
+function statsBlock(){const tl=seen().filter(i=>i.sec==='timeline'),by=S.stBy||'sp';const B={},N={};
+  const add=(k,v)=>{B[k]=(B[k]||0)+(v||0);N[k]=(N[k]||0)+1};
+  tl.forEach(it=>{if(by==='sp'){const r=spRows(it);if(!r.length)add('不明',null);else r.forEach(x=>add(x.n,x.c))}
+    else if(by==='site')add((it.ex&&it.ex.site)||it.place||'不明',spTotal(it));
+    else if(by==='who')add(unk(it.ex&&it.ex.who)?'不明':it.ex.who,spTotal(it));
+    else if(by==='from')add(unk(it.ex&&it.ex.from)?'不明':it.ex.from,spTotal(it));
+    else add((it.d1||'').slice(0,4)||'不明',spTotal(it))});
+  const cnt=by==='who'||by==='from';const rows=Object.keys(N).sort((a,b)=>(a==='不明')-(b==='不明')||(by==='year'?b.localeCompare(a):(cnt?N[b]-N[a]:B[b]-B[a])||N[b]-N[a]));
+  const val=k=>cnt?N[k]:B[k],mx=Math.max(1,...rows.filter(k=>k!=='不明').map(val),...(rows.length===1?rows.map(val):[]));
+  const kn=tl.filter(i=>spTotal(i)!=null).length,tot=tl.reduce((a,i)=>a+(spTotal(i)||0),0);
+  const tabs=[['sp','物种'],['site','地点'],['who','谁放的'],['from','动物从哪来'],['year','年份']];
+  return `<div class="rank stats"><div class="sec">放生统计</div><div class="chips">${tabs.map(([k,n])=>`<button data-stby="${k}" aria-pressed="${by===k}">${n}</button>`).join('')}</div>
+  <div class="small">${tl.length} 次放生记录，其中 ${kn} 次有数量，已知一共约 ${tot.toLocaleString()} 只/尾。${cnt?'下面按记录次数排。':'条长按已知数量算，右边是数量和次数。'}</div>
+  ${(S.stAll?rows:rows.slice(0,12)).map(k=>{const g=k==='不明';const v=val(k);return `<div class="r${g?' unk':''}"><span title="${esc(k)}">${esc(k)}</span><div class="bar" style="width:${g?100:Math.max(2,v/mx*100).toFixed(0)}%"></div><span>${cnt?N[k]+' 次':(B[k]?B[k].toLocaleString():'数量不明')+(N[k]>1||!B[k]?' · '+N[k]+' 次':'')}</span></div>`}).join('')}
+  ${rows.length>12?`<button class="btn ghost" data-stall="1">${S.stAll?'收起':'看全部 '+rows.length+' 项'}</button>`:''}
+  <div class="small">“不明”是还没查到或没填的，灰色单独列出来。</div></div>`}
+function spEditor(d){const rows=spRows({ex:d.ex||{}});if(!rows.length)rows.push({n:'',c:null,u:'只',note:''});
+  const names=[...new Set([...seen().filter(i=>i.sec==='species').map(i=>i.title),...seen().filter(i=>i.sec==='timeline').flatMap(i=>spRows(i).map(x=>x.n))].filter(Boolean))];
+  const opt=(v,arr,o)=>`<option value="">${o}</option>`+arr.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')+(v&&!arr.includes(v)&&v!=='不明'?`<option selected value="__o">其他：${esc(v)}</option>`:'')+'<option value="__o">其他（自己写）</option>';
+  const sel=(k,l,arr)=>{const v=(d.ex||{})[k]||'',other=v&&!arr.includes(v)&&v!=='不明';return `<label>${l}<select id="x-${k}" data-other="${k}">${opt(v,arr,'不明')}</select><input type="text" id="x-${k}-o" placeholder="自己写" value="${other?esc(v):''}" style="margin-top:6px;${other?'':'display:none'}"></label>`};
+  return `<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">物种和数量（物种从“物种记录”里选，也可以写新的；数量不知道就空着）</div><div id="spRows">${rows.map(spRow).join('')}</div><button type="button" class="btn ghost" id="spAdd">+ 再加一种</button><datalist id="spdl">${names.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
+  ${sel('who','谁放的',WHO)}${sel('from','动物从哪来',FROM)}`}
+const spRow=r=>`<div class="sprow"><input type="text" list="spdl" placeholder="物种" value="${esc(r.n||'')}" data-sp="n"><input type="number" min="0" inputmode="numeric" placeholder="数量" value="${r.c!=null?r.c:''}" data-sp="c"><select data-sp="u">${UNITS.map(u=>`<option${(r.u||'只')===u?' selected':''}>${u}</option>`).join('')}</select><input type="hidden" data-sp="note" value="${esc(r.note||'')}"><button type="button" class="btn ghost" data-sprm="1" aria-label="删掉这一种">✕</button></div>`;
+function readSp(){return [...document.querySelectorAll('#spRows .sprow')].map(el=>{const g=k=>el.querySelector(`[data-sp="${k}"]`).value.trim();const c=g('c');return {n:g('n'),c:c===''?null:Math.round(+c),u:g('u'),note:g('note')}}).filter(r=>r.n)}
 function secPage(sec){
   const s=SEC[sec],list=filtered(sec);
   let extra='';
-  if(sec==='timeline'){
-    const by={};seen().filter(i=>i.sec==='timeline').forEach(i=>{const k=i.ex.site||'未填';by[k]=(by[k]||0)+(+i.ex.count||0)});
-    const r=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=r[0]?.[1]||1;
-    extra=`<div class="rank"><div class="sec">放生最多的地点（按记录里的数量加总）</div>${r.map(([k,v])=>`<div class="r"><span>${esc(k)}</span><div class="bar" style="width:${(v/mx*100).toFixed(0)}%"></div><span>${v}</span></div>`).join('')}<div class="small">按大家填的放生记录自动算。</div></div>`;
-  }
+  if(sec==='timeline')extra=statsBlock();
   if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">法律缺口对照表</div><div class="small" style="margin-bottom:6px">每个缺口对上相关法条、条款和修改意见，一张表看完，可以导出 Excel 或 Word。</div><button class="btn lineb" data-p="gaptable">打开对照表</button></div><div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
   if(sec==='calendar'){const up=seen().filter(i=>i.sec==='calendar'&&i.d1>=today()).sort((a,b)=>a.d1.localeCompare(b.d1));extra=up.length?`<div class="rank"><div class="sec">接下来最近的一场</div><div><b>${esc(up[0].title)}</b>，${esc(up[0].d1)}，<span class="days">${(()=>{const d=Math.ceil((new Date(up[0].d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d?'还有 '+d+' 天':'就是今天'})()}</span></div><div class="small">日期是示例，正式版按大家填的排程自动排。</div></div>`:''}
@@ -719,7 +751,7 @@ function form(sec,it){
   <label>${s.bodyLabel||'详细内容'}<textarea id="fB" rows="6">${esc(d.body)}</textarea></label>
   ${sec!=='law'&&seen().some(x=>x.sec==='law')?`<details id="ciBox"><summary class="small" style="cursor:pointer">插入法条引用</summary><input type="search" id="ciQ" placeholder="打几个字找法条" aria-label="找法条" style="width:100%;margin-top:6px"><div class="pick" id="ciRes" style="margin-top:6px"></div><div class="small">点一条，会在光标处插入「《法规》条款：原文」，并自动加进关联。</div></details>`:''}
   ${it&&it.notes.length?'<p class="small" style="margin:0">改了正文的话，对不上原文的划线会先隐藏，划线备注本身还留着。</p>':''}
-  ${s.ex.filter(([k])=>k!=='done').map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
+  ${sec==='timeline'?spEditor(d):''}${s.ex.filter(([k])=>k!=='done'&&!(sec==='timeline'&&['species','count','who','from'].includes(k))).map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
   ${(S.cases||[]).length?`<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">属于哪些案件（可不填；写到案件名字的资料会自动算进去）</div><div class="chips" id="czChips"></div></div>`:''}
   <div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">关联（可不填）：连到相关的人物、地点、线索、法条等</div><div class="chips" id="lkChips"></div><input type="text" id="lkQ" placeholder="打几个字找资料" aria-label="找要关联的资料" style="width:100%;margin-top:6px"><div class="pick" id="lkRes" style="margin-top:6px"></div></div>
   <label>原文语言<select id="fLang">${[['zh','中文'],['en','英文'],['ja','日文'],['other','其他外文']].map(([k,l])=>`<option value="${k}"${d.lang===k?' selected':''}>${l}</option>`).join('')}</select></label>
@@ -742,7 +774,8 @@ function form(sec,it){
   if($('ciQ')){$('ciQ').oninput=ciDraw;$('ciBox').ontoggle=ciDraw}
   $('fAuto').onclick=()=>{const v=autoSum($('fB').value,60);if(!v){toast('正文还空着');return}$('fS').value=v;toast('提好了，可以再改改')};
   $('lkQ').oninput=()=>{const q=$('lkQ').value.trim().toLowerCase();$('lkRes').innerHTML=q?seen().filter(x=>x.id!==d.id&&!lk.includes(x.id)&&x.title.toLowerCase().includes(q)).slice(0,5).map(x=>`<button type="button" data-lka="${x.id}"><b>${esc(x.title)}</b><span>${esc(SEC[x.sec].n)}</span></button>`).join('')||'<div class="small">没找到</div>':''};
-  $('shB').onclick=e=>{const rm=e.target.closest('[data-rm]'),cb=e.target.closest('[data-cs]');if(rm){pf.splice(+rm.dataset.rm,1);drawPf();return}if(cb){const c=cb.dataset.cs,k=cs.indexOf(c);k<0?cs.push(c):cs.splice(k,1);drawCs();return}const cz=e.target.closest('[data-cz]');if(cz){const c=+cz.dataset.cz,k=czs.indexOf(c);k<0?czs.push(c):czs.splice(k,1);drawCz();return}const ci=e.target.closest('[data-cins]');if(ci){const L=find(+ci.dataset.cins),ta=$('fB'),c=citeOf(L),p0=ta.selectionStart??ta.value.length,p1=ta.selectionEnd??p0,pre=ta.value.slice(0,p0),add=(pre&&!pre.endsWith('\n')?'\n':'')+c+'\n';ta.value=pre+add+ta.value.slice(p1);try{ta.selectionStart=ta.selectionEnd=p0+add.length}catch{}if(!lk.includes(L.id)&&L.id!==d.id){lk.push(L.id);drawLk()}toast('插入了，也连上关联了');return}const a=e.target.closest('[data-lka]'),x=e.target.closest('[data-lkx]');if(a){lk.push(+a.dataset.lka);$('lkQ').value='';$('lkRes').innerHTML='';drawLk()}if(x){lk=lk.filter(i=>i!==+x.dataset.lkx);drawLk()}};
+  $('shB').onchange=e=>{const t=e.target;if(t.dataset.other){const o=$('x-'+t.dataset.other+'-o');if(o){o.style.display=t.value==='__o'?'':'none';if(t.value==='__o')o.focus()}}};
+  $('shB').onclick=e=>{if(e.target.id==='spAdd'){$('spRows').insertAdjacentHTML('beforeend',spRow({n:'',c:null,u:'只',note:''}));$('spRows').lastElementChild.querySelector('input').focus();return}const sr=e.target.closest('[data-sprm]');if(sr){sr.closest('.sprow').remove();return}const rm=e.target.closest('[data-rm]'),cb=e.target.closest('[data-cs]');if(rm){pf.splice(+rm.dataset.rm,1);drawPf();return}if(cb){const c=cb.dataset.cs,k=cs.indexOf(c);k<0?cs.push(c):cs.splice(k,1);drawCs();return}const cz=e.target.closest('[data-cz]');if(cz){const c=+cz.dataset.cz,k=czs.indexOf(c);k<0?czs.push(c):czs.splice(k,1);drawCz();return}const ci=e.target.closest('[data-cins]');if(ci){const L=find(+ci.dataset.cins),ta=$('fB'),c=citeOf(L),p0=ta.selectionStart??ta.value.length,p1=ta.selectionEnd??p0,pre=ta.value.slice(0,p0),add=(pre&&!pre.endsWith('\n')?'\n':'')+c+'\n';ta.value=pre+add+ta.value.slice(p1);try{ta.selectionStart=ta.selectionEnd=p0+add.length}catch{}if(!lk.includes(L.id)&&L.id!==d.id){lk.push(L.id);drawLk()}toast('插入了，也连上关联了');return}const a=e.target.closest('[data-lka]'),x=e.target.closest('[data-lkx]');if(a){lk.push(+a.dataset.lka);$('lkQ').value='';$('lkRes').innerHTML='';drawLk()}if(x){lk=lk.filter(i=>i!==+x.dataset.lkx);drawLk()}};
   let pf=(d.files||[]).map(f=>({...f,vers:f.vers.map(v=>({...v}))})),cs=[...(d.cols||[])],czs=[...((d.ex&&d.ex.cases)||[])];
   const drawPf=()=>{$('fList').innerHTML=pf.map((f,i)=>`<div class="frow"><span style="font-size:14px">${esc(f.name)} · ${KIND(f.name)} · ${esc(f.vers[0].s)}${f.isNew?' · 新加':''}</span><button type="button" class="exp" data-rm="${i}">移除</button><input type="text" data-cap="${i}" value="${esc(f.cap||'')}" placeholder="说明（可不填）" aria-label="附件说明"></div>`).join('')||'<div class="small">还没有附件</div>'};
   drawPf();
@@ -760,6 +793,8 @@ function form(sec,it){
     const v={files,cols:cs,links:lk,lang:$('fLang').value,snap:d.snap||null,title:$('fT').value.trim(),sum:$('fS').value.trim(),body:$('fB').value,src:$('fSrc').value.trim(),place:$('fP').value.trim(),d1:$('fD1').value,d2:$('fD2').value,topic:$('fTop')?$('fTop').value:d.topic,tags:$('fG').value.split(/[,，\s]+/).filter(Boolean),vis:$('fV').value,anon:$('fA').checked,ex:{...d.ex}};
     s.ex.forEach(([k])=>{if($('x-'+k))v.ex[k]=$('x-'+k).value.trim()});
     if(czs.length)v.ex.cases=czs;else delete v.ex.cases;
+    if(sec==='timeline'){const sp=readSp();if(sp.length){v.ex.sp=sp;v.ex.species=spText(sp);const k=sp.filter(r=>r.c!=null);if(k.length)v.ex.count=String(k.reduce((a,r)=>a+r.c,0))}else{delete v.ex.sp;v.ex.species=''}
+      ['who','from'].forEach(k=>{const x=$('x-'+k);if(!x)return;v.ex[k]=x.value==='__o'?$('x-'+k+'-o').value.trim():x.value})}
     if(!v.title.trim()){toast('证物还没贴标签：标题要填');$('fT').focus();return}
     const ok=$('fOk');ok.disabled=true;ok.textContent='保存中……';
     const upAll=async id=>{for(const [k,[g,file]] of ups.entries()){ok.textContent=`上传附件 ${k+1}/${ups.length}……`;const u=await uploadFile(id,file,g.clean,v=>{ok.textContent=`上传附件 ${k+1}/${ups.length}（${Math.round(v*100)}%）`});g.vers=[{...g.vers[0],...u}];g._src=file}};
@@ -893,6 +928,8 @@ document.addEventListener('click',e=>{
   if(t.id==='fab'||t.id==='fab2'){if(t.id==='fab'&&SEC[S.page])form(S.page,null);else sheet('添加到哪里？',`<div class="pick">${BLOCKS.map((b,bi)=>`<h3>${b}</h3>`+SECS.filter(s=>s.b===bi).map(s=>`<button data-addto="${s.id}"><b>${s.n}</b><span>${s.d}</span></button>`).join('')).join('')}</div>`,'');return}
   if(t.dataset.goto){const it=find(t.dataset.goto);go(it.sec);S.open[it.id]=true;render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'});return}
   if(t.dataset.fadd!==undefined){e.preventDefault();S._preFolder=t.dataset.fadd;form('files',null);S._preFolder='';return}
+  if(t.dataset.stby){S.stBy=t.dataset.stby;S.stAll=false;render();return}
+  if(t.dataset.stall){S.stAll=!S.stAll;render();return}
   if(t.dataset.gapx){gapExport(t.dataset.gapx);return}
   if(t.dataset.case){S.caseId=+t.dataset.case;S.caseSec='';render();scrollTo(0,0);return}
   if(t.id==='caseBack'){S.caseId=0;render();return}
