@@ -377,7 +377,7 @@ function bodyHTML(it){
   const lbl=SEC[it.sec].bodyLabel;
   return `<div>${lbl?`<div class="sec">${lbl}</div>`:''}<div class="txt btxt" data-body="${it.id}">${h}</div>
   <div class="hlbar" style="margin-top:6px">${member()?'<span>选中上面任何一段文字，就能划线写备注。</span>':''}${S.mem.length?`<span>只显示 ${S.mem.map(nm).map(esc).join('、')} 的划线</span>`:''}${it.notes.length?`<button class="exp" data-hidehl="1">${S.hideHL?'显示划线':'隐藏划线'}</button>`:''}</div></div>
-  ${vis.length?`<div><div class="sec">划线备注 ${vis.length} 条${vis.length<it.notes.length?`（另有 ${it.notes.length-vis.length} 条被筛选隐藏）`:''}</div><div class="notes">${vis.slice().sort((x,y)=>x.s-y.s).map(n=>`<div class="note" id="note-${it.id}-${n.id}"><q>${esc(n.q)}</q><span class="k">${esc(n.k)}</span>${dot(n.by)}<b>${esc(nm(n.by))}</b> <span class="small">${esc(n.at)}</span><div>${mt(n.t)}</div>${n.rep.filter(x=>memOK(x.by)).map(r=>`<div class="rep">${dot(r.by)}<b>${esc(nm(r.by))}</b> <span class="small">${esc(r.at)}</span><div>${mt(r.t)}</div></div>`).join('')}${member()?`<form class="cin" data-rp="${it.id}:${n.id}" style="margin-top:6px"><input type="text" id="rp-${it.id}-${n.id}" placeholder="回复这条划线，可以 @名字" aria-label="回复划线"><button class="btn ghost">回复</button></form>`:''}</div>`).join('')}</div></div>`:''}`;
+  ${vis.length?`<div><div class="sec">划线备注 ${vis.length} 条${vis.length<it.notes.length?`（另有 ${it.notes.length-vis.length} 条被筛选隐藏）`:''}</div><div class="notes">${vis.slice().sort((x,y)=>x.s-y.s).map(n=>`<div class="note" id="note-${it.id}-${n.id}"><q>${esc(n.q)}</q><span class="k">${esc(n.k)}</span>${dot(n.by)}<b>${esc(nm(n.by))}</b> <span class="small">${esc(n.at)}</span>${member()&&(n.by===S.me||ADMIN.includes(S.me))?` <button class="exp" type="button" data-dn="${it.id}:${n.id}" style="float:right">删除</button>`:''}<div>${mt(n.t)}</div>${n.rep.filter(x=>memOK(x.by)).map(r=>`<div class="rep">${dot(r.by)}<b>${esc(nm(r.by))}</b> <span class="small">${esc(r.at)}</span><div>${mt(r.t)}</div></div>`).join('')}${member()?`<form class="cin" data-rp="${it.id}:${n.id}" style="margin-top:6px"><input type="text" id="rp-${it.id}-${n.id}" placeholder="回复这条划线，可以 @名字" aria-label="回复划线"><button class="btn ghost">回复</button></form>`:''}</div>`).join('')}</div></div>`:''}`;
 }
 
 function itemHTML(it){
@@ -741,6 +741,7 @@ document.addEventListener('click',e=>{
   if(t.id==='menu'||t.id==='tabMenu'){$('side').classList.toggle('on');$('scrim').classList.toggle('on',$('side').classList.contains('on'));return}
   if(t.id==='tabSearch'){scrollTo(0,0);$('gq').focus();return}
   if(t.id==='shX'){close();return}
+  if(t.dataset.dn){const [iid,nid]=t.dataset.dn.split(':'),it=find(iid),n=it&&it.notes.find(x=>String(x.id)===nid);if(!n)return;sheet('删除这条划线？',`<p style="margin:0">「${esc(n.q.slice(0,60))}」上的${esc(n.k||'备注')}和它下面的回复会一起删掉，不能恢复。</p>`,'<button class="btn ghost" id="dnNo">取消</button><button class="btn acc" id="dnYes">删除</button>');$('dnNo').onclick=close;$('dnYes').onclick=()=>{it.notes=it.notes.filter(x=>x!==n);if(n._s&&n.id)(S._delNotes||(S._delNotes=[])).push(n.id);close();render();toast('划线删掉了')};return}
   if(t.id==='admBtn'){adminSheet();return}
   if(t.id==='impBtn'){importSheet();return}
   if(t.id==='outBtn'){sb.auth.signOut();return}
@@ -818,6 +819,7 @@ async function runSync(){if(syncing){again=true;return}syncing=true;
 const chk=({error})=>{if(error)throw error};
 async function syncOnce(){
   for(const id of S._purge.splice(0))chk(await sb.rpc('purge_item',{iid:id}));
+  for(const id of (S._delNotes||[]).splice(0))chk(await sb.from('notes').delete().eq('id',id));
   for(const it of S.items){
     const row=rowOf(it),base=it._row||{},ch={};
     for(const k in row)if(JSON.stringify(row[k])!==JSON.stringify(base[k]))ch[k]=row[k];
