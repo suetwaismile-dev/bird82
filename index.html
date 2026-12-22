@@ -350,7 +350,7 @@ function navHTML(){
   <button data-p="home" aria-current="${S.page==='home'}">首页</button>
   <button data-p="log" aria-current="${S.page==='log'}">动态<span>谁做了什么</span></button>
   ${member()&&(S.pins[S.me]||[]).length?`<h3 style="font-size:13px;color:var(--sideblk);margin:12px 10px 2px">我置顶的</h3>`+(S.pins[S.me]||[]).filter(x=>SEC[x]).map(x=>`<button data-p="${x}" aria-current="false">★ ${SEC[x].n}</button>`).join(''):''}
-  ${BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}" aria-current="${S.page===s.id}">${s.n}<span>${cnt(s.id)}</span></button>`).join('')+(bi===2?`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${seen().filter(i=>S.sel[i.id]).length||''}</span></button>`:'')+(bi===3&&member()?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${S.items.filter(i=>i.del).length}</span></button>`:'')+(bi===3?`<button data-p="settings" aria-current="${S.page==='settings'}">设置和备份</button>`:'')+(bi===1?`<button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`:'')+(bi===1?`<button data-p="map" aria-current="${S.page==='map'}">地点视图<span>${new Set(seen().filter(i=>i.place).map(i=>i.place)).size}</span></button>`:''))).join('')}`;
+  ${BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':(bi===3?`<button data-p="settings" aria-current="${S.page==='settings'}">设置</button><button data-p="backup" aria-current="${S.page==='backup'}">导入与备份</button>`:'')+SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}" aria-current="${S.page===s.id}">${s.n}<span>${cnt(s.id)}</span></button>`).join('')+(bi===2?`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${seen().filter(i=>S.sel[i.id]).length||''}</span></button>`:'')+(bi===3&&member()?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${S.items.filter(i=>i.del).length}</span></button>`:'')+(bi===1?`<button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`:'')+(bi===1?`<button data-p="map" aria-current="${S.page==='map'}">地点视图<span>${new Set(seen().filter(i=>i.place).map(i=>i.place)).size}</span></button>`:''))).join('')}`;
 }
 
 function filtered(sec){
@@ -510,14 +510,21 @@ function reportPage(){
   :'<div class="empty">在上面“选资料”里勾几条，报告就会出现在这里。</div>'}`;
 }
 function setPage(){
-  return `<div class="ph"><h1>设置和备份</h1><p class="desc">你的名字、组员、邀请和备份情况。</p><div class="zz">资料有备份，心里才踏实。</div></div>
+  return `<div class="ph"><h1>设置</h1><p class="desc">你的名字、配色和组员。</p><div class="zz">换个顺眼的颜色，查案也有劲。</div></div>
   <div class="places">
   ${member()?`<div class="place"><h2>我的名字</h2><div>${esc(nm(S.me))}</div><div class="small">改了以后，你写过的所有内容会一起改。</div><div><button class="btn ghost" id="rename">改名字</button></div></div>`:''}
   <div class="place theme-pick"><h2>配色主题</h2><div class="small">每个人可以选自己喜欢的，只改你自己看到的样子。每套都有白天和夜间。</div><div class="tps">${Object.entries(THEMES).map(([k,t])=>`<button class="tp" data-theme="${k}" aria-pressed="${((S.th&&S.th[S.me])||'heibai')===k}"><span class="tsw"><i style="background:${t.l.sea}"></i><i style="background:${t.l.bg}"></i><i style="background:${t.l.acc}"></i><i style="background:${t.l.on}"></i><i style="background:${t.d.bg}"></i></span><b>${esc(t.n)}${k==='heibai'?' · 默认':''}</b><span>${esc(THEME_NOTE[k])}</span></button>`).join('')}${custBtn()}</div>${custPanel()}<div class="small" style="margin-top:6px">白天还是夜间</div><div class="chips">${[['auto','跟着手机'],['light','白天'],['dark','夜间']].map(([m,n])=>`<button data-mode="${m}" aria-pressed="${((S.mode&&S.mode[S.me])||'auto')===m}">${n}</button>`).join('')}</div></div>
+  <div class="place"><h2>组员</h2><ul>${Object.keys(S.people).map(k=>`<li>${dot(k)}${esc(nm(k))}</li>`).join('')}</ul><div class="small">新组员用邮箱注册，再输入加入码。</div>${ME&&ADMIN.includes(ME.id)?'<div><button class="btn ghost" id="admBtn">加入码和管理员</button></div>':''}</div>
+  ${SESSION?'<div class="place"><h2>账号</h2><div class="small">'+esc(SESSION.user.email||'')+'</div><div><button class="btn ghost" id="outBtn">退出登录</button></div></div>':''}
+  </div>`;
+}
+function backupPage(){
+  return `<div class="ph"><h1>导入与备份</h1><p class="desc">旧资料一次导进来，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
+  <div class="places">
+  ${ADMIN.includes(S.me)?`<div class="place"><h2>导入旧资料</h2><div class="small">用整理好的导入表，把旧资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。</div><div><button class="btn ghost" id="impBtn">导入旧资料</button></div></div>`:''}
   <div class="place"><h2>备份</h2><div class="small">每次有人发帖、留言、划线或修改，都会马上同步一份到私密仓库；每天凌晨 3 点再完整导出一次。每条内容只有一个备份文件，更新时覆盖，仓库会记下每次改了什么。文件本来就在私密仓库里。</div></div>
   <div class="place"><h2>保持在线</h2><div>每天自动访问一次</div><div class="small">免费的 Supabase 项目一周没人用会暂停。自动访问能避免这种情况；万一暂停了，在 Supabase 后台点一下就能恢复，一年内都可以。</div></div>
-  <div class="place"><h2>组员</h2><ul>${Object.keys(S.people).map(k=>`<li>${dot(k)}${esc(nm(k))}</li>`).join('')}</ul><div class="small">新组员用邮箱注册，再输入加入码。</div>${ME&&ADMIN.includes(ME.id)?'<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="admBtn">加入码和管理员</button><button class="btn ghost" id="impBtn">导入旧资料</button></div>':''}</div>
-  ${SESSION?'<div class="place"><h2>账号</h2><div class="small">'+esc(SESSION.user.email||'')+'</div><div><button class="btn ghost" id="outBtn">退出登录</button></div></div>':''}
+  <div class="place"><h2>导出</h2><div class="small">每个栏目页右上角的“导出”能把这一栏下载成 Word、PDF、Markdown、Excel 或 CSV；附件在每条资料里下载。</div></div>
   </div>`;
 }
 function searchPage(){
@@ -531,7 +538,7 @@ function render(){
   $('side').innerHTML=navHTML();
   $('acct').textContent=ME?ME.name:SESSION?'加入小组':'登录';
   $('gq').value=S.gq;
-  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='settings'?setPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
+  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
   if(!member()&&S.page==='home')$('main').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${SESSION?'你已经登录，再输入加入码就能看到组内资料。':'你还没登录，现在只能看公开的内容。'}</span><button class="btn acc" data-login="1">${SESSION?'输入加入码':'登录或注册'}</button></div>`);
   if($('sort'))$('sort').value=S.sort;
   $('hlBtn').style.display='none';
@@ -905,12 +912,12 @@ function guideSheet(){
   <div class="note"><b>划线写备注：</b>选中正文里任何一段字，点“划线写备注”，可以写备注、修改意见或疑问，大家都能回复。</div>
   <div class="note"><b>谁能看：</b>默认“只给组内”。改成“公开”以后，没加入的人也能看到。联系方式里的私人信息永远只给组内。</div>
   <div class="note"><b>删了也不怕：</b>删除的东西先进回收站，30 天内发布人和管理员能恢复。所有内容每天都会备份到私密仓库。</div>
-  <div class="note"><b>换个样子：</b>“设置和备份”里能换配色，白天夜间都有。</div>`,'<button class="btn acc" id="gOk">知道了</button>');
+  <div class="note"><b>换个样子：</b>“设置”里能换配色，白天夜间都有。</div>`,'<button class="btn acc" id="gOk">知道了</button>');
   $('gOk').onclick=close}
 function acctSheet(){
   if(!SESSION){loginSheet();return}
   if(!ME){joinSheet();return}
-  sheet('我的账号',`<p style="margin:0"><b>${esc(ME.name)}</b>${ADMIN.includes(ME.id)?' · 管理员':''}</p><div class="small">${esc(SESSION.user.email||'')}</div><button class="btn ghost" type="button" id="aGuide" style="justify-self:start">看新人必读</button>`,'<button class="btn ghost" id="aOut">退出登录</button><button class="btn acc" id="aSet">设置和备份</button>');
+  sheet('我的账号',`<p style="margin:0"><b>${esc(ME.name)}</b>${ADMIN.includes(ME.id)?' · 管理员':''}</p><div class="small">${esc(SESSION.user.email||'')}</div><button class="btn ghost" type="button" id="aGuide" style="justify-self:start">看新人必读</button>`,'<button class="btn ghost" id="aOut">退出登录</button><button class="btn acc" id="aSet">设置</button>');
   $('aOut').onclick=async()=>{await sb.auth.signOut();close()};$('aSet').onclick=()=>{close();go('settings')};$('aGuide').onclick=guideSheet}
 async function adminSheet(){
   const [c,ps]=await Promise.all([sb.rpc('invite_code'),sb.from('profiles').select('id,name,is_admin').order('joined_at')]);
