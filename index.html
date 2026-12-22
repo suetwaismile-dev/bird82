@@ -258,6 +258,7 @@ details.fold>summary:hover [data-fadd],details.fold>summary:focus-within [data-f
 .ihead .tgs .tag,.ihead .tgs .vis{min-height:0;height:auto;line-height:1.7;display:inline-flex;align-items:center}
 .item{position:relative}.ihead{grid-template-columns:minmax(0,1fr)!important}.ihead .badges{position:absolute;top:8px;right:8px}.ihead .ttl{padding-right:108px}
 @media(max-width:560px){.ihead{padding:12px 6px 10px 12px}.ihead .ttl{font-size:16px}main{padding-bottom:110px}}
+.mdm{display:none}.mdh1,.mdh2,.mdh3,.mdh4{font-weight:700;color:var(--ink)}.mdh1{font-size:1.35em}.mdh2{font-size:1.2em}.mdh3{font-size:1.08em}
 </style>
 </head>
 <body>
@@ -431,9 +432,22 @@ const exVal=(k,v)=>k==='priv'?(member()?(v||'无'):'（只给组内看）'):k===
 const nf=n=>n.f||'body';
 const FLBL=(it,f)=>f==='body'?'':f==='sum'?'摘要':f.startsWith('ex:')?((SEC[it.sec].ex.find(([k])=>'ex:'+k===f)||[])[1]||''):'';
 const hlOK=k=>!['priv','done','col','folder'].includes(k);
-function hl(it,f,b){b=String(b||'');let h='',c=0;const vis=it.notes.filter(n=>nf(n)===f&&(memOK(n.by)||n.rep.some(x=>memOK(x.by))));
-  if(!S.hideHL)vis.filter(n=>n.s>=0&&b.slice(n.s,n.e)===n.q).sort((x,y)=>x.s-y.s).forEach(n=>{if(n.s<c)return;h+=esc(b.slice(c,n.s))+`<mark data-note="${it.id}:${n.id}" style="box-shadow:inset 0 -3px 0 ${pc(n.by)}" title="${esc(nm(n.by)+'：'+n.t)}">${esc(b.slice(n.s,n.e))}</mark>`;c=n.e});
-  return h+esc(b.slice(c))}
+/* 显示时把 # 标题、**粗体** 变成真的样子；符号只是藏起来，原文一个字不改，划线位置不受影响 */
+function mdRanges(b){const R=[];let m;
+  const reH=/^(#{1,6})[ \t]+(.*)$/gm;while((m=reH.exec(b))){const st=m.index,pre=m[0].length-m[2].length;R.push({s:st,e:st+pre,k:'mdm'});R.push({s:st+pre,e:st+m[0].length,k:'h'+Math.min(m[1].length,4)})}
+  const reB=/\*\*([^*\n]+?)\*\*/g;while((m=reB.exec(b))){const st=m.index,en=st+m[0].length;R.push({s:st,e:st+2,k:'mdm'});R.push({s:en-2,e:en,k:'mdm'});R.push({s:st+2,e:en-2,k:'b'})}
+  return R}
+function hl(it,f,b){b=String(b||'');const vis=it.notes.filter(n=>nf(n)===f&&(memOK(n.by)||n.rep.some(x=>memOK(x.by))));
+  const marks=[];if(!S.hideHL){let c=0;vis.filter(n=>n.s>=0&&b.slice(n.s,n.e)===n.q).sort((x,y)=>x.s-y.s).forEach(n=>{if(n.s<c)return;marks.push(n);c=n.e})}
+  const md=mdRanges(b),cut=new Set([0,b.length]);md.forEach(r=>{cut.add(r.s);cut.add(r.e)});marks.forEach(n=>{cut.add(n.s);cut.add(n.e)});
+  const pts=[...cut].filter(x=>x>=0&&x<=b.length).sort((x,y)=>x-y);let h='';
+  for(let k=0;k<pts.length-1;k++){const a=pts[k],z=pts[k+1];if(a>=z)continue;let seg=esc(b.slice(a,z));
+    const on=md.filter(r=>r.s<=a&&r.e>=z);
+    if(on.some(r=>r.k==='mdm'))seg=`<span class="mdm">${seg}</span>`;
+    else{if(on.some(r=>r.k==='b'))seg=`<b>${seg}</b>`;const hh=on.find(r=>r.k[0]==='h');if(hh)seg=`<span class="md${hh.k}">${seg}</span>`}
+    const n=marks.find(x=>x.s<=a&&x.e>=z);if(n)seg=`<mark data-note="${it.id}:${n.id}" style="box-shadow:inset 0 -3px 0 ${pc(n.by)}" title="${esc(nm(n.by)+'：'+n.t)}">${seg}</mark>`;
+    h+=seg}
+  return h}
 function bodyHTML(it){
   const b=it.body;
   const vis=it.notes.filter(n=>memOK(n.by)||n.rep.some(x=>memOK(x.by)));
