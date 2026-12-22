@@ -471,7 +471,8 @@ function mapPage(){
   <div class="places">${ps.map(([p,its])=>`<div class="place"><h2>${esc(p)}</h2><div class="small">${its.length} 条 · ${[...new Set(its.map(i=>SEC[i.sec].n))].map(esc).join('、')}</div><ul>${its.map(i=>`<li><button data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(SEC[i.sec].n)}</span></li>`).join('')}</ul></div>`).join('')}</div>`;
 }
 function boardLinks(){const vis=new Set(boardItems().map(i=>i.id)),out=[],k=new Set();seen().filter(a=>vis.has(a.id)).forEach(a=>a.links.forEach(b=>{if(!vis.has(b))return;const key=[a.id,b].sort((x,y)=>x-y).join('-');if(!k.has(key)){k.add(key);out.push([a.id,b])}}));return out}
-function curBoard(){if(!Array.isArray(S.boards)||!S.boards.length){S.boards=[{id:1,n:'线索板',on:[...(S.bon||[])]}]}let b=S.boards.find(x=>x.id===S.bcur);if(!b){b=S.boards[0];S.bcur=b.id}return b}
+function curBoard(){if(!Array.isArray(S.boards)||!S.boards.length){S.boards=[{id:-1,n:'线索板',by:S.me,on:[...(S.bon||[])],pos:{...(S.pos||{})},_new:true}]}let b=S.boards.find(x=>x.id===S.bcur);if(!b){b=S.boards[0];S.bcur=b.id}b.pos=b.pos||{};S.pos=b.pos;return b}
+const canBoard=b=>b.by===S.me||ADMIN.includes(S.me);
 function boardItems(){const on=new Set(curBoard().on);return seen().filter(i=>on.has(i.id))}
 const BSAMPLE=[{x:90,y:70,s:'田野调查报告',t:'龙华寺门口：周六早上一车鸟笼',m:'龙华寺 · 12-06',r:-2},{x:470,y:40,s:'人物整理',t:'放生团的“带头师兄”',m:'朋友圈截图',r:1.5},{x:860,y:110,s:'放生记录',t:'虎皮鹦鹉 204 只',m:'龙华寺 · 11-16',r:-1},{x:230,y:420,s:'图片文字线索',t:'花鸟市场的批发单据',m:'曹安花鸟市场',r:2},{x:640,y:470,s:'法律条文与划线意见',t:'生物安全法第六十条',m:'擅自释放外来物种',r:-1.8},{x:1040,y:430,s:'联系人和组织',t:'区民宗办',m:'信访窗口',r:1}];
 function boardSample(){const L=[[0,1],[1,2],[0,3],[3,4],[2,4],[4,5],[1,4]];return `<div class="bsample" aria-hidden="true"><svg class="strings" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">${L.map(([a,b])=>{const A=BSAMPLE[a],B=BSAMPLE[b],x1=A.x+PW/2,y1=A.y+10,x2=B.x+PW/2,y2=B.y+10,mx=(x1+x2)/2,my=(y1+y2)/2+Math.min(60,Math.hypot(x2-x1,y2-y1)/6);return `<path d="M${x1} ${y1} Q${mx} ${my} ${x2} ${y2}" class="str"/>`}).join('')}</svg>${BSAMPLE.map(c=>`<div class="pin" style="left:${c.x}px;top:${c.y}px;--r:${c.r}deg"><i class="tack"></i><span class="psec">${c.s}</span><b>${c.t}</b><span class="pm">${c.m}</span></div>`).join('')}<div class="stamp">示例</div></div>`}
@@ -483,12 +484,12 @@ function boardPage(){
   its.forEach((it,i)=>bpos(it,its.length,i));
   const tilt=id=>((id*53)%7-3)*.6;
   const bd=curBoard();
-  return `<div class="ph"><h1>线索板</h1><p class="desc">把要用的资料钉上板，用红线连起来。可以按案子开几块板，比如“龙华寺”“玉佛寺”各一块。拉一根红线，就等于给两条资料加了“关联”，两边的“相关资料”会一起更新；剪断红线也一样。</p><div class="zz">侦探标配：一面墙、一团红线、一杯放凉的咖啡。</div></div>
-  <div class="btabs" role="group" aria-label="选择线索板">${S.boards.map(b=>`<button class="btn ${b.id===bd.id?'acc':'lineb'}" data-bsel="${b.id}" aria-pressed="${b.id===bd.id}">${esc(b.n)} <span class="small">${b.on.length}</span></button>`).join('')}${ed?'<button class="btn ghost" id="bNew">+ 新板</button><button class="btn ghost" id="bRen">改名</button>'+(S.boards.length>1?'<button class="btn ghost" id="bDel">删掉这块板</button>':''):''}</div>
+  return `<div class="ph"><h1>线索板</h1><p class="desc">把要用的资料钉上板，用红线连起来。可以按案子开几块板，比如“龙华寺”“玉佛寺”各一块。板是全组共用的，大家看到的是同一张图。拉一根红线，就等于给两条资料加了“关联”，两边的“相关资料”会一起更新；剪断红线也一样。</p><div class="zz">侦探标配：一面墙、一团红线、一杯放凉的咖啡。</div></div>
+  <div class="btabs" role="group" aria-label="选择线索板">${S.boards.map(b=>`<button class="btn ${b.id===bd.id?'acc':'lineb'}" data-bsel="${b.id}" aria-pressed="${b.id===bd.id}">${esc(b.n)} <span class="small">${b.on.length}</span></button>`).join('')}${ed?'<button class="btn ghost" id="bNew">+ 新板</button>'+(canBoard(bd)?'<button class="btn ghost" id="bRen">改名</button>'+(S.boards.length>1?'<button class="btn ghost" id="bDel">删掉这块板</button>':''):''):''}</div>
   <div class="tools">${ed?`<div class="seg" role="group" aria-label="线索板模式"><button class="btn ${S.bmode==='move'?'acc':'lineb'}" id="bMove" aria-pressed="${S.bmode==='move'}">拖动卡片</button><button class="btn ${S.bmode==='link'?'acc':'lineb'}" id="bLink" aria-pressed="${S.bmode==='link'}">拉红线</button></div><button class="btn lineb" id="bAdd">+ 钉资料上来</button>`:''}<span class="grow"></span><button class="btn ghost" id="bZo" aria-label="缩小">−</button><span class="small">${Math.round(S.bz*100)}%</span><button class="btn ghost" id="bZi" aria-label="放大">＋</button><button class="btn ghost" id="bFit">整面墙</button></div>
   <p class="small" id="bHint" style="margin:0 0 8px">${!ed?'外面的人只能看，不能拉线。':S.bmode==='link'?(S.bpick?'已选中《'+esc(find(S.bpick).title)+'》，再点另一张卡片就连上红线。':'先点一张卡片，再点另一张，就拉上一根红线。点红线可以剪断。'):'按住卡片拖到你想放的位置。点卡片上的“看详情”打开那条资料。'} ${its.length} 张卡片 · ${L.length} 根红线</p>
   <div class="board" id="board"><div class="bsz" style="width:${BW*S.bz}px;height:${BH*S.bz}px"><div class="bcv" id="bcv" style="transform:scale(${S.bz})"><svg class="strings" id="bsv" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">${boardSVG()}</svg>${its.map(it=>{const p=S.pos[it.id];return `<div class="pin${S.bpick===it.id?' pick':''}" data-pin="${it.id}" style="left:${p.x}px;top:${p.y}px;--r:${tilt(it.id)}deg"><i class="tack"></i><span class="psec">${esc(SEC[it.sec].n)}</span><b>${esc(it.title)}</b><span class="pm">${esc([it.place,it.d1].filter(Boolean).join(' · '))}</span><button class="pgo" data-goto="${it.id}">看详情</button>${ed?`<button class="px" data-boff="${it.id}" aria-label="从板上拿下来" title="从板上拿下来">×</button>`:''}</div>`}).join('')}${its.length?'':boardSample()}</div>${its.length?'':`<div class="bcta"><div><b>这块板还空着</b><br><span class="small">上面是示例。把要用的资料钉上来，再拉红线连起来。</span>${ed?'<br><button class="btn acc" id="bAdd2" style="margin-top:8px">+ 钉资料上来</button>':''}</div></div>`}</div></div>
-  <p class="demo">手机上用两根手指拖动、缩放整面墙；按住卡片拖动。每个人摆的位置会存在自己账号里，连线就是关联，组员都看得到。</p>`;
+  <p class="demo">手机上用两根手指拖动、缩放整面墙；按住卡片拖动。板、卡片位置和红线全组共用，外面的人看不到线索板。</p>`;
 }
 function bLinkPair(a,b){const A=find(a),B=find(b);if(A.links.includes(b)||B.links.includes(a)){toast('这两条早就连上了');return}A.links.push(b);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上连到《'+B.title+'》'});A.ed=nowStr();toast('红线拉好了：《'+A.title+'》↔《'+B.title+'》')}
 const daysLeft=d=>{const t=new Date(d.at.replace(' ','T')+':00');return Math.max(0,30-Math.floor((Date.now()-t)/864e5))};
@@ -736,8 +737,8 @@ document.addEventListener('click',e=>{
     draw();$('bQ').oninput=draw;$('shB').onclick=e=>{const b=e.target.closest('[data-bon]');if(!b)return;const id=+b.dataset.bon,k=bd.on.indexOf(id);k<0?bd.on.push(id):bd.on.splice(k,1);draw();save()};$('bDone').onclick=()=>{close();render()};return}
   if(t.dataset.boff){const bd=curBoard(),id=+t.dataset.boff;bd.on=bd.on.filter(x=>x!==id);render();save();toast('拿下来了，资料本身和红线都还在');return}
   if(t.dataset.bsel){S.bcur=+t.dataset.bsel;S.bpick=0;render();save();return}
-  if(t.id==='bNew'||t.id==='bRen'){const isNew=t.id==='bNew',bd=curBoard();sheet(isNew?'新开一块板':'给这块板改名',`<input id="bN" type="text" style="width:100%" maxlength="20" placeholder="比如：龙华寺" value="${isNew?'':esc(bd.n)}">`,'<button class="btn acc" id="bNok">好</button>');$('bNok').onclick=()=>{const n=$('bN').value.trim()||'新板';if(isNew){const id=Math.max(0,...S.boards.map(b=>b.id))+1;S.boards.push({id,n,on:[]});S.bcur=id}else bd.n=n;close();render();save()};return}
-  if(t.id==='bDel'){const bd=curBoard();sheet('删掉这块板？',`<p style="margin:0">「${esc(bd.n)}」这块板会删掉。板上的资料和红线（关联）都不会删。</p>`,'<button class="btn" id="bDx">算了</button><button class="btn acc" id="bDok">删掉</button>');$('bDx').onclick=close;$('bDok').onclick=()=>{S.boards=S.boards.filter(b=>b.id!==bd.id);S.bcur=S.boards[0].id;close();render();save()};return}
+  if(t.id==='bNew'||t.id==='bRen'){const isNew=t.id==='bNew',bd=curBoard();sheet(isNew?'新开一块板':'给这块板改名',`<input id="bN" type="text" style="width:100%" maxlength="20" placeholder="比如：龙华寺" value="${isNew?'':esc(bd.n)}">`,'<button class="btn acc" id="bNok">好</button>');$('bNok').onclick=()=>{const n=$('bN').value.trim()||'新板';if(isNew){const id=-Date.now();S.boards.push({id,n,by:S.me,on:[],pos:{},_new:true,_keep:true});S.bcur=id}else bd.n=n;close();render();save()};return}
+  if(t.id==='bDel'){const bd=curBoard();sheet('删掉这块板？',`<p style="margin:0">「${esc(bd.n)}」这块板会删掉。板上的资料和红线（关联）都不会删。</p>`,'<button class="btn" id="bDx">算了</button><button class="btn acc" id="bDok">删掉</button>');$('bDx').onclick=close;$('bDok').onclick=()=>{if(bd.id>0)(S._delBoards||(S._delBoards=[])).push(bd.id);S.boards=S.boards.filter(b=>b.id!==bd.id);S.bcur=S.boards[0].id;close();render();save()};return}
   if(t.dataset.theme){const k=t.dataset.theme;(S.th||(S.th={}))[S.me]=k;if(k==='custom'){S.cust=S.cust||{};S.cust[S.me]=Object.assign({},CUST0,S.cust[S.me])}render();save();toast(k==='custom'?'调色盘打开了，挑你喜欢的颜色':'换上「'+THEMES[k].n+'」了');return}
   if(t.dataset.ccreset){S.cust[S.me]=Object.assign({},CUST0);render();save();toast('颜色恢复成默认了');return}
   if(t.dataset.mode){(S.mode||(S.mode={}))[S.me]=t.dataset.mode;render();return}
@@ -829,13 +830,23 @@ async function load(){
   const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl)S.colList=cl.value;S._cols=JSON.stringify(S.colList);
   if(mem){
     const d=prefs.data?.data||{};
-    S.stars[ME.id]=d.stars||[];S.pins[ME.id]=d.pins||[];const TH_OK=['heibai','kafei','yelan','custom'];S.th[ME.id]=TH_OK.includes(d.th)?d.th:'heibai';(S.cust||(S.cust={}))[ME.id]=d.cust&&typeof d.cust==='object'?{side:/^#[0-9a-f]{6}$/i.test(d.cust.side)?d.cust.side:CUST0.side,acc:/^#[0-9a-f]{6}$/i.test(d.cust.acc)?d.cust.acc:CUST0.acc,bg:/^#[0-9a-f]{6}$/i.test(d.cust.bg)?d.cust.bg:CUST0.bg}:{...CUST0};S.mode[ME.id]=d.mode||S.mode[ME.id]||'auto';S.pos=d.pos||{};S.bon=d.bon||[];S.boards=Array.isArray(d.boards)?d.boards.filter(b=>b&&Number.isInteger(b.id)&&Array.isArray(b.on)).map(b=>({id:b.id,n:String(b.n||'线索板').slice(0,20),on:b.on.filter(Number.isInteger)})):null;S.bcur=d.bcur;
+    S.stars[ME.id]=d.stars||[];S.pins[ME.id]=d.pins||[];const TH_OK=['heibai','kafei','yelan','custom'];S.th[ME.id]=TH_OK.includes(d.th)?d.th:'heibai';(S.cust||(S.cust={}))[ME.id]=d.cust&&typeof d.cust==='object'?{side:/^#[0-9a-f]{6}$/i.test(d.cust.side)?d.cust.side:CUST0.side,acc:/^#[0-9a-f]{6}$/i.test(d.cust.acc)?d.cust.acc:CUST0.acc,bg:/^#[0-9a-f]{6}$/i.test(d.cust.bg)?d.cust.bg:CUST0.bg}:{...CUST0};S.mode[ME.id]=d.mode||S.mode[ME.id]||'auto';S.pos=d.pos||{};S.bon=d.bon||[];PREF_BOARDS=Array.isArray(d.boards)?d.boards.filter(b=>b&&Number.isInteger(b.id)&&Array.isArray(b.on)).map(b=>({id:b.id,n:String(b.n||'线索板').slice(0,20),on:b.on.filter(Number.isInteger),pos:b.pos&&typeof b.pos==='object'?b.pos:null})):null;PREF_POS=d.pos||{};if(!LOADED)S.bcur=d.bcur;
     if(!LOADED){S.last[ME.id]=prefs.data?.last_seen?fmt(prefs.data.last_seen):'';sb.from('user_prefs').upsert({id:ME.id,data:d,last_seen:new Date().toISOString()}).then(()=>{})}
     S._prefs=prefsOf();
   }
+  if(mem){
+    const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);
+    if(bR.error||pR.error){SHARED=false;if(!LOADED&&PREF_BOARDS)S.boards=PREF_BOARDS.map(b=>({...b,by:ME.id,pos:b.pos||{...(PREF_POS||{})}}))}
+    else{SHARED=true;const keepNew=(S.boards||[]).filter(b=>b._new);const by={};(pR.data||[]).forEach(p=>(by[p.board_id]=by[p.board_id]||[]).push(p));
+      S.boards=(bR.data||[]).map(b=>{const ps=by[b.id]||[],pos={},pins={};ps.forEach(p=>{pos[p.item_id]={x:p.x,y:p.y};pins[p.item_id]=p.x+','+p.y});return {id:b.id,n:b.name,by:b.created_by,on:ps.map(p=>p.item_id),pos,_n:b.name,_pins:pins}});
+      S.boards.push(...keepNew);
+      if(!LOADED&&!(bR.data||[]).length&&PREF_BOARDS&&PREF_BOARDS.some(b=>b.on.length))S.boards=PREF_BOARDS.map((b,i)=>({id:-(i+1),n:b.n,by:ME.id,on:[...b.on],pos:{...(b.on.length?(PREF_POS||{}):{})},_new:true,_keep:true}));
+      if(!S.boards.length)S.boards=[{id:-1,n:'线索板',by:ME.id,on:[],pos:{},_new:true}];}
+  }
   LOADED=true;
 }
-const prefsOf=()=>JSON.stringify({stars:S.stars[S.me]||[],pins:S.pins[S.me]||[],th:S.th[S.me]||'heibai',cust:(S.cust&&S.cust[S.me])||CUST0,mode:S.mode[S.me]||'auto',pos:S.pos||{},bon:S.bon||[],boards:S.boards||null,bcur:S.bcur||null});
+let SHARED=false,PREF_BOARDS=null,PREF_POS=null;
+const prefsOf=()=>JSON.stringify({stars:S.stars[S.me]||[],pins:S.pins[S.me]||[],th:S.th[S.me]||'heibai',cust:(S.cust&&S.cust[S.me])||CUST0,mode:S.mode[S.me]||'auto',bon:S.bon||[],bcur:S.bcur||null,...(SHARED?{}:{boards:(S.boards||[]).map(b=>({id:b.id,n:b.n,on:b.on,pos:b.pos})),pos:S.pos||{}})});
 let syncT=null,syncing=false,again=false;
 function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);syncT=setTimeout(runSync,350)}
 async function runSync(){if(syncing){again=true;return}syncing=true;
@@ -844,6 +855,18 @@ async function runSync(){if(syncing){again=true;return}syncing=true;
 const chk=({error})=>{if(error)throw error};
 async function syncOnce(){
   for(const id of S._purge.splice(0))chk(await sb.rpc('purge_item',{iid:id}));
+  if(SHARED){
+    for(const id of (S._delBoards||[]).splice(0))chk(await sb.from('boards').delete().eq('id',id));
+    for(const b of S.boards||[]){
+      if(b._new){if(!b._keep&&!b.on.length&&b.n==='线索板')continue;const r=await sb.from('boards').insert({name:b.n,created_by:ME.id}).select('id').single();chk(r);if(S.bcur===b.id)S.bcur=r.data.id;b.id=r.data.id;b._new=false;b._n=b.n;b._pins={}}
+      if(b.n!==b._n){chk(await sb.from('boards').update({name:b.n}).eq('id',b.id));b._n=b.n}
+      const cur={},ex=new Set(S.items.map(x=>x.id));b.on.forEach(i=>{const p=b.pos[i];if(p&&ex.has(i))cur[i]=Math.round(p.x)+','+Math.round(p.y)});
+      const up=Object.entries(cur).filter(([i,v])=>b._pins[i]!==v).map(([i,v])=>{const [x,y]=v.split(',').map(Number);return {board_id:b.id,item_id:+i,x,y}});
+      if(up.length)chk(await sb.from('board_pins').upsert(up));
+      const gone=Object.keys(b._pins).filter(i=>!(i in cur));
+      if(gone.length)chk(await sb.from('board_pins').delete().eq('board_id',b.id).in('item_id',gone.map(Number)));
+      b._pins=cur}
+  }
   for(const id of (S._delNotes||[]).splice(0))chk(await sb.from('notes').delete().eq('id',id));
   for(const it of S.items){
     const row=rowOf(it),base=it._row||{},ch={};
