@@ -17,4 +17,4 @@ python3 src/build.py
 
 会重新写好根目录的 `index.html`，并把设置页里“这一版更新于”的时间换成现在（上海时间）。
 
-拆分前最后一版打了标签 `before-split`，要退回可以用它。
+拆分前最后一版留在分支 `before-split`，要退回可以用它。
