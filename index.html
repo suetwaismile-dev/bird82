@@ -986,9 +986,9 @@ function importSheet(){
   const go1=async()=>{
     const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}
     const files=[...($('imD').files||[])];
-    const log=t=>{IMPORT.log=t;const o=$('imOut');if(o)o.textContent=t};$('imGo').disabled=true;$('imChk').disabled=true;IMPORT.running=true;IMPORT.doneLog=null;$('imNo').textContent='取消';$('imGo').textContent='缩小，先看别的';$('imGo').disabled=false;$('imGo').onclick=()=>{close();pillUI()};$('imProg').scrollIntoView({block:'start'});pillUI();
+    const log=t=>{IMPORT.log=t;const o=$('imOut');if(o)o.textContent=t};$('imGo').disabled=true;$('imChk').disabled=true;IMPORT.running=true;IMPORT.doneLog=null;clearInterval(IMPORT.tick);IMPORT.tick=setInterval(pillUI,700);$('imNo').textContent='取消';$('imGo').textContent='缩小，先看别的';$('imGo').disabled=false;$('imGo').onclick=()=>{close();pillUI()};$('imProg').scrollIntoView({block:'start'});pillUI();
     let extra=[];try{extra=await runImport(xf,log,files,ST.picks)}catch(e){progUI(null);log('导入停下了：'+(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
-    IMPORT.running=false;IMPORT.extra=extra;
+    IMPORT.running=false;IMPORT.extra=extra;clearInterval(IMPORT.tick);
     if($('imOut')&&$('imChk')){showExtra(extra);$('imNo').textContent='关闭';$('imNo').disabled=false;$('imChk').disabled=false;$('imGo').disabled=false;$('imGo').textContent=IMPORT.failed?'重试没成功的':'再导一次';$('imGo').onclick=go1;IMPORT.doneLog=null}
     else{IMPORT.doneLog=IMPORT.log;toast(IMPORT.failed?'导入停了，有些没成功，点右下角看看':'导入好了！')}
     pillUI();reload()};
@@ -1070,7 +1070,8 @@ function progUI(p){IMPORT.P=p;pillUI();const el=$('imProg');if(!el)return;if(!p)
   el.innerHTML=`<div class="note" style="display:grid;gap:6px;margin-top:6px"><div><b>资料</b> 第 ${p.i} / ${p.n} 条</div>${bar(p.i,p.n)}<div><b>附件</b> 第 ${p.fi} / ${p.fn} 个${p.cur?`：${esc(p.cur)}${p.pct!=null?`（${Math.round(p.pct*100)}%）`:''}`:''}</div>${bar(p.fi-1+(p.pct||0),p.fn)}<div class="small">导入中请别关这个窗口，也别刷新。</div></div>`}
 
 function pillUI(){let el=document.getElementById('imPill');
-  if(!IMPORT.running&&!IMPORT.doneLog){if(el)el.remove();return}
+  const sh=$('sheet'),panelOpen=sh&&sh.classList&&sh.classList.contains&&sh.classList.contains('on')&&document.getElementById('imProg');
+  if((!IMPORT.running&&!IMPORT.doneLog)||panelOpen){if(el)el.remove();return}
   if(!el){el=document.createElement('div');el.id='imPill';el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;gap:8px;align-items:center;background:var(--sea);color:var(--sideink);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100vw - 24px)';document.body.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pa==='open')progSheet();if(b.dataset.pa==='stop'){IMPORT.cancel=true;b.textContent='正在停…';b.disabled=true}if(b.dataset.pa==='x'){IMPORT.doneLog=null;pillUI()}})}
   const p=IMPORT.P;
