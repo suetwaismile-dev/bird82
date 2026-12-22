@@ -906,10 +906,19 @@ const privOf=it=>it.ex&&it.ex.priv?{priv:it.ex.priv}:{};
 const rowOf=it=>({sec:it.sec,title:it.title,summary:it.sum||'',body:it.body||'',src:it.src||'',place:it.place||'',d1:it.d1||'',d2:it.d2||'',topic:it.topic||'',lang:it.lang||'zh',vis:it.vis,anon:!!it.anon,cols:it.cols||[],tags:it.tags||[],links:it.links||[],ex:exNoPriv(it),snap:it.snap||null});
 const fileRow=f=>({name:f.name,cap:f.cap||'',clean:!!f.clean,blur:!!f.blur,vers:f.vers.map(v=>({a:v.a,s:v.s,n:v.n||0,at:v.at,by:v.by}))});
 async function fetchAll(t,key='id'){let out=[];for(let f=0;;f+=1000){const {data,error}=await sb.from(t).select('*').order(key).range(f,f+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out}
-async function load(){
+/* 资料先放在内存（RAW），再整理成页面用的样子；也存一份在浏览器里，下次打开先显示 */
+let RAW=null;
+async function fetchRaw(){
   const mem=!!ME;
   const [profiles,items,files,comments]=await Promise.all([fetchAll('profiles'),fetchAll('items'),fetchAll('files'),fetchAll('comments')]);
   const [priv,notes,hist,lists,prefs]=mem?await Promise.all([fetchAll('item_private','item_id'),fetchAll('notes'),fetchAll('history'),sb.from('app_lists').select('*'),sb.from('user_prefs').select('*').eq('id',ME.id).maybeSingle()]):[[],[],[],{data:[]},{data:null}];
+  let boards=null,pins=null;
+  if(mem){const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);if(!bR.error&&!pR.error){boards=bR.data||[];pins=pR.data||[]}}
+  return {uid:ME?ME.id:null,at:Date.now(),profiles,items,files,comments,priv,notes,hist,lists:lists.data||[],prefs:prefs.data||null,boards,pins}}
+async function load(){const r=await fetchRaw();RAW=r;RAW_STALE=false;build(r);saveCache()}
+function build(R){
+  const mem=!!ME;
+  const {profiles,items,files,comments,priv,notes,hist}=R,lists={data:R.lists},prefs={data:R.prefs};
   S.people={};PCOL={};ADMIN.length=0;
   profiles.forEach(p=>{S.people[p.id]=p.name;PCOL[p.id]=p.color;if(p.is_admin)ADMIN.push(p.id)});
   const by=(arr,k='item_id')=>{const m={};arr.forEach(x=>(m[x[k]]=m[x[k]]||[]).push(x));return m};
@@ -921,7 +930,7 @@ async function load(){
       cmts:(C[r.id]||[]).map(c=>({id:c.id,by:c.author,at:fmt(c.created_at),t:c.body,_t:c.body,ed:!!c.edited_at})),
       notes:(N[r.id]||[]).map(n=>{const f=n.fld||'body',src=f==='body'?r.body:f==='sum'?r.summary:f.startsWith('ex:')?(r.ex||{})[f.slice(3)]:'',p=String(src||'').indexOf(n.q);return {id:n.id,_s:1,f,_t:n.body,_k:n.kind,s:p>=0?p:n.s,e:p>=0?p+n.q.length:n.e,q:n.q,by:n.author,at:fmt(n.created_at),k:n.kind,t:n.body,rep:(n.replies||[]).map(x=>({by:x.by,at:fmt(x.at),t:x.t,_s:1}))}}),
       hist:(H[r.id]||[]).map(h=>({id:h.id,by:h.author,at:fmt(h.created_at),w:h.what}))};
-    it._row=rowOf(it);it._del=!!r.del;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
+    it._row=rowOf(it);it._del=!!r.del;it._edAt=r.edited_at||null;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
     return it});
   const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){S.places=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{}}S._places=JSON.stringify(S.places||{});
   const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl)S.colList=cl.value;S._cols=JSON.stringify(S.colList);
@@ -932,7 +941,7 @@ async function load(){
     S._prefs=prefsOf();
   }
   if(mem){
-    const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);
+    const bR={data:R.boards,error:R.boards?null:1},pR={data:R.pins,error:R.pins?null:1};
     if(bR.error||pR.error){SHARED=false;if(!LOADED&&PREF_BOARDS)S.boards=PREF_BOARDS.map(b=>({...b,by:ME.id,pos:b.pos||{...(PREF_POS||{})}}))}
     else{SHARED=true;const keepNew=(S.boards||[]).filter(b=>b._new);const by={};(pR.data||[]).forEach(p=>(by[p.board_id]=by[p.board_id]||[]).push(p));
       S.boards=(bR.data||[]).map(b=>{const ps=by[b.id]||[],pos={},pins={};ps.forEach(p=>{pos[p.item_id]={x:p.x,y:p.y};pins[p.item_id]=p.x+','+p.y});return {id:b.id,n:b.name,by:b.created_by,on:ps.map(p=>p.item_id),pos,_n:b.name,_pins:pins}});
@@ -948,9 +957,13 @@ const prefsOf=()=>JSON.stringify({stars:S.stars[S.me]||[],pins:S.pins[S.me]||[],
 let syncT=null,syncing=false,again=false;
 function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);syncT=setTimeout(runSync,350)}
 async function runSync(){if(syncing){again=true;return}syncing=true;
-  try{await syncOnce()}catch(e){console.error(e);toast('有改动没存上：'+(e.message||e));setTimeout(reload,1800)}
+  try{await syncOnce();NET.fail=false;clearTimeout(NET.t);savePending();netUI()}
+  catch(e){console.error(e);
+    if(isNetErr(e)){NET.fail=true;savePending();netUI();clearTimeout(NET.t);NET.t=setTimeout(queueSync,15000)}
+    else{toast('有改动没存上：'+(e.message||e));setTimeout(reload,1800)}}
   syncing=false;if(again){again=false;queueSync()}}
-const chk=({error})=>{if(error)throw error};
+let RAW_STALE=false;
+const chk=({error})=>{if(error)throw error;RAW_STALE=true};
 async function syncOnce(){
   for(const id of S._purge.splice(0))chk(await sb.rpc('purge_item',{iid:id}));
   if(SHARED){
@@ -971,7 +984,7 @@ async function syncOnce(){
     const row=rowOf(it),base=it._row||{},ch={};
     for(const k in row)if(JSON.stringify(row[k])!==JSON.stringify(base[k]))ch[k]=row[k];
     if(!!it.del!==it._del)ch.del=it.del?{}:null;
-    if(Object.keys(ch).length){chk(await sb.from('items').update(ch).eq('id',it.id));it._row=row;it._del=!!it.del}
+    if(Object.keys(ch).length)await saveItem(it,row,base,ch);
     const pv=JSON.stringify(privOf(it));if(pv!==it._priv){chk(await sb.from('item_private').upsert({item_id:it.id,data:JSON.parse(pv)}));it._priv=pv}
     for(const c of it.cmts){if(!c.id){const r=await sb.from('comments').insert({item_id:it.id,body:c.t}).select('id').single();chk(r);c.id=r.data.id;c._t=c.t}else if(c._t!==undefined&&c.t!==c._t){chk(await sb.from('comments').update({body:c.t,edited_at:new Date().toISOString()}).eq('id',c.id));c._t=c.t}}
     for(const n of it.notes){
@@ -992,7 +1005,7 @@ async function syncOnce(){
 }
 async function insertItem(n){
   const r=await sb.from('items').insert({...rowOf(n),author:ME.id}).select('*').single();chk(r);
-  n.id=r.data.id;n.at=fmt(r.data.created_at);n.by=ME.id;n._row=rowOf(n);n._del=false;n._priv='{}';n._files={};return n}
+  n.id=r.data.id;n.at=fmt(r.data.created_at);n.by=ME.id;n._row=rowOf(n);n._del=false;n._edAt=r.data.edited_at||null;n._priv='{}';n._files={};if(RAW){RAW.items.push(r.data);saveCache()}return n}
 let reloadT=null;
 function reload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
   if(syncing||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload();return}
@@ -1103,9 +1116,12 @@ async function setSession(s){
 }
 let RT=null;
 async function boot(){
-  const {data}=await sb.auth.getSession();await setSession(data.session);
-  try{await load()}catch(e){console.error(e);toast('连不上数据库：'+(e.message||e))}
-  render();$('boot')?.remove();
+  const {data}=await sb.auth.getSession();
+  const uid0=data.session?.user?.id,cached=uid0?await loadCache(uid0):null;
+  if(cached){try{ME={id:uid0};S.me=uid0;SESSION=data.session;RAW=cached;build(cached);render();$('boot')?.remove()}catch(e){console.error(e)}}
+  await setSession(data.session);
+  try{await load()}catch(e){console.error(e);if(isNetErr(e)&&cached){NET.fail=true;netUI()}else toast('连不上数据库：'+(e.message||e))}
+  render();$('boot')?.remove();applyPending();netUI();
   if(SESSION&&!ME)joinSheet();
   sb.auth.onAuthStateChange(async(ev,s)=>{
     if(ev==='PASSWORD_RECOVERY'){sheet('设一个新密码','<label>新密码（至少 6 位）<input type="password" id="np"></label>','<button class="btn acc" id="npOk">保存</button>');$('npOk').onclick=async()=>{const {error}=await sb.auth.updateUser({password:$('np').value});toast(error?error.message:'密码改好了');if(!error)close()};return}
@@ -1113,7 +1129,7 @@ async function boot(){
     if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){const was=SESSION?.user?.id;if((s?.user?.id)===was&&ev==='SIGNED_IN'){SESSION=s;return}
       await setSession(s);LOADED=false;S.items=[];await load().catch(e=>toast(e.message));render();if(s&&!ME)joinSheet()}
   });
-  RT=sb.channel('bird82').on('postgres_changes',{event:'*',schema:'public'},()=>reload()).subscribe();
+  RT=sb.channel('bird82').on('postgres_changes',{event:'*',schema:'public'},onRT).subscribe();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});
 }
 /* ===== 真实地图：OpenStreetMap + Leaflet（免费、不用注册） ===== */
@@ -1197,6 +1213,78 @@ function installAfter(){const bar=document.querySelector('header.bar');if(!bar)r
   if(!b){b=document.createElement('button');b.id='instBtn';b.type='button';b.className='btn ghost';b.title='安装到手机或电脑';b.setAttribute('aria-label','安装到手机或电脑');b.innerHTML='⤓<span class="lbl"> 安装</span>';b.dataset.install='1';const a=document.getElementById('acct');a?bar.insertBefore(b,a):bar.appendChild(b)}}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-install]');if(t){installSheet()}});
 {const _r1=render;render=function(){_r1();try{installAfter()}catch(e){console.error(e)}}}
+
+/* ===== 同时修改：后存的人不再悄悄盖掉前面的人 ===== */
+const FLBL0={title:'标题',summary:'摘要',body:'正文',src:'来源',place:'地点',d1:'日期',d2:'结束日期',topic:'主题',lang:'语言',vis:'谁能看',anon:'匿名',cols:'专栏',tags:'标签',links:'关联',snap:'存档'};
+const jeq=(a,b)=>JSON.stringify(a??null)===JSON.stringify(b??null);
+function srvRow(r){const o=rowOf({sec:r.sec,title:r.title,sum:r.summary,body:r.body,src:r.src,place:r.place,d1:r.d1,d2:r.d2,topic:r.topic,lang:r.lang,vis:r.vis,anon:r.anon,cols:r.cols||[],tags:r.tags||[],links:(r.links||[]).map(Number),ex:{...(r.ex||{})},snap:r.snap});return o}
+function putRow(it,o){it.sec=o.sec;it.title=o.title;it.sum=o.summary;it.body=o.body;it.src=o.src;it.place=o.place;it.d1=o.d1;it.d2=o.d2;it.topic=o.topic;it.lang=o.lang;it.vis=o.vis;it.anon=o.anon;it.cols=[...o.cols];it.tags=[...o.tags];it.links=o.links.map(Number);it.ex={...o.ex,...privOf(it)};it.snap=o.snap}
+async function saveItem(it,row,base,ch){
+  for(let t=0;t<4;t++){
+    let q=sb.from('items').update(ch).eq('id',it.id);q=it._edAt?q.eq('edited_at',it._edAt):q.is('edited_at',null);
+    const r=await q.select('*');chk(r);
+    if(r.data&&r.data.length){it._row=row;it._del=!!it.del;it._edAt=r.data[0].edited_at||null;rawPut('items',r.data[0]);return}
+    /* 别人刚改过：拿最新的，逐项合并 */
+    const g=await sb.from('items').select('*').eq('id',it.id).maybeSingle();chk(g);
+    if(!g.data){toast('《'+it.title+'》已经被彻底删除了，你的修改没法存');it._row=row;return}
+    const theirs=srvRow(g.data),merged={...theirs},clash=[];let who='';
+    try{const h=await sb.from('history').select('author').eq('item_id',it.id).order('id',{ascending:false}).limit(1);who=nm(h.data?.[0]?.author)||''}catch{}
+    for(const k of Object.keys(row)){const mine=row[k],b=base[k],th=theirs[k];
+      if(jeq(mine,b))continue;                     // 我没改这项：用对方的
+      if(jeq(th,b)||jeq(th,mine)){merged[k]=mine;continue}   // 只有我改了
+      if(Array.isArray(mine)){merged[k]=[...new Set([...(th||[]),...mine])];continue}
+      if(k==='ex'){const e={...(th||{})};for(const x of new Set([...Object.keys(mine||{}),...Object.keys(b||{})]))if(!jeq((mine||{})[x],(b||{})[x])){if(!jeq((th||{})[x],(b||{})[x])&&!jeq((th||{})[x],(mine||{})[x]))clash.push(['ex:'+x,(th||{})[x]]);e[x]=(mine||{})[x]}merged[k]=e;continue}
+      merged[k]=mine;clash.push([k,th])}
+    const at=nowStr();
+    for(const [k,v] of clash){const l=k.startsWith('ex:')?((SEC[it.sec].ex.find(([x])=>'ex:'+x===k)||[])[1]||k.slice(3)):(FLBL0[k]||k);
+      it.hist.push({by:ME.id,at,w:`和${who||'别人'}同时改了「${l}」，先保存了我的版本。${who||'对方'}改成的是：\n${typeof v==='string'?v.slice(0,4000):JSON.stringify(v)}`})}
+    if(clash.length)toast(`《${it.title}》${who||'别人'}刚刚也改过。不冲突的地方已经合在一起；同一处两人都改了的，先保留你的，${who||'对方'}的版本放在修改记录里，可以对照着合并`);
+    else toast(`《${it.title}》${who||'别人'}刚刚也改过，已经把两边的修改合在一起了`);
+    putRow(it,merged);it._edAt=g.data.edited_at||null;base=theirs;row=rowOf(it);ch={};
+    for(const k in row)if(!jeq(row[k],base[k]))ch[k]=row[k];
+    if(!!it.del!==!!g.data.del)ch.del=it.del?{}:null;
+    if(!Object.keys(ch).length){it._row=row;it._del=!!g.data.del;render();return}
+    render()}
+  throw new Error('同一条资料改动太频繁，稍后再试')}
+/* ===== 网断了：改动先存在这台设备上，连上网自动补存 ===== */
+const NET={fail:false,t:null};
+const isNetErr=e=>{const m=String(e&&(e.message||e)||'');return (typeof navigator!=='undefined'&&navigator.onLine===false)||/Failed to fetch|NetworkError|Load failed|network|fetch failed|ERR_|timeout|超时/i.test(m)};
+const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
+function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
+  const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at}));
+  if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,priv:privOf(it),cm,no,hi})}return out}
+function savePending(){try{if(typeof localStorage==='undefined')return;const p=localChanges();if(p.length)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
+function applyPending(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j||!j.p||!j.p.length)return;let n=0;
+  for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};it.ex={...it.ex,...(p.priv||{})};
+    p.cm.forEach(c=>it.cmts.push({by:ME.id,at:c.at,t:c.t}));p.no.forEach(x=>it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[]}));p.hi.forEach(h=>it.hist.push({by:ME.id,at:h.at,w:h.w}));n++}
+  if(n){toast('上次没存上的 '+n+' 条改动，正在补存');queueSync();render()}}catch(e){console.error(e)}}
+function netUI(){if(typeof document==='undefined')return;let b=document.getElementById('netbar');const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||NET.fail;
+  if(!off){b&&b.remove();return}
+  if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:60;background:#b42318;color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:92vw;text-align:center';document.body.appendChild(b)}
+  b.textContent=(typeof navigator!=='undefined'&&navigator.onLine===false?'网断了：':'没连上服务器：')+'改动先存在这台设备上，连上网会自动补存，先别关网页'}
+if(typeof addEventListener==='function'){addEventListener('online',()=>{netUI();queueSync()});addEventListener('offline',netUI)}
+/* ===== 浏览器里的缓存：打开先显示上次的 ===== */
+const IDB={db:null};
+function idb(){return new Promise((res,rej)=>{if(IDB.db)return res(IDB.db);if(typeof indexedDB==='undefined')return rej(new Error('no idb'));const r=indexedDB.open('bird82',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{IDB.db=r.result;res(IDB.db)};r.onerror=()=>rej(r.error)})}
+async function idbGet(k){const d=await idb();return await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbSet(k,v){const d=await idb();return await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
+let cacheT=null;
+function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{if(RAW&&RAW.uid)idbSet('raw_'+RAW.uid,RAW).catch(()=>{})},800)}
+async function loadCache(uid){try{const r=await idbGet('raw_'+uid);return r&&r.uid===uid?r:null}catch{return null}}
+/* ===== 实时：别人改了一条，只更新那一条 ===== */
+const RTKEY={items:'id',files:'id',comments:'id',notes:'id',history:'id',profiles:'id',boards:'id'};
+function rawPut(t,row){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
+  const k=t==='app_lists'?'key':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===row.board_id&&x.item_id===row.item_id):a.findIndex(x=>x[k]===row[k]);if(i>=0)a[i]={...a[i],...row};else a.push(row);saveCache()}
+function rawDel(t,old){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
+  const i=t==='board_pins'?a.findIndex(x=>x.board_id===old.board_id&&x.item_id===old.item_id):a.findIndex(x=>x[t==='app_lists'?'key':'id']===old[t==='app_lists'?'key':'id']);if(i>=0)a.splice(i,1);saveCache()}
+const hasLocal=()=>localChanges().length>0||S.items.some(it=>it.files.some(f=>!f.id||f.vers.some(v=>!v.a)))||(S._purge||[]).length||(S._delCmts||[]).length||(S._delNotes||[]).length;
+let rtT=null;
+function rtApply(){clearTimeout(rtT);rtT=setTimeout(()=>{
+  if(!RAW||syncing||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
+  if(RAW_STALE){reload();return}
+  try{build(RAW);render()}catch(e){console.error(e);reload()}},500)}
+function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins'].includes(t)){reload();return}
+  if(p.eventType==='DELETE')rawDel(t,p.old||{});else rawPut(t,p.new||{});rtApply()}catch(e){console.error(e);reload()}}
 
 /* ===== 导入旧资料（管理员，在电脑上用） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}};
