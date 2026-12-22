@@ -957,9 +957,9 @@ function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]
 function importSheet(){
   if(!ME||!ADMIN.includes(ME.id)){toast('只有管理员能导入');return}
   sheet('导入旧资料',`<p style="margin:0">用整理好的导入表，一次把旧资料放进来。请在电脑上操作。</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_导入模板.xlsx">下载空白模板</a><span class="small">第一次用先看下面的说明</span></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_AI导入模版.xlsx">下载AI模版</a><span class="small">第一次用先看下面的说明</span></div>
   <details class="note"><summary><b>怎么填、怎么导</b></summary>
-  <p style="margin:8px 0 0">下载模板，一个栏目一张表，从第 5 行开始一行填一条，只有标题必填；附件写文件名，文件都放进同一个文件夹。选好表和文件夹，先点“先核对数量”看哪些没配上，没问题再点“开始导入”，同一张表导两次不会重复。</p>
+  <p style="margin:8px 0 0">下载AI模版，只有标题必填，出问题会转手动输入，同文件导入不会重复。</p>
   <div style="margin-top:8px"><b>出问题了？</b></div>
   <ul style="margin:4px 0 0;padding-left:1.2em;display:grid;gap:4px">
   <li><b>显示“加载失败”：</b>刷新页面再试，还不行截图发群里。</li>
