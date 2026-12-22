@@ -1719,7 +1719,7 @@ async function runImport(xf,log,files,picks){
   for(const [n,o] of made){const ids=splitL(o.links).map(t=>byTitle[t]).filter(x=>x&&x!==n.id);if(ids.length){n.links=ids;const r=await sb.from('items').update({links:ids}).eq('id',n.id);if(!r.error)n._row=rowOf(n)}}
   if(JSON.stringify(S.colList)!==S._cols){await sb.from('app_lists').update({value:S.colList}).eq('key','colList');S._cols=JSON.stringify(S.colList)}
   progUI(null);render();
-  log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n文件夹里没找到的附件（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
+  log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n选的附件里没找到的（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
   IMPORT.failed=failed.length;setTimeout(textWorker,500);return stopped?[]:M.extra;
 }
 const IMPORT={cancel:false,running:false,failed:0};
