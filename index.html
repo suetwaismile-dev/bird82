@@ -403,7 +403,9 @@ function autoSum(body,max=90){
   for(const [,i] of order){const L=sents[i].length;if(pick.length&&len+L>max)continue;pick.push(i);len+=L;if(len>=max*.6||pick.length>=2)break}
   let out=pick.sort((a,b)=>a-b).map(i=>sents[i]).join(' ');if(out.length>max)out=out.slice(0,max-1)+'…';return out}
 const sumOf=it=>{if(it.sum)return it.sum;const k=it.id+':'+(it.body||'').length;if(!(k in AUTOSUM))AUTOSUM[k]=autoSum(it.body);return AUTOSUM[k]};
-const text=it=>[it.title,it.sum,it.body,it.src,it.place,it.topic,...it.tags,...Object.entries(it.ex||{}).map(([k,v])=>k==='cases'&&Array.isArray(v)?(S.cases||[]).filter(c=>v.includes(c.id)).map(c=>caseNames(c).join(' ')).join(' '):v),...it.files.map(f=>f.name+' '+(f.txt||'')),...it.cmts.map(c=>c.t),...it.notes.map(n=>n.t),author(it)].join(' ').toLowerCase();
+/* 附件全文：正式版只在搜索时去数据库查，查到的条目在这里补上关键词 */
+function ftExtra(it){return ''}
+const text=it=>[it.title,it.sum,it.body,it.src,it.place,it.topic,...it.tags,...Object.entries(it.ex||{}).map(([k,v])=>k==='cases'&&Array.isArray(v)?(S.cases||[]).filter(c=>v.includes(c.id)).map(c=>caseNames(c).join(' ')).join(' '):v),...it.files.map(f=>f.name+' '+(f.txt||'')),ftExtra(it),...it.cmts.map(c=>c.t),...it.notes.map(n=>n.t),author(it)].join(' ').toLowerCase();
 
 function navHTML(){
   const cnt=id=>seen().filter(i=>i.sec===id).length;
@@ -1000,6 +1002,10 @@ document.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-
 document.addEventListener('pointerup',()=>{if(!drag)return;drag.el.classList.remove('lift');drag=null;save()});
 $('gq').addEventListener('input',e=>{S.gq=e.target.value;if(S.gq.trim()){S.page='search';render();$('gq').focus()}else go('home')});
 /* ===== 连接数据库 ===== */
+/* 扩展点：各功能往这里挂（页面画完以后、设置页、导入与备份页、资料整理好以后），不再一层层套 */
+const HOOK={afterRender:[],settings:[],backup:[],afterBuild:[]};
+/* 附件抽出来的字（txt）很大，打开时不下载，只在搜索时去数据库查 */
+const FILE_COLS='id,item_id,name,cap,clean,blur,vers,author,created_at';
 /* ===================== 正式版：连上数据库 ===================== */
 const CFG=window.BIRD82;
 const sb=supabase.createClient(CFG.url,CFG.key);
@@ -1009,12 +1015,12 @@ const exNoPriv=it=>{const e={...(it.ex||{})};delete e.priv;return e};
 const privOf=it=>it.ex&&it.ex.priv?{priv:it.ex.priv}:{};
 const rowOf=it=>({sec:it.sec,title:it.title,summary:it.sum||'',body:it.body||'',src:it.src||'',place:it.place||'',d1:it.d1||'',d2:it.d2||'',topic:it.topic||'',lang:it.lang||'zh',vis:it.vis,anon:!!it.anon,cols:it.cols||[],tags:it.tags||[],links:it.links||[],ex:exNoPriv(it),snap:it.snap||null});
 const fileRow=f=>({name:f.name,cap:f.cap||'',clean:!!f.clean,blur:!!f.blur,vers:f.vers.map(v=>({a:v.a,s:v.s,n:v.n||0,at:v.at,by:v.by}))});
-async function fetchAll(t,key='id'){let out=[];for(let f=0;;f+=1000){const {data,error}=await sb.from(t).select('*').order(key).range(f,f+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out}
+async function fetchAll(t,key='id',cols='*'){let out=[];for(let f=0;;f+=1000){const {data,error}=await sb.from(t).select(cols).order(key).range(f,f+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out}
 /* 资料先放在内存（RAW），再整理成页面用的样子；也存一份在浏览器里，下次打开先显示 */
 let RAW=null;
 async function fetchRaw(){
   const mem=!!ME;
-  const [profiles,items,files,comments]=await Promise.all([fetchAll('profiles'),fetchAll('items'),fetchAll('files'),fetchAll('comments')]);
+  const [profiles,items,files,comments]=await Promise.all([fetchAll('profiles'),fetchAll('items'),fetchAll('files','id',FILE_COLS+',txtst').catch(()=>fetchAll('files','id',FILE_COLS)),fetchAll('comments')]);
   const [priv,notes,hist,lists,prefs]=mem?await Promise.all([fetchAll('item_private','item_id'),fetchAll('notes'),fetchAll('history'),sb.from('app_lists').select('*'),sb.from('user_prefs').select('*').eq('id',ME.id).maybeSingle()]):[[],[],[],{data:[]},{data:null}];
   let boards=null,pins=null;
   if(mem){const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);if(!bR.error&&!pR.error){boards=bR.data||[];pins=pR.data||[]}}
@@ -1121,11 +1127,6 @@ function reload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
   try{await load();render()}catch(e){console.error(e)}},1200)}
 /* 附件 */
 const hdr=()=>({apikey:CFG.key,...(SESSION?{Authorization:'Bearer '+SESSION.access_token}:{})});
-async function stripExif(file){
-  if(!/^image\/(jpeg|png|webp)$/.test(file.type))return file;
-  try{const bm=await createImageBitmap(file),c=document.createElement('canvas');c.width=bm.width;c.height=bm.height;c.getContext('2d').drawImage(bm,0,0);
-    const type=file.type==='image/png'?'image/png':'image/jpeg';
-    const b=await new Promise(res=>c.toBlob(res,type,.92));return b?new File([b],file.name,{type}):file}catch{return file}}
 const UPLOADING={n:0};
 async function uploadFile(itemId,file,clean,onp){UPLOADING.n++;try{return await uploadFile0(itemId,file,clean,onp)}finally{UPLOADING.n--}}
 async function uploadFile0(itemId,file,clean,onp){
@@ -1290,7 +1291,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.mpick){S.mapPick=t.dataset.mpick;render();document.getElementById('lmap')?.scrollIntoView({block:'center'});return}
   if(t.dataset.mfly){const c=(S.places||{})[t.dataset.mfly];if(c&&LMAP){LMAP.setView(c,16);document.getElementById('lmap')?.scrollIntoView({block:'center'})}return}
   if(t.id==='mpX'){S.mapPick=null;render();return}});
-{const _r0=render;render=function(){_r0();try{mapAfter()}catch(e){console.error(e)}}}
+HOOK.afterRender.push(mapAfter);
 
 /* 文件整合：给还没放进文件夹的资料补上龙华寺资料里的位置（只由管理员的浏览器做一次） */
 const FOLDERS={"龙华寺周边放生事件与科学护生调查报告": "龙华寺资料", "情况介绍：时间线、救助、疑点和特殊之处": "龙华寺资料/分项整理/事件梳理描述", "课堂汇报整体思路与分工": "龙华寺资料/分项整理", "龙华寺历年放生记录（2017–2024 链接清单）": "龙华寺资料/分项整理/事件梳理描述/龙华寺放生记录", "问卷：公众对放生、护生与生态保护的认知及态度调查": "龙华寺资料/分项整理/传统文化与公众态度/公众问卷", "问卷原始数据（377 份答卷）": "龙华寺资料/分项整理/传统文化与公众态度/公众问卷", "问卷分析报告（377 份）": "龙华寺资料/分项整理/传统文化与公众态度/公众问卷", "问卷初步结果和启发": "龙华寺资料/分项整理/传统文化与公众态度/公众问卷", "放生历史：佛教放生简史（报告背景章 1.0）": "龙华寺资料/分项整理/传统文化与公众态度", "政府做法与案例相关（资料汇总）": "龙华寺资料/分项整理/事件梳理描述", "一线志愿者访谈提纲": "龙华寺资料/分项整理/传统文化与公众态度/采访/一线救助志愿者（缠绵", "后勤志愿者访谈提纲": "龙华寺资料/分项整理/传统文化与公众态度/采访/后勤支援者（奚女士）", "信众访谈提纲：关于放生观念与龙华寺水陆法会的一些请教": "龙华寺资料/分项整理/传统文化与公众态度/采访/信众秦女士", "一线志愿者访谈：缠绵的回复": "龙华寺资料/分项整理/传统文化与公众态度/采访/一线救助志愿者（缠绵", "后勤志愿者访谈：奚女士的回复": "龙华寺资料/分项整理/传统文化与公众态度/采访/后勤支援者（奚女士）", "信众访谈：秦女士（秦居士）的回复": "龙华寺资料/分项整理/传统文化与公众态度/采访/信众秦女士", "信众访谈：任珍女士": "龙华寺资料/分项整理/传统文化与公众态度/采访/任真女士", "成庆老师谈话全文（放生乱象与护生观念的现代省思）": "龙华寺资料/分项整理/传统文化与公众态度/采访/成庆老师", "缠绵小红书帖子清单（更新至 12 月 4 日）": "龙华寺资料/分项整理/传统文化与公众态度/采访/一线救助志愿者（缠绵", "奚女士小红书帖子清单（更新至 12 月 10 日）": "龙华寺资料/分项整理/传统文化与公众态度/采访/后勤支援者（奚女士）", "放生的历史、动物福利与生态后果：文献整理": "龙华寺资料/分项整理/生态风险与潜在危害", "文献：High risk of biological invasion from prayer animal release in China": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：台湾佛教的放生与不放生：宗教信念、动物风险与生态风险的考量": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：台湾动物社会研究会、高雄市教师会生态教育中心. 2004. 台湾宗教团体放生现象调查报告.": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Buddhist animal release practices: historic, environmental, public health and economic concerns": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Rough Trade: Animal Welfare in the Global Wildlife Trade": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Are well-intended Buddhist practices an under-appreciated threat to global aquatic biodiversity? Aquatic Conservation: Marine and Freshwater Ecosystems, 29: 136–141": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Characterizing the trade of wild birds for merit release in Phnom Penh, Cambodia and associated risks to health and ecology": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Site and species selection for religious release of non-native fauna": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Ecological knowledge reduces religious release of invasive species": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：The influence of traditional Buddhist wildlife release on biological invasions": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Prayer animal release in Taiwan": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Stress and translocation: alterations in the stress physiology of translocated birds": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Stress: An inevitable component of animal translocation": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "相关部门应做工作与法律依据（3.1）": "龙华寺资料/分项整理/法律责任与监管职责", "向部门提建议与流程自查（志愿者工作方法）": "龙华寺资料/分项整理/法律责任与监管职责", "动物放生活动的法律责任与监管职责（法律备忘录）": "龙华寺资料/分项整理/法律责任与监管职责/单熠辰学长整理", "可能的国外法律参考（德国、日本、新加坡、台湾）": "龙华寺资料/分项整理/法律责任与监管职责", "人民建议附件：规范条文与公开文件摘录": "龙华寺资料/分项整理/未来？/奚女士整理", "市绿容局野保处约见提问单（12 月 3 日）": "龙华寺资料/分项整理/未来？/奚女士整理", "本案办理节点表（12 月 3 日会面用）": "龙华寺资料/分项整理/未来？/奚女士整理", "绿容面谈问答预案（12 月 3 日）": "龙华寺资料/分项整理/未来？/奚女士整理", "奚女士的法规工作台（链接）": "龙华寺资料/分项整理/未来？/奚女士整理", "豆包总结（链接）": "龙华寺资料/分项整理/未来？/20261203绿容局访谈", "上海佛教寺院名录（119 处）": "龙华寺资料/分项整理/未来？/奚女士整理", "上海野保站与救助放归数据": "龙华寺资料/分项整理/未来？/奚女士整理", "课堂汇报 PPT：放生的背后（12 月 3 日）": "龙华寺资料", "12 月 3 日绿容局沟通会纪要（AI 总结）": "龙华寺资料/分项整理/未来？/20261203绿容局访谈", "12 月 3 日绿容局沟通会逐字稿（机器转写）": "龙华寺资料/分项整理/未来？/20261203绿容局访谈", "市绿容局野保处面谈录音（12 月 3 日）": "龙华寺资料/分项整理/未来？/20261203绿容局访谈"};
@@ -1316,12 +1317,12 @@ function installSteps(){const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test
 function installSheet(){
   if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.then(()=>{INSTALL_EVT=null;render()});return}
   sheet('安装到手机或电脑',`<p style="margin:0">装好以后有自己的图标，打开就是全屏的 app，不用每次找网址。</p><ol style="margin:4px 0 0;padding-left:20px;line-height:1.8">${installSteps().map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="small" style="margin:6px 0 0">装好的 app 和网页是同一个，内容一样，不用重新登录。</p>`,'<button class="btn acc" id="instX">知道了</button>');$('instX').onclick=close}
-{const _sp=setPage;setPage=function(){return _sp()+(isStandalone()?'':`<section class="place" style="margin-top:16px"><h2 style="margin:0">安装到手机或电脑</h2><div class="small">装成 app 以后有自己的图标，打开更快。</div><div><button class="btn acc" type="button" data-install="1">安装</button></div></section>`)}}
+HOOK.settings.push(()=>(isStandalone()?'':`<section class="place" style="margin-top:16px"><h2 style="margin:0">安装到手机或电脑</h2><div class="small">装成 app 以后有自己的图标，打开更快。</div><div><button class="btn acc" type="button" data-install="1">安装</button></div></section>`));
 function installAfter(){const bar=document.querySelector('header.bar');if(!bar)return;let b=document.getElementById('instBtn');
   if(isStandalone()){b&&b.remove();return}
   if(!b){b=document.createElement('button');b.id='instBtn';b.type='button';b.className='btn ghost';b.title='安装到手机或电脑';b.setAttribute('aria-label','安装到手机或电脑');b.innerHTML='⤓<span class="lbl"> 安装</span>';b.dataset.install='1';const a=document.getElementById('acct');a?bar.insertBefore(b,a):bar.appendChild(b)}}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-install]');if(t){installSheet()}});
-{const _r1=render;render=function(){_r1();try{installAfter()}catch(e){console.error(e)}}}
+HOOK.afterRender.push(installAfter);
 
 /* ===== 同时修改：后存的人不再悄悄盖掉前面的人 ===== */
 const FLBL0={title:'标题',summary:'摘要',body:'正文',src:'来源',place:'地点',d1:'日期',d2:'结束日期',topic:'主题',lang:'语言',vis:'谁能看',anon:'匿名',cols:'专栏',tags:'标签',links:'关联',snap:'存档'};
@@ -1383,7 +1384,7 @@ function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{if(RAW&&RAW.uid
 async function loadCache(uid){try{const r=await idbGet('raw_'+uid);return r&&r.uid===uid?r:null}catch{return null}}
 /* ===== 实时：别人改了一条，只更新那一条 ===== */
 const RTKEY={items:'id',files:'id',comments:'id',notes:'id',history:'id',profiles:'id',boards:'id'};
-function rawPut(t,row){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
+function rawPut(t,row){if(!RAW)return;if(t==='files'&&row&&'txt' in row){row={...row};delete row.txt}const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
   const k=t==='app_lists'?'key':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===row.board_id&&x.item_id===row.item_id):a.findIndex(x=>x[k]===row[k]);if(i>=0)a[i]={...a[i],...row};else a.push(row);saveCache()}
 function rawDel(t,old){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
   const i=t==='board_pins'?a.findIndex(x=>x.board_id===old.board_id&&x.item_id===old.item_id):a.findIndex(x=>x[t==='app_lists'?'key':'id']===old[t==='app_lists'?'key':'id']);if(i>=0)a.splice(i,1);saveCache()}
@@ -1434,7 +1435,7 @@ async function backfillText(){
   render();toast(`旧附件处理完了：${ok} 个能搜全文${scan?`，${scan} 个是扫描版搜不到`:''}${bad?`，${bad} 个没读成功`:''}`)}
 document.addEventListener('click',e=>{const t=e.target.closest('#txtFill');if(t){t.disabled=true;backfillText().finally(()=>{t.disabled=false})}});
 
-{const _bp=backupPage;backupPage=function(){return _bp()+(ADMIN.includes(S.me)?`<section class="place" style="margin-top:16px"><h2 style="margin:0">附件全文搜索</h2><div class="small">新上传的 PDF、Word、PPT、表格，会自动把里面的字存下来，全局搜索能搜到。之前导入的旧附件要点一次下面的按钮补上（扫描版 PDF 和图片里的字读不出来，会标出来）。</div><div><button class="btn acc" type="button" id="txtFill">给旧附件补全文</button></div></section>`:'')}}
+HOOK.backup.push(()=>(ADMIN.includes(S.me)?`<section class="place" style="margin-top:16px"><h2 style="margin:0">附件全文搜索</h2><div class="small">新上传的 PDF、Word、PPT、表格，会自动把里面的字存下来，全局搜索能搜到。之前导入的旧附件要点一次下面的按钮补上（扫描版 PDF 和图片里的字读不出来，会标出来）。</div><div><button class="btn acc" type="button" id="txtFill">给旧附件补全文</button></div></section>`:''));
 /* 法律缺口对照表导出（正式版直接下载） */
 gapExport=async function(kind){const d=gapTableData(),base='法律缺口对照表-'+today();
   if(kind==='excel'){await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(d);ws['!cols']=[{wch:30},{wch:50},{wch:40},{wch:40},{wch:30}];XLSX.utils.book_append_sheet(wb,ws,'对照表');XLSX.writeFile(wb,base+'.xlsx');return}
@@ -1454,18 +1455,18 @@ function usageWarn(){if(!USAGE||!ME||!ADMIN.includes(ME.id))return [];const w=[]
   if(USAGE.gh&&USAGE.gh.repoKB!=null&&USAGE.gh.repoKB*1024>LIM.repo*0.8)w.push(`备份仓库本身已经 ${fmtB(USAGE.gh.repoKB*1024)}，GitHub 建议在 1 GB 以内`);
   return w}
 const uBar=(v,max)=>{const p=Math.min(100,Math.round(v/max*100));return `<div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0"><div style="height:100%;width:${p}%;background:${p>=80?'var(--acc)':'var(--mut)'}"></div></div>`};
-{const _sp2=setPage;setPage=function(){const isA=ME&&ADMIN.includes(ME.id);if(!isA)return _sp2();const U=USAGE;
+HOOK.settings.push(()=>{const isA=ME&&ADMIN.includes(ME.id);if(!isA)return '';const U=USAGE;
   const dbRow=U&&U.db?`<div><b>数据库</b>（文字、留言、划线、修改记录）：${fmtB(U.db.db)} / 500 MB${uBar(U.db.db,LIM.db)}<span class="small">${U.db.items} 条资料、${U.db.files} 个附件记录、${U.db.members} 个组员</span></div>`:U&&U.dbErr==='sql'?'<div class="small">数据库用量：要先在 Supabase 跑「SQL_要跑的全部」第 7 段。</div>':'';
   const g=U&&U.gh;const ghRow=g?`<div style="margin-top:10px"><b>附件</b>（存在私密仓库的 Release 里）：${g.files} 个文件，共 ${fmtB(g.bytes)}${g.snaps?`，其中网页存档 ${g.snaps} 份`:''}<div class="small">总量不限，单个文件不能超过 2 GB。GitHub 规定每批最多 1000 个文件，这一批已有 ${g.lastRelease} 个，满了会自动开下一批（现在共 ${g.releases} 批）。</div></div>
     <div style="margin-top:10px"><b>备份仓库本身</b>（每天的备份）：${fmtB((g.repoKB||0)*1024)} / 建议 1 GB 以内${uBar((g.repoKB||0)*1024,LIM.repo)}</div>`:U&&U.ghErr?'<div class="small" style="margin-top:10px">附件用量：要先把 files 函数换成最新版并 Deploy。</div>':'';
-  return _sp2()+`<section class="place" style="margin-top:16px"><h2 style="margin:0">用量（只有管理员看得到）</h2>
+  return `<section class="place" style="margin-top:16px"><h2 style="margin:0">用量（只有管理员看得到）</h2>
   ${U?dbRow+ghRow+`<div class="small" style="margin-top:10px">每月流量（免费 5 GB）在 Supabase 后台的 Usage 页面看。上次查看：${new Date(U.at).toLocaleString('zh-CN')}</div>`:'<div class="small">还没查过。</div>'}
-  <div><button class="btn lineb" id="usageGo" style="margin-top:8px">现在查一下</button></div></section>`}}
+  <div><button class="btn lineb" id="usageGo" style="margin-top:8px">现在查一下</button></div></section>`});
 document.addEventListener('click',e=>{const t=e.target.closest('#usageGo,#usageX');if(!t)return;if(t.id==='usageGo'){t.textContent='查询中…';t.disabled=true;fetchUsage()}else{try{localStorage.setItem('bird82_usage_hide',String(USAGE&&USAGE.at))}catch{};render()}});
 function usageAfter(){const w=usageWarn(),old=document.getElementById('usagebar');if(!w.length||localStorage.getItem('bird82_usage_hide')===String(USAGE&&USAGE.at)){old&&old.remove();return}
   const main=document.querySelector('main');if(!main)return;const h=`<div id="usagebar" class="zz" style="margin-bottom:12px">⚠ ${w.map(esc).join('；')}。可以去“设置”里看详细用量，或者清理回收站和大文件。<button class="btn ghost" id="usageX" style="margin-left:8px">知道了</button></div>`;
   if(old)old.outerHTML=h;else main.insertAdjacentHTML('afterbegin',h)}
-{const _r2=render;render=function(){_r2();try{usageAfter()}catch(e){console.error(e)}}}
+HOOK.afterRender.push(usageAfter);
 setTimeout(()=>{if(ME&&ADMIN.includes(ME.id)&&(!USAGE||Date.now()-USAGE.at>864e5))fetchUsage()},8000);
 /* ===== 现场离线记录：没网也能新建、拍照，先存在这台设备上，有网自动上传 ===== */
 let OUTBOX=[],obBusy=false;
@@ -1476,7 +1477,7 @@ async function obLoad(){if(!ME)return;try{const v=await idbGet(obKey());if(Array
 function obAttach(){for(const o of OUTBOX){
   if(o.k==='new'){if(!S.items.includes(o.item)){const i=S.items.findIndex(x=>x.id===o.item.id);if(i>=0)S.items[i]=o.item;else S.items.push(o.item)}}
   else{const it=S.items.find(x=>x.id===o.id);if(it)o.ups.forEach(u=>{if(!it.files.some(f=>f._ob===u.g._ob))it.files.push(u.g)})}}}
-{const _b=build;build=function(R){_b(R);try{obAttach()}catch(e){console.error(e)}}}
+HOOK.afterBuild.push(obAttach);
 const obId=()=>-(Date.now()%1e9)-Math.floor(Math.random()*1000);
 /* 新建：存在设备上 */
 function obNew(n,ups){n.id=obId();n.by=ME.id;n._local=1;n.files.forEach(f=>{f._ob=f._ob||'f'+Math.random().toString(36).slice(2)});
@@ -1504,7 +1505,7 @@ function obUI(){if(typeof document==='undefined'||!document.body)return;const n=
   b.textContent=(obBusy?'正在上传 ':'等着上传 ')+n+' 项现场记录'}
 if(typeof addEventListener==='function'){addEventListener('online',()=>{obUI();setTimeout(obRun,1500)});addEventListener('offline',obUI)}
 setInterval(()=>{if(OUTBOX.length&&!obBusy)obRun()},30000);
-{const _r3=render;render=function(){_r3();try{obUI()}catch(e){}}}
+HOOK.afterRender.push(obUI);
 /* ===== Word 报告：真正的 .docx，每条资料自动加脚注（出处、日期、谁添加的） ===== */
 const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?(0xEDB88320^(c>>>1)):(c>>>1);t[n]=c>>>0}return t})();
 const crc32=u=>{let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRCT[(c^u[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0};
@@ -1556,17 +1557,60 @@ function reportDocx(){const {its,out,refs}=report(),B=[];const byT={};its.forEac
   if(refs.length){B.push({k:'h2',t:'参考资料'});refs.forEach((r,k)=>B.push({k:'small',t:`[${k+1}] ${r}`}))}
   return buildDocx(S.rtitle,B)}
 /* ===== 网页链接每周检查：结果列在“导入与备份”里 ===== */
-{const _bp2=backupPage;backupPage=function(){const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id].url===String(i.src||'').trim().split(/\s+/)[0]);
+HOOK.backup.push(()=>{const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id].url===String(i.src||'').trim().split(/\s+/)[0]);
   const dead=its.filter(i=>L[i.id].st==='dead'),uns=its.filter(i=>L[i.id].st==='unsure'),ok=its.filter(i=>L[i.id].st==='ok');
   const last=Object.values(L).map(l=>l.at).sort().pop();
   const row=i=>`<li><button class="clt" data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(L[i.id].note)}${i.snap?' · 有网页存档':''}</span></li>`;
-  return _bp2()+`<section class="place" style="margin-top:16px"><h2 style="margin:0">网页链接检查</h2>
+  return `<section class="place" style="margin-top:16px"><h2 style="margin:0">网页链接检查</h2>
   ${S.linkOK===false?'<div class="small">要先在 Supabase 跑「SQL_要跑的全部」第 8 段，并换上新的 files 函数，才能每周自动检查。</div>':`<div class="small">每周一凌晨自动把所有资料的“原始来源”链接打开一遍，看还在不在。${last?'上次检查：'+esc(last)+'。':'还没检查过。'}${its.length?` 能打开 ${ok.length} 个，可能失效 ${dead.length} 个，没打开 ${uns.length} 个。`:''}</div>
   ${dead.length?`<div class="sec" style="margin-top:8px">可能失效的（${dead.length}）</div><ul style="margin:0;padding-left:18px">${dead.map(row).join('')}</ul>`:''}
   ${uns.length?`<details class="fold"><summary>自动检查没打开的（${uns.length}）：网站不让程序看，或者在国外打不开，不一定是失效了</summary><ul style="margin:0;padding-left:18px">${uns.map(row).join('')}</ul></details>`:''}
-  ${ADMIN.includes(S.me)?'<div><button class="btn lineb" type="button" id="linkGo">现在检查一遍</button></div>':''}`}</section>`}}
+  ${ADMIN.includes(S.me)?'<div><button class="btn lineb" type="button" id="linkGo">现在检查一遍</button></div>':''}`}</section>`});
 document.addEventListener('click',async e=>{const t=e.target.closest('#linkGo');if(!t)return;t.disabled=true;t.textContent='检查中，几分钟后刷新看结果…';
   try{const r=await fetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST',headers:hdr()});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||r.status);toast('开始检查了，几分钟后刷新这一页看结果')}catch(err){t.disabled=false;t.textContent='现在检查一遍';toast(/404|not found|只给/i.test(String(err.message))?'要先换上新的 files 函数':'没开始：'+(err.message||err))}});
+/* ===== 出错提示改成中文：常见的英文报错换成一句中文，并写上该怎么办 ===== */
+const ERR_ZH=[
+  [/Failed to fetch|NetworkError|Load failed|network ?error|fetch failed|ERR_INTERNET|ERR_NETWORK|ERR_CONNECTION/i,'连不上服务器。先看看网络，在上海可能要开 VPN；改动会先存在这台设备上，连上网自动补存'],
+  [/JWT expired|invalid JWT|refresh[_ ]token|Auth session missing|session.{0,20}expired|not authenticated/i,'登录过期了，请点右上角重新登录'],
+  [/row-level security|permission denied|insufficient_privilege|42501/i,'没有权限做这件事：一般只有发布人或管理员能改、能删'],
+  [/duplicate key|23505/i,'这条已经有了，不用重复添加'],
+  [/Requested function was not found|Function not found/i,'后台的 files 函数还没部署：请管理员在 Supabase 换上最新版并点 Deploy'],
+  [/Could not find the (table|function|column)|does not exist|PGRST20[2-5]|42P01|42883|42703|schema cache/i,'数据库还缺一段设置：请管理员在 Supabase 重跑「SQL_要跑的全部」'],
+  [/Payload Too Large|too large|exceeds the maximum/i,'文件太大了：单个文件不能超过 2 GB，视频可以先压缩或剪短'],
+  [/WORKER_LIMIT|wall ?clock|CPU time|timed? ?out|statement timeout|57014|Gateway Timeout/i,'服务器处理太久没回应：大文件可以拆小一点，或者过一会儿再试'],
+  [/Email not confirmed/i,'邮箱还没确认：去邮箱点一下确认链接，再回来登录'],
+  [/User already registered|already been registered/i,'这个邮箱已经注册过了，直接登录就行'],
+  [/rate limit|over_email_send_rate_limit|Too Many Requests/i,'操作太频繁了：Supabase 免费版每小时只能发几封邮件，过一小时再试'],
+  [/Password should be at least|weak.?password/i,'密码太简单了：至少 6 位'],
+  [/Unable to validate email|invalid.{0,10}email/i,'邮箱格式不对，检查一下'],
+  [/Invalid login credentials/i,'邮箱或密码不对'],
+  [/QuotaExceeded|quota exceeded/i,'这台设备的存储空间满了：清一下浏览器缓存再试'],
+  [/Internal Server Error|Bad Gateway|Service Unavailable|upstream/i,'服务器暂时出错了，过几分钟再试']];
+const ERR_CODE=[[/^413$/,'文件太大了：单个文件不能超过 2 GB，视频可以先压缩或剪短'],[/^(401)$/,'登录过期了，请点右上角重新登录'],[/^(403)$/,'没有权限做这件事'],[/^(404)$/,'后台找不到这个功能：请管理员确认 files 函数已经换成最新版'],[/^(408|504|546)$/,'服务器处理太久没回应：大文件可以拆小一点，或者过一会儿再试'],[/^429$/,'操作太频繁了，过一会儿再试'],[/^5\d\d$/,'服务器暂时出错了，过几分钟再试']];
+function zhErr(x){let s=String(x??'');
+  const hit=ERR_ZH.find(([re])=>re.test(s));
+  if(hit){const m=s.match(/[A-Za-z][\x20-\x7E]*/);if(m&&m[0].trim().length>=4){const a=s.slice(0,m.index),b=s.slice(m.index+m[0].length).replace(/^[\s.。]+/,'');s=a+hit[1]+(b?(/^[，。；]/.test(b)?'':'。')+b:'')}else s=hit[1];return s}
+  const c=s.match(/(失败|出错|错误|没存上)[ （(]{0,2}(\d{3})(?!\d)[）)]?/);if(c){const h=ERR_CODE.find(([re])=>re.test(c[2]));if(h)return s.replace(c[0],c[1]+'：'+h[1])}
+  return s}
+toast=function(x){x=zhErr(x);const t=$('toast');$('toastT').textContent=x;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),x.length>28?5500:2600)};
+
+/* ===== 附件全文搜索：打不打开都不下载那些字，搜索时才去数据库查哪些条目的附件里有这个词 ===== */
+const FT={hit:{},busy:{},t:null};
+ftExtra=function(it){let o='';for(const q in FT.hit)if(FT.hit[q].has(it.id))o+=' '+q;return o};
+function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'').trim().toLowerCase()).filter(q=>q.length>=2&&!(q in FT.hit)&&!FT.busy[q]);if(!qs.length)return;
+  clearTimeout(FT.t);FT.t=setTimeout(async()=>{let got=false;for(const q of qs){if(q in FT.hit||FT.busy[q])continue;FT.busy[q]=1;
+    try{const pat='%'+q.replace(/[\\%_]/g,m=>'\\'+m)+'%';const {data,error}=await sb.from('files').select('item_id').ilike('txt',pat).limit(500);
+      if(error)throw error;FT.hit[q]=new Set((data||[]).map(r=>r.item_id));if(FT.hit[q].size)got=true}catch(e){FT.hit[q]=new Set()}finally{delete FT.busy[q]}}
+    const ks=Object.keys(FT.hit);if(ks.length>30)ks.slice(0,ks.length-30).forEach(k=>delete FT.hit[k]);
+    if(got)render()},450)}
+HOOK.afterRender.push(ftWant);
+HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
+/* 把上面挂的功能一次接上 */
+{const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
+  const r=render;render=function(){r();run(HOOK.afterRender)};
+  const sp=setPage;setPage=function(){return sp()+html(HOOK.settings)};
+  const bp=backupPage;backupPage=function(){return bp()+html(HOOK.backup)};
+  const b=build;build=function(R){b(R);run(HOOK.afterBuild)}}
 
 /* ===== 导入旧资料（管理员，在电脑上用） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}};
@@ -1595,13 +1639,13 @@ function importSheet(){
       +(M.ignored.length?`<div class="small" style="margin-top:8px">“帮助理解的聊天记录”里的 ${M.ignored.length} 张图片按你之前说的不导入。</div>`:'');
     Object.entries(ST.picks).forEach(([n,v])=>{const el=[...$('imEx').querySelectorAll('select')].find(x=>x.dataset.pk===n);if(el)el.value=String(v)})};
   $('imChk').onclick=async()=>{const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}const files=[...($('imD').files||[])];if(!files.length){toast('再选附件所在的文件夹');return}
-    try{ST.rows=await parseBook(xf);ST.files=files;ST.picks={};draw()}catch(e){$('imOut').textContent=e.message||String(e)}};
+    try{ST.rows=await parseBook(xf);ST.files=files;ST.picks={};draw()}catch(e){$('imOut').textContent=zhErr(e.message||String(e))}};
   $('shB').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pk!==undefined){if(t.value==='')delete ST.picks[t.dataset.pk];else ST.picks[t.dataset.pk]=+t.value;draw()}});
   const go1=async()=>{
     const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}
     const files=[...($('imD').files||[])];
     const log=t=>{IMPORT.log=t;const o=$('imOut');if(o)o.textContent=t};$('imGo').disabled=true;$('imChk').disabled=true;IMPORT.running=true;IMPORT.doneLog=null;clearInterval(IMPORT.tick);IMPORT.tick=setInterval(pillUI,700);$('imNo').textContent='取消';$('imGo').textContent='缩小，先看别的';$('imGo').disabled=false;$('imGo').onclick=()=>{close();pillUI()};$('imProg').scrollIntoView({block:'start'});pillUI();
-    let extra=[];try{extra=await runImport(xf,log,files,ST.picks)}catch(e){progUI(null);log('导入停下了：'+(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
+    let extra=[];try{extra=await runImport(xf,log,files,ST.picks)}catch(e){progUI(null);log('导入停下了：'+zhErr(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
     IMPORT.running=false;IMPORT.extra=extra;clearInterval(IMPORT.tick);
     if($('imOut')&&$('imChk')){showExtra(extra);$('imNo').textContent='关闭';$('imNo').disabled=false;$('imChk').disabled=false;$('imGo').disabled=false;$('imGo').textContent=IMPORT.failed?'重试没成功的':'再导一次';$('imGo').onclick=go1;IMPORT.doneLog=null}
     else{IMPORT.doneLog=IMPORT.log;toast(IMPORT.failed?'导入停了，有些没成功，点右下角看看':'导入好了！')}
@@ -1637,7 +1681,7 @@ async function runImport(xf,log,files,picks){
     const at=ymd(o.at),row={...rowOf(n),author:ME.id};if(at)row.created_at=at+'T12:00:00+08:00';
     let r=await sb.from('items').insert(row).select('*').single();
     if(r.error&&at){delete row.created_at;r=await sb.from('items').insert(row).select('*').single()}
-    if(r.error){failed.push(title+'：'+r.error.message);continue}
+    if(r.error){failed.push(title+'：'+zhErr(r.error.message));continue}
     n.id=r.data.id;n.at=fmt(r.data.created_at);n._row=rowOf(n);n._del=false;n._priv='{}';n._files={};
     if(n.ex.priv){const p=await sb.from('item_private').upsert({item_id:n.id,data:{priv:n.ex.priv}});if(!p.error)n._priv=JSON.stringify({priv:n.ex.priv})}
     S.items.push(n);have.add(sec+'\u0000'+title);made.push([n,o]);done++}
@@ -1653,7 +1697,7 @@ async function runImport(xf,log,files,picks){
       try{const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg,v=>{P.pct=v;upd()});
         const fr={name:nfc(file.name),cap:f.cap,clean:false,blur:false,vers:[{...u,at:nowStr(),by:ME.id}],_src:file};
         const q=await sb.from('files').insert({item_id:n.id,...fileRow(fr)}).select('id').single();if(q.error)throw q.error;fr.id=q.data.id;n.files.push(fr);(n._files||(n._files={}))[fr.id]=JSON.stringify(fileRow(fr));if(!isNew)added++}
-      catch(e){failed.push(`${title} 的附件 ${file.name}：${e.message||e}`)}}
+      catch(e){failed.push(`${title} 的附件 ${file.name}：${zhErr(e.message||e)}`)}}
       if(stopped)break}
     if(stopped)break}
   /* 关联：按标题连起来 */
@@ -1676,7 +1720,7 @@ function showExtra(extra){
       const topic=dirs.map(nfc).find(d=>TOPICS.includes(d))||'';
       try{const n=I('files',{title,sum:'',body:'',topic,tags:dirs.map(nfc).filter(d=>d&&d!==topic),cols:[],links:[],lang:'zh',vis:'group',anon:false,ex:{folder:path.slice(0,-1).map(nfc).join('/')},files:[],cmts:[],notes:[],hist:[],by:ME.id});
         await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);n.files=[{name:nfc(file.name),cap:'',clean:false,blur:false,vers:[{...u,at:nowStr(),by:ME.id}]}]}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
-        S.items.push(n);ok++}catch(e){bad.push(file.name+'：'+(e.message||e))}}
+        S.items.push(n);ok++}catch(e){bad.push(file.name+'：'+zhErr(e.message||e))}}
     render();queueSync();box.innerHTML=`<div class="note" style="margin-top:8px">多出来的文件导进来了 ${ok} 个，在“文件整合”里。${bad.length?'<br>没成功的：<br>'+bad.map(esc).join('<br>'):''}</div>`};
 }
 
