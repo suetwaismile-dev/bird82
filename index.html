@@ -410,6 +410,7 @@ function autoSum(body,max=90){
 const sumOf=it=>{if(it.sum)return it.sum;const k=it.id+':'+(it.body||'').length;if(!(k in AUTOSUM))AUTOSUM[k]=autoSum(it.body);return AUTOSUM[k]};
 /* 附件全文：正式版只在搜索时去数据库查，查到的条目在这里补上关键词 */
 function ftExtra(it){return ''}
+const plc=i=>String(i.place||(i.ex&&i.ex.site)||'').trim();
 const text=it=>[it.title,it.sum,it.body,it.src,it.place,it.topic,...it.tags,...Object.entries(it.ex||{}).map(([k,v])=>k==='cases'&&Array.isArray(v)?(S.cases||[]).filter(c=>v.includes(c.id)).map(c=>caseNames(c).join(' ')).join(' '):v),...it.files.map(f=>f.name+' '+(f.txt||'')),ftExtra(it),...it.cmts.map(c=>c.t),...it.notes.map(n=>n.t),author(it)].join(' ').toLowerCase();
 
 function navHTML(){
@@ -418,7 +419,7 @@ function navHTML(){
   <button data-p="home" aria-current="${S.page==='home'}">首页</button>
   <button data-p="log" aria-current="${S.page==='log'}">动态<span>谁做了什么</span></button>
   ${member()&&(S.pins[S.me]||[]).length?`<h3 style="font-size:13px;color:var(--sideblk);margin:12px 10px 2px">我置顶的</h3>`+(S.pins[S.me]||[]).filter(x=>SEC[x]).map(x=>`<button data-p="${x}" aria-current="false">★ ${SEC[x].n}</button>`).join(''):''}
-  ${BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}" aria-current="${S.page===s.id}">${s.n}<span>${cnt(s.id)}</span></button>`).join('')+(bi===2?`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${seen().filter(i=>S.sel[i.id]).length||''}</span></button>`:'')+(bi===3&&member()?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${S.items.filter(i=>i.del).length}</span></button>`:'')+(bi===3?`<button data-p="backup" aria-current="${S.page==='backup'}">导入与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`:'')+(bi===1?`<button data-p="anjian" aria-current="${S.page==='anjian'}">案件<span>${(S.cases||[]).length||''}</span></button><button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`:'')+(bi===1?`<button data-p="map" aria-current="${S.page==='map'}">地点视图<span>${new Set(seen().filter(i=>i.place).map(i=>i.place)).size}</span></button>`:''))).join('')}`;
+  ${BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}" aria-current="${S.page===s.id}">${s.n}<span>${cnt(s.id)}</span></button>`).join('')+(bi===2?`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${seen().filter(i=>S.sel[i.id]).length||''}</span></button>`:'')+(bi===3&&member()?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${S.items.filter(i=>i.del).length}</span></button>`:'')+(bi===3?`<button data-p="backup" aria-current="${S.page==='backup'}">导入与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`:'')+(bi===1?`<button data-p="anjian" aria-current="${S.page==='anjian'}">案件<span>${(S.cases||[]).length||''}</span></button><button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`:'')+(bi===1?`<button data-p="map" aria-current="${S.page==='map'}">地点视图<span>${new Set(seen().filter(plc).map(plc)).size}</span></button>`:''))).join('')}`;
 }
 
 function filtered(sec){
@@ -427,7 +428,7 @@ function filtered(sec){
   if(sec==='cols'&&S.col)a=a.filter(i=>(i.cols||[]).includes(S.col));
   if(q)a=a.filter(i=>text(i).includes(q));
   if(S.topic&&SEC[sec].b===0)a=a.filter(i=>i.topic===S.topic);
-  if(S.place)a=a.filter(i=>i.place===S.place);
+  if(S.place)a=a.filter(i=>plc(i)===S.place);
   if(S.from)a=a.filter(i=>(i.d2||i.d1||i.at.slice(0,10))>=S.from);
   if(S.to)a=a.filter(i=>(i.d1||i.at.slice(0,10))<=S.to);
   if(S.mem.length||S.act.length)a=a.filter(i=>actions(i).some(x=>(!S.mem.length||S.mem.includes(x.by))&&(!S.act.length||S.act.includes(x.t))&&!(S.mem.length&&isAnonBy(x.by,i))));
@@ -478,7 +479,7 @@ function itemHTML(it){
   <div><button class="ttl" data-tog="${it.id}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>
   ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(sumOf(it))}</div>`:'')}
   ${tagsHTML(it,s)}
-  <div class="meta"><span>${esc(author(it))} 添加于 ${esc(it.at.slice(0,10))}</span>${it.ed?`<span>最后修改 ${esc(it.ed.slice(0,10))}</span>`:''}${it.place?`<span>${esc(it.place)}</span>`:''}${it.d1?`<span>${esc(it.d1)}${it.d2?' 至 '+esc(it.d2):''}</span>`:''}${it.cmts.length+it.notes.length?`<span>${it.cmts.length+it.notes.length} 条留言和划线</span>`:''}${it.files.length?`<span>附件 ${it.files.length} 个：${[...new Set(it.files.map(f=>KIND(f.name)))].join('、')}</span>`:''}${it.sec==='calendar'&&it.d1?`<span class="days">${(()=>{const d=Math.ceil((new Date(it.d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'})()}</span>`:''}</div></div>
+  <div class="meta"><span>${esc(author(it))} 添加于 ${esc(it.at.slice(0,10))}</span>${it.ed?`<span>最后修改 ${esc(it.ed.slice(0,10))}</span>`:''}${plc(it)?`<span>${esc(plc(it))}</span>`:''}${it.d1?`<span>${esc(it.d1)}${it.d2?' 至 '+esc(it.d2):''}</span>`:''}${it.cmts.length+it.notes.length?`<span>${it.cmts.length+it.notes.length} 条留言和划线</span>`:''}${it.files.length?`<span>附件 ${it.files.length} 个：${[...new Set(it.files.map(f=>KIND(f.name)))].join('、')}</span>`:''}${it.sec==='calendar'&&it.d1?`<span class="days">${(()=>{const d=Math.ceil((new Date(it.d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'})()}</span>`:''}</div></div>
   <div class="badges"><span class="acts">${it.files.length?`<button class="exp ico" data-dl="${it.id}" title="下载附件" aria-label="下载附件">⬇</button>`:''}${member()?`<button class="exp ico${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'收藏'}" aria-label="收藏">${starred(it.id)?'★':'☆'}</button>`:''}<button class="exp ico" data-tog="${it.id}" aria-expanded="${!!o}" title="${o?'收起':'展开'}" aria-label="${o?'收起':'展开'}">${o?'▴':'▾'}</button></span></div></div>
   ${o?`<div class="ibody">
    ${it.lang&&it.lang!=='zh'&&it.body?`<div><button class="btn ghost" data-tr="${it.id}">${S.tr[it.id]?'收起翻译':'翻译成中文'}</button>${S.tr[it.id]?`<div class="note" style="margin-top:8px"><div class="small">机器翻译，引用时以原文为准</div><div class="txt">${esc(it.tr||'')}</div></div>`:''}</div>`:''}
@@ -499,7 +500,7 @@ function itemHTML(it){
 }
 
 function filtersHTML(sec){
-  const places=[...new Set(seen().filter(i=>i.sec===sec&&i.place).map(i=>i.place))];
+  const places=[...new Set(seen().filter(i=>i.sec===sec&&plc(i)).map(plc))];
   const n=(S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+S.mem.length+S.act.length;
   const tp=SEC[sec].b===0;
   return `<details class="fold" id="fold" ${n||S.fopen?'open':''}><summary>筛选：${tp?'主题、':''}地点、日期、成员、动作${n?`（已选 ${n} 项）`:''}</summary>
@@ -549,7 +550,7 @@ function casesPage(){
 function caseEdit(c){const isNew=!c;c=c||{id:Math.max(0,...(S.cases||[]).map(x=>x.id))+1,n:'',al:[]};
   sheet(isNew?'新建案件':'改「'+c.n+'」',`<label>名字<input type="text" id="cN" value="${esc(c.n)}" placeholder="比如：龙华寺"></label><label>别名（用顿号或逗号分开，可不填）<input type="text" id="cA" value="${esc((c.al||[]).join('、'))}" placeholder="比如：龙华古寺、龙华禅寺"></label><div class="small">资料里写到名字或任何一个别名，就会自动算进这个案件；也可以在资料的“修改”里手动选。</div>`,`${isNew?'':'<button class="btn ghost" id="cDel">删除这个案件</button>'}<button class="btn acc" id="cOk">保存</button>`);
   $('cOk').onclick=()=>{const n=$('cN').value.trim();if(!n){toast('名字要填');return}const dup=(S.cases||[]).find(x=>x.id!==c.id&&caseNames(x).includes(n));if(dup){toast('「'+n+'」已经是案件「'+dup.n+'」的名字或别名了');return}
-    c.n=n;c.al=$('cA').value.split(/[、，,;；\s]+/).map(x=>x.trim()).filter(x=>x&&x!==n);if(isNew)(S.cases||(S.cases=[])).push(c);S.caseId=c.id;close();render();save();toast('案件名单更新了')};
+    c.n=n;c.al=$('cA').value.split(/[、，,;；\n]+/).map(x=>x.trim()).filter(x=>x&&x!==n);if(isNew)(S.cases||(S.cases=[])).push(c);S.caseId=c.id;close();render();save();toast('案件名单更新了')};
   if(!isNew)$('cDel').onclick=()=>{S.cases=S.cases.filter(x=>x.id!==c.id);S.caseId=0;close();render();save();toast('删掉了，资料本身都还在')}}
 /* 法律缺口对照表：缺口 ↔ 法条，靠“关联”和名字自动对上 */
 const nsp=x=>String(x||'').replace(/\s+/g,'');
@@ -648,7 +649,7 @@ function logPage(){
   <div class="log">${rows.map(logRow).join('')||'<div class="empty"><b>风平浪静。</b><br>没有符合条件的动态</div>'}</div>`;
 }
 function mapPage(){
-  const by={};seen().filter(i=>i.place).forEach(i=>(by[i.place]=by[i.place]||[]).push(i));
+  const by={};seen().filter(plc).forEach(i=>(by[plc(i)]=by[plc(i)]||[]).push(i));
   const ps=Object.entries(by).sort((a,b)=>b[1].length-a[1].length);
   return `<div class="ph"><h1>地点视图</h1><p class="desc">所有栏目里填了地点的内容，按地点放在一起：线索、田野笔记、时间线、寺庙都在这里。</p><div class="zz">同一个地方的事放在一起看，常常能看出新东西。</div></div>
   <p class="small" style="margin:12px 0 0">先按地点分组，真实地图之后再加。</p>
@@ -672,7 +673,7 @@ function boardPage(){
   <div class="btabs" role="group" aria-label="选择线索板">${S.boards.map(b=>`<button class="btn ${b.id===bd.id?'acc':'lineb'}" data-bsel="${b.id}" aria-pressed="${b.id===bd.id}">${esc(b.n)} <span class="small">${b.on.length}</span></button>`).join('')}${ed?'<button class="btn ghost" id="bNew">+ 新板</button>'+(canBoard(bd)?'<button class="btn ghost" id="bRen">改名</button>'+(S.boards.length>1?'<button class="btn ghost" id="bDel">删掉这块板</button>':''):''):''}</div>
   <div class="tools">${ed?`<div class="seg" role="group" aria-label="线索板模式"><button class="btn ${S.bmode==='move'?'acc':'lineb'}" id="bMove" aria-pressed="${S.bmode==='move'}">拖动卡片</button><button class="btn ${S.bmode==='link'?'acc':'lineb'}" id="bLink" aria-pressed="${S.bmode==='link'}">拉红线</button></div><button class="btn lineb" id="bAdd">+ 钉资料上来</button>`:''}<span class="grow"></span><button class="btn ghost" id="bZo" aria-label="缩小">−</button><span class="small">${Math.round(S.bz*100)}%</span><button class="btn ghost" id="bZi" aria-label="放大">＋</button><button class="btn ghost" id="bFit">整面墙</button></div>
   <p class="small" id="bHint" style="margin:0 0 8px">${!ed?'外面的人只能看，不能拉线。':S.bmode==='link'?(S.bpick?'已选中《'+esc(find(S.bpick).title)+'》，再点另一张卡片就连上红线。':'先点一张卡片，再点另一张，就拉上一根红线。点红线可以剪断。'):'按住卡片拖到你想放的位置。点卡片上的“看详情”打开那条资料。'} ${its.length} 张卡片 · ${L.length} 根红线</p>
-  <div class="board" id="board"><div class="bsz" style="width:${BW*S.bz}px;height:${BH*S.bz}px"><div class="bcv" id="bcv" style="transform:scale(${S.bz})"><svg class="strings" id="bsv" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">${boardSVG()}</svg>${its.map(it=>{const p=S.pos[it.id];return `<div class="pin${S.bpick===it.id?' pick':''}" data-pin="${it.id}" style="left:${p.x}px;top:${p.y}px;--r:${tilt(it.id)}deg"><i class="tack"></i><span class="psec">${esc(SEC[it.sec].n)}</span><b>${esc(it.title)}</b><span class="pm">${esc([it.place,it.d1].filter(Boolean).join(' · '))}</span><button class="pgo" data-goto="${it.id}">看详情</button>${ed?`<button class="px" data-boff="${it.id}" aria-label="从板上拿下来" title="从板上拿下来">×</button>`:''}</div>`}).join('')}${its.length?'':boardSample()}</div>${its.length?'':`<div class="bcta"><div><b>这块板还空着</b><br><span class="small">上面是示例。把要用的资料钉上来，再拉红线连起来。</span>${ed?'<br><button class="btn acc" id="bAdd2" style="margin-top:8px">+ 钉资料上来</button>':''}</div></div>`}</div></div>
+  <div class="board" id="board"><div class="bsz" style="width:${BW*S.bz}px;height:${BH*S.bz}px"><div class="bcv" id="bcv" style="transform:scale(${S.bz})"><svg class="strings" id="bsv" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">${boardSVG()}</svg>${its.map(it=>{const p=S.pos[it.id];return `<div class="pin${S.bpick===it.id?' pick':''}" data-pin="${it.id}" style="left:${p.x}px;top:${p.y}px;--r:${tilt(it.id)}deg"><i class="tack"></i><span class="psec">${esc(SEC[it.sec].n)}</span><b>${esc(it.title)}</b><span class="pm">${esc([plc(it),it.d1].filter(Boolean).join(' · '))}</span><button class="pgo" data-goto="${it.id}">看详情</button>${ed?`<button class="px" data-boff="${it.id}" aria-label="从板上拿下来" title="从板上拿下来">×</button>`:''}</div>`}).join('')}${its.length?'':boardSample()}</div>${its.length?'':`<div class="bcta"><div><b>这块板还空着</b><br><span class="small">上面是示例。把要用的资料钉上来，再拉红线连起来。</span>${ed?'<br><button class="btn acc" id="bAdd2" style="margin-top:8px">+ 钉资料上来</button>':''}</div></div>`}</div></div>
   <p class="demo">手机上用两根手指拖动、缩放整面墙；按住卡片拖动。板、卡片位置和红线全组共用，外面的人看不到线索板。</p>`;
 }
 function bLinkPair(a,b){const A=find(a),B=find(b);if(A.links.includes(b)||B.links.includes(a)){toast('这两条早就连上了');return}A.links.push(b);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上连到《'+B.title+'》'});A.ed=nowStr();toast('红线拉好了：《'+A.title+'》↔《'+B.title+'》')}
@@ -1087,10 +1088,12 @@ async function runSync(){if(syncing){again=true;return}syncing=true;
   syncing=false;if(again){again=false;queueSync()}}
 let RAW_STALE=false;
 const chk=({error})=>{if(error)throw error;RAW_STALE=true};
+/* 删除队列：数据库确认删掉了才从待删名单拿走；断网就留着下次再删 */
+async function drain(k,fn){const q=S[k]||(S[k]=[]);while(q.length){let r;try{r=await fn(q[0])}catch(e){r={error:e}}if(r&&r.error&&isNetErr(r.error))throw r.error;q.shift();chk(r||{})}}
 async function syncOnce(){
-  for(const id of S._purge.splice(0))chk(await sb.rpc('purge_item',{iid:id}));
+  await drain('_purge',id=>sb.rpc('purge_item',{iid:id}));
   if(SHARED){
-    for(const id of (S._delBoards||[]).splice(0))chk(await sb.from('boards').delete().eq('id',id));
+    await drain('_delBoards',id=>sb.from('boards').delete().eq('id',id));
     for(const b of S.boards||[]){
       if(b._new){if(!b._keep&&!b.on.length&&b.n==='线索板')continue;const r=await sb.from('boards').insert({name:b.n,created_by:ME.id}).select('id').single();chk(r);if(S.bcur===b.id)S.bcur=r.data.id;b.id=r.data.id;b._new=false;b._n=b.n;b._pins={}}
       b._pins=b._pins||{};if(b.n!==b._n){chk(await sb.from('boards').update({name:b.n}).eq('id',b.id));b._n=b.n}
@@ -1101,8 +1104,8 @@ async function syncOnce(){
       if(gone.length)chk(await sb.from('board_pins').delete().eq('board_id',b.id).in('item_id',gone.map(Number)));
       b._pins=cur}
   }
-  for(const id of (S._delCmts||[]).splice(0))chk(await sb.from('comments').delete().eq('id',id));
-  for(const id of (S._delNotes||[]).splice(0))chk(await sb.from('notes').delete().eq('id',id));
+  await drain('_delCmts',id=>sb.from('comments').delete().eq('id',id));
+  await drain('_delNotes',id=>sb.from('notes').delete().eq('id',id));
   for(const it of S.items){
     if(!(it.id>0))continue;
     const row=rowOf(it),base=it._row||{},ch={};
@@ -1263,7 +1266,7 @@ async function boot(){
 /* ===== 真实地图：OpenStreetMap + Leaflet（免费、不用注册） ===== */
 let LMAP=null,TILE_WARN=false;
 const loadCSS=href=>{if(!document.querySelector(`link[href="${href}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}};
-const placeGroups=()=>{const by={};seen().filter(i=>i.place).forEach(i=>(by[i.place.trim()]=by[i.place.trim()]||[]).push(i));return Object.entries(by).sort((a,b)=>b[1].length-a[1].length)};
+const placeGroups=()=>{const by={};seen().filter(plc).forEach(i=>(by[plc(i)]=by[plc(i)]||[]).push(i));return Object.entries(by).sort((a,b)=>b[1].length-a[1].length)};
 mapPage=function(){
   const ps=placeGroups(),ed=member()&&S.placesOK,P=S.places||{},has=ps.filter(([p])=>P[p]),no=ps.filter(([p])=>!P[p]);
   const row=([p,its])=>`<div class="place"><h2>${esc(p)}</h2><div class="small">${its.length} 条 · ${[...new Set(its.map(i=>SEC[i.sec].n))].map(esc).join('、')}${P[p]?' · 已在地图上':''}</div>${ed?`<div class="chips" style="margin:6px 0">${P[p]?`<button data-mfly="${esc(p)}">在地图上看</button><button data-mpick="${esc(p)}">改位置</button>`:`<button data-mgeo="${esc(p)}">自动找位置</button><button data-mpick="${esc(p)}">在地图上点</button>`}</div>`:''}<ul>${its.map(i=>`<li><button data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(SEC[i.sec].n)}</span></li>`).join('')}</ul></div>`;
@@ -1624,7 +1627,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 04:41（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 04:54（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
