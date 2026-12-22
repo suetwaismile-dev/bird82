@@ -221,6 +221,43 @@ details.fold{border:1px solid var(--line);border-radius:12px;background:var(--ca
  .exp{min-height:40px}
 }
 @media (prefers-reduced-motion:reduce){.pop{animation:none}.toast{transition:none}*{transition:none!important}}
+
+/* ===== 排版整理 2026-12-22 ===== */
+.gsearch input,.gsearch input[type=search]{border:0!important;background:transparent!important;box-shadow:none!important;min-height:0}
+.zz{background:transparent;color:var(--mut);border-left:3px solid var(--acc);border-radius:0;padding:2px 12px;font-size:14px;margin-top:10px}
+.item{border-radius:14px;overflow:hidden}
+.item:hover{border-color:color-mix(in srgb,var(--acc) 30%,var(--line));box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.ihead{grid-template-columns:minmax(0,1fr) auto!important;gap:4px 12px;padding:14px 12px 12px 16px}
+.ihead .ttl{font-size:17px;line-height:1.4}
+.ihead .sum{margin-top:4px;line-height:1.55}
+.ihead .tgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ihead .meta{margin-top:6px;font-size:12.5px}
+.tag{font-size:12px;background:transparent;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--mut)}
+.tag.tpk{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--ink)}
+.tag.more{border-style:dashed}
+.badges{display:block!important;justify-content:initial!important}
+.badges .acts{display:flex;gap:2px;align-items:center}
+.exp.ico{background:transparent;min-width:34px;min-height:34px;border-radius:9px;color:var(--mut);font-size:16px;padding:0}
+.exp.ico:hover{background:var(--soft);color:var(--ink)}
+.exp.ico.on{color:var(--acc)}
+.exp.ico[aria-pressed=true]{background:transparent;font-weight:400}
+.ibody{border-top:1px solid var(--line)}
+.selbar .btn{min-height:34px;padding:4px 12px;font-size:14px}
+details.fold{background:transparent;border:0;border-radius:0;margin:0}
+.list>details.fold{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+details.fold>summary{padding:9px 12px;min-height:42px;border-radius:10px}
+details.fold>summary:hover{background:var(--soft)}
+details.fold .fkids{padding:2px 8px 8px 16px;margin-left:14px;border-left:1px dashed var(--line)}
+details.fold .fkids details.fold{background:transparent}
+details.fold [data-fadd]{min-height:28px;padding:2px 8px;font-size:12px;background:transparent;opacity:.0;transition:opacity .15s}
+details.fold>summary:hover [data-fadd],details.fold>summary:focus-within [data-fadd]{opacity:1}
+@media(hover:none){details.fold [data-fadd]{opacity:.8}}
+.place ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.place li{line-height:1.5}.place li button{text-align:left}
+@media(max-width:560px){header.bar{flex-wrap:nowrap}header.bar .gsearch{flex:1 1 0;min-width:0}#instBtn .lbl{display:none}#instBtn{padding:0 12px}}
+.ph .btn[data-pin]{min-height:32px;padding:3px 12px;font-size:13px;background:transparent;border:1px solid var(--line)}
+.ihead .tgs .tag,.ihead .tgs .vis{min-height:0;height:auto;line-height:1.7;display:inline-flex;align-items:center}
+.item{position:relative}.ihead{grid-template-columns:minmax(0,1fr)!important}.ihead .badges{position:absolute;top:8px;right:8px}.ihead .ttl{padding-right:108px}
+@media(max-width:560px){.ihead{padding:12px 6px 10px 12px}.ihead .ttl{font-size:16px}main{padding-bottom:110px}}
 </style>
 </head>
 <body>
@@ -387,6 +424,7 @@ function filtered(sec){
   if(sec==='calendar'&&S.sort==='pnew')return a.sort((x,y)=>(x.d1||'').localeCompare(y.d1||''));
   return a.sort(f);
 }
+const tagsHTML=(it,s)=>{const seen1=new Set(),out=[];const add=(t,c='tag')=>{t=String(t||'').trim();if(!t||seen1.has(t))return;seen1.add(t);out.push(`<span class="${c}">${esc(t)}</span>`)};if(it.vis==='public')out.push(visB('public'));if(it.topic&&s.b===0)add(it.topic,'tag tpk');(it.cols||[]).forEach(c=>add(c,'tag tpk'));const rest=(it.tags||[]).filter(t=>!seen1.has(String(t).trim()));rest.slice(0,3).forEach(t=>add(t));if(rest.length>3)out.push(`<span class="tag more">+${rest.length-3}</span>`);return out.length?`<div class="tgs">${out.join('')}</div>`:''};
 const visB=v=>v==='group'?'<span class="vis g">只给组内</span>':'<span class="vis p">公开</span>';
 const exVal=(k,v)=>k==='priv'?(member()?(v||'无'):'（只给组内看）'):k==='done'?(v?'已完成':'未完成'):v;
 
@@ -411,8 +449,9 @@ function itemHTML(it){
   return `<article class="item" data-id="${it.id}"><div class="ihead">
   <div><button class="ttl" data-tog="${it.id}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>
   ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(sumOf(it))}</div>`:'')}
+  ${tagsHTML(it,s)}
   <div class="meta"><span>${esc(author(it))} 添加于 ${esc(it.at.slice(0,10))}</span>${it.ed?`<span>最后修改 ${esc(it.ed.slice(0,10))}</span>`:''}${it.place?`<span>${esc(it.place)}</span>`:''}${it.d1?`<span>${esc(it.d1)}${it.d2?' 至 '+esc(it.d2):''}</span>`:''}${it.cmts.length+it.notes.length?`<span>${it.cmts.length+it.notes.length} 条留言和划线</span>`:''}${it.files.length?`<span>附件 ${it.files.length} 个：${[...new Set(it.files.map(f=>KIND(f.name)))].join('、')}</span>`:''}${it.sec==='calendar'&&it.d1?`<span class="days">${(()=>{const d=Math.ceil((new Date(it.d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'})()}</span>`:''}</div></div>
-  <div class="badges"><span class="tgs">${visB(it.vis)}${it.topic&&s.b===0?`<span class="tag">${esc(it.topic)}</span>`:''}${(it.cols||[]).map(c=>`<span class="tag">${esc(c)}</span>`).join('')}${it.tags.slice(0,2).map(t=>`<span class="tag">${esc(t)}</span>`).join('')}</span><span class="acts">${it.files.length?`<button class="exp ico" data-dl="${it.id}" title="下载附件" aria-label="下载附件">⬇</button>`:''}${member()?`<button class="exp ico${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'收藏'}" aria-label="收藏">${starred(it.id)?'★':'☆'}</button>`:''}<button class="exp ico" data-tog="${it.id}" aria-expanded="${!!o}" title="${o?'收起':'展开'}" aria-label="${o?'收起':'展开'}">${o?'▴':'▾'}</button></span></div></div>
+  <div class="badges"><span class="acts">${it.files.length?`<button class="exp ico" data-dl="${it.id}" title="下载附件" aria-label="下载附件">⬇</button>`:''}${member()?`<button class="exp ico${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'收藏'}" aria-label="收藏">${starred(it.id)?'★':'☆'}</button>`:''}<button class="exp ico" data-tog="${it.id}" aria-expanded="${!!o}" title="${o?'收起':'展开'}" aria-label="${o?'收起':'展开'}">${o?'▴':'▾'}</button></span></div></div>
   ${o?`<div class="ibody">
    ${it.lang&&it.lang!=='zh'&&it.body?`<div><button class="btn ghost" data-tr="${it.id}">${S.tr[it.id]?'收起翻译':'翻译成中文'}</button>${S.tr[it.id]?`<div class="note" style="margin-top:8px"><div class="small">机器翻译，引用时以原文为准</div><div class="txt">${esc(it.tr||'')}</div></div>`:''}</div>`:''}
    ${it.sec==='law'&&it.body?`<div><button class="btn ghost" data-cite="${it.id}">复制引用</button></div>`:''}
@@ -444,7 +483,10 @@ function filtersHTML(sec){
 }
 
 const citeOf=it=>{const st=(it.ex.statute||'').trim(),ar=(it.ex.article||'').trim(),body=(it.body||'').replace(/\s+/g,' ').trim();const q=body.length>300?body.slice(0,300)+'……':body;return (st?`《${st.replace(/^《|》$/g,'')}》`:`《${it.title}》`)+(ar?ar:'')+(q?`：「${q}」`:'')};
-const LAWQ={flk:['国家法律法规数据库',q=>q?'https://cn.bing.com/search?q='+encodeURIComponent('site:flk.npc.gov.cn '+q):'https://flk.npc.gov.cn/'],gov:['政府网站上的规章和文件',q=>'https://cn.bing.com/search?q='+encodeURIComponent('site:gov.cn '+(q||'放生 管理'))],sh:['上海本地法规',q=>'https://cn.bing.com/search?q='+encodeURIComponent('site:sh.gov.cn '+(q||'放生'))]};
+const LAWQ={flk:['国家法律法规数据库',q=>q?'https://cn.bing.com/search?q='+encodeURIComponent('site:flk.npc.gov.cn '+q):'https://flk.npc.gov.cn/'],gjgzk:['国家规章库',q=>'https://www.gov.cn/zhengce/xxgk/gjgzk/index.htm?searchWord='+encodeURIComponent(q||'')],gov:['政府网站文件',q=>'https://cn.bing.com/search?q='+encodeURIComponent('site:gov.cn '+(q||'放生 管理'))],sh:['上海本地法规',q=>'https://cn.bing.com/search?q='+encodeURIComponent('site:sh.gov.cn '+(q||'放生'))]};
+function lawSearch(q){q=(q||'').trim();const hit=q?seen().filter(i=>(i.sec==='law'||i.sec==='gaps')&&[i.title,i.body,i.ex.statute,i.ex.article,(i.tags||[]).join(' ')].join(' ').toLowerCase().includes(q.toLowerCase())).slice(0,20):[];
+  sheet(q?'一起搜「'+q+'」':'一起搜法条',`${q?'':'<p class="small" style="margin:0">先在本页搜索框打关键词，再点“一起搜”。</p>'}<div class="sec">去这些网站搜（新窗口打开，已带上关键词）</div><div class="chips">${Object.entries(LAWQ).map(([k,[n,f]])=>`<a class="btn lineb" style="display:inline-flex;gap:6px;min-height:38px;text-decoration:none" href="${esc(f(q))}" target="_blank" rel="noopener noreferrer">${n}<span>↗</span></a>`).join('')}</div><p class="small" style="margin:6px 0 0">国家法律法规数据库要在它自己的搜索框里再粘贴一次，关键词已经复制好了。找到后点“+ 添加”把原文贴进「法律条文」，就能划线写意见。</p>${q?`<div class="sec" style="margin-top:12px">组里已经有的（${hit.length}）</div>${hit.length?`<div class="pick">${hit.map(i=>`<button data-goto="${i.id}"><b>${esc(i.title)}</b><span>${esc(SEC[i.sec].n)}${i.ex.statute?' · '+esc(i.ex.statute):''}</span></button>`).join('')}</div>`:'<p class="small" style="margin:0">组里还没有相关的。</p>'}`:''}`,'');
+  if(q&&navigator.clipboard)navigator.clipboard.writeText(q).catch(()=>{})}
 /* 文件整合：按文件夹折叠 */
 const allFolders=()=>{const o=new Set();seen().filter(i=>i.sec==='files'&&i.ex.folder).forEach(i=>{const p=i.ex.folder.split('/').filter(Boolean);for(let k=1;k<=p.length;k++)o.add(p.slice(0,k).join('/'))});return [...o].sort((a,b)=>a.localeCompare(b,'zh'))};
 function folderTree(list){
@@ -463,7 +505,7 @@ function secPage(sec){
     const r=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=r[0]?.[1]||1;
     extra=`<div class="rank"><div class="sec">放生最多的地点（按记录里的数量加总）</div>${r.map(([k,v])=>`<div class="r"><span>${esc(k)}</span><div class="bar" style="width:${(v/mx*100).toFixed(0)}%"></div><span>${v}</span></div>`).join('')}<div class="small">按大家填的放生记录自动算。</div></div>`;
   }
-  if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点下面的地方去搜。找到后把原文贴进来，就能划线写意见。</div><div class="chips">${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
+  if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
   if(sec==='calendar'){const up=seen().filter(i=>i.sec==='calendar'&&i.d1>=today()).sort((a,b)=>a.d1.localeCompare(b.d1));extra=up.length?`<div class="rank"><div class="sec">接下来最近的一场</div><div><b>${esc(up[0].title)}</b>，${esc(up[0].d1)}，<span class="days">${(()=>{const d=Math.ceil((new Date(up[0].d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d?'还有 '+d+' 天':'就是今天'})()}</span></div><div class="small">日期是示例，正式版按大家填的排程自动排。</div></div>`:''}
   return `<div class="ph"><h1>${s.n}</h1><p class="desc">${s.d}</p><div class="zz">${s.z}</div>${member()?`<div style="margin-top:10px"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div>
@@ -782,6 +824,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.goto){const it=find(t.dataset.goto);go(it.sec);S.open[it.id]=true;render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'});return}
   if(t.dataset.fadd!==undefined){e.preventDefault();S._preFolder=t.dataset.fadd;form('files',null);S._preFolder='';return}
   if(t.dataset.cite){const it=find(t.dataset.cite),c=citeOf(it)+(it.src?`（来源：${it.src}）`:'');navigator.clipboard.writeText(c).then(()=>toast('引用已复制，去粘贴吧'),()=>sheet('复制这段引用',`<textarea rows="6" style="width:100%" readonly>${esc(c)}</textarea>`,''));return}
+  if(t.dataset.lawall){lawSearch(S.q);return}
   if(t.dataset.lawq){const [,f]=LAWQ[t.dataset.lawq];window.open(f((S.q||'').trim()),'_blank','noopener');return}
   if(t.dataset.snapnow){snapPage(find(t.dataset.snapnow));return}
   if(t.dataset.snap){const it=find(t.dataset.snap),sn=it.snap;sheet('网页存档',`<p style="margin:0"><b>${esc(sn.title||it.title)}</b></p><p class="small" style="margin:0">原网页：<a href="${esc(sn.url||it.src)}" target="_blank" rel="noopener noreferrer">${esc(sn.url||it.src)}</a><br>存于 ${esc(sn.at)}</p><div id="snapBox" class="small" style="border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:120px">打开存档中……</div>`,'<button class="btn" id="snapDl">下载存档</button><button class="btn acc" id="shX2">关闭</button>');$('shX2').onclick=close;let html='';const box=$('snapBox');snapHTML(sn.a).then(h=>{html=h;box.innerHTML='';const f=document.createElement('iframe');f.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');f.setAttribute('referrerpolicy','no-referrer');f.style.cssText='width:100%;height:60vh;border:0;background:#fff';f.srcdoc=h;box.appendChild(f)},e=>{box.innerHTML=`<p style="margin:8px">${esc(e.message||e)}</p>${sn.text?`<div style="margin:8px;white-space:pre-wrap">${esc(sn.text)}</div>`:''}`});$('snapDl').onclick=()=>{if(!html){toast('存档还没打开');return}saveBlob(`网页存档_${(it.title||'资料').slice(0,40)}.html`,new Blob([html],{type:'text/html'}))};return}
@@ -1120,6 +1163,26 @@ function autoFolders(){
       const d=[...(it.tags||[])];if(it.topic){const k=d.indexOf('分项整理');d.splice(k>=0?k+1:0,0,it.topic)}f=['龙华寺资料',...d].join('/')}
     if(f){it.ex={...(it.ex||{}),folder:f};n++}}
   if(n){queueSync();render()}}
+/* ===== 安装到手机或电脑 ===== */
+let INSTALL_EVT=null;
+const isStandalone=()=>(typeof matchMedia==='function'&&matchMedia('(display-mode: standalone)').matches)||(typeof navigator!=='undefined'&&navigator.standalone===true);
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();INSTALL_EVT=e;try{render()}catch{}});
+addEventListener('appinstalled',()=>{INSTALL_EVT=null;toast('装好了，以后从桌面或主屏幕打开');try{render()}catch{}});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+function installSteps(){const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),saf=/Safari/.test(ua)&&!/Chrome|CriOS|Edg|FxiOS|Firefox/.test(ua),mac=/Macintosh/.test(ua)&&!ios,android=/Android/.test(ua);
+  if(ios)return saf?['点屏幕底部的分享按钮（方框加向上的箭头）','往下找「添加到主屏幕」','点右上角「添加」，主屏幕上就有小鸟图标了']:['先复制这个网址，用 Safari 打开（iPhone 上只有 Safari 能装）','点底部的分享按钮，选「添加到主屏幕」','点「添加」'];
+  if(mac&&saf)return ['点屏幕顶部菜单栏的「文件」','选「添加到程序坞」','点「添加」，程序坞里就有小鸟图标了'];
+  if(android)return ['点浏览器右上角的 ⋮ 菜单','选「安装应用」或「添加到主屏幕」','点「安装」'];
+  return ['点地址栏右边的安装图标（一个小电脑加箭头），或者打开浏览器菜单','选「安装 小鸟重案组」','点「安装」，以后像普通软件一样打开']}
+function installSheet(){
+  if(INSTALL_EVT){INSTALL_EVT.prompt();INSTALL_EVT.userChoice.then(()=>{INSTALL_EVT=null;render()});return}
+  sheet('安装到手机或电脑',`<p style="margin:0">装好以后有自己的图标，打开就是全屏的 app，不用每次找网址。</p><ol style="margin:4px 0 0;padding-left:20px;line-height:1.8">${installSteps().map(x=>`<li>${esc(x)}</li>`).join('')}</ol><p class="small" style="margin:6px 0 0">装好的 app 和网页是同一个，内容一样，不用重新登录。</p>`,'<button class="btn acc" id="instX">知道了</button>');$('instX').onclick=close}
+{const _sp=setPage;setPage=function(){return _sp()+(isStandalone()?'':`<section class="place" style="margin-top:16px"><h2 style="margin:0">安装到手机或电脑</h2><div class="small">装成 app 以后有自己的图标，打开更快。</div><div><button class="btn acc" type="button" data-install="1">安装</button></div></section>`)}}
+function installAfter(){const bar=document.querySelector('header.bar');if(!bar)return;let b=document.getElementById('instBtn');
+  if(isStandalone()){b&&b.remove();return}
+  if(!b){b=document.createElement('button');b.id='instBtn';b.type='button';b.className='btn ghost';b.title='安装到手机或电脑';b.setAttribute('aria-label','安装到手机或电脑');b.innerHTML='⤓<span class="lbl"> 安装</span>';b.dataset.install='1';const a=document.getElementById('acct');a?bar.insertBefore(b,a):bar.appendChild(b)}}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-install]');if(t){installSheet()}});
+{const _r1=render;render=function(){_r1();try{installAfter()}catch(e){console.error(e)}}}
 
 /* ===== 导入旧资料（管理员，在电脑上用） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}};
