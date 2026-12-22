@@ -151,6 +151,7 @@ mark{-webkit-user-select:text;user-select:text}
 .at{color:var(--acct);font-weight:700}
 .gapt td{vertical-align:top;min-width:160px}.gapt td:first-child{min-width:220px}.gapt td>div{margin-bottom:4px}@media(max-width:600px){.gapt table,.gapt tbody,.gapt tr,.gapt td{display:block;min-width:0!important;border:0}.gapt tr:first-child{display:none}.gapt tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px 10px;background:var(--card)}.gapt td{padding:4px 0}.gapt td:before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}.gapt td:first-child:before{display:none}}
 .sprow{display:grid;grid-template-columns:minmax(0,1fr) 6.5em 4.5em 2.6em;gap:6px;margin-bottom:6px}.sprow .btn{padding:0;min-width:0}.rank .r.unk .bar{background:var(--line)}.rank .r.unk span{color:var(--mut)}.stats .chips{margin:2px 0 4px}.stats .r{grid-template-columns:7em minmax(0,1fr) 8.5em}.stats .r span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@media(max-width:600px){.stats .r{grid-template-columns:5.5em minmax(0,1fr) 7em;font-size:13px}}
+@keyframes flashB{0%,60%{box-shadow:0 0 0 3px var(--acc)}100%{box-shadow:0 0 0 0 transparent}}.flash{animation:flashB 1.6s ease-out}
 .caseline{display:grid;gap:0;border-left:2px solid var(--line);margin-left:6px}.cl{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:8px 0 8px 14px;position:relative}.cl:before{content:'';position:absolute;left:-6px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--acc)}.cld{color:var(--mut);font-size:13px;padding-top:2px}.clb{display:grid;gap:2px}.clt{all:unset;cursor:pointer;font-weight:600;line-height:1.4}.clt:hover{text-decoration:underline}@media(max-width:600px){.cl{grid-template-columns:1fr;gap:2px}}
 .places{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:10px;margin-top:14px}
 .place{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:6px}
@@ -512,11 +513,14 @@ function lawSearch(q){q=(q||'').trim();const hit=q?seen().filter(i=>(i.sec==='la
   if(q&&navigator.clipboard)navigator.clipboard.writeText(q).catch(()=>{})}
 /* 文件整合：按文件夹折叠 */
 const allFolders=()=>{const o=new Set();seen().filter(i=>i.sec==='files'&&i.ex.folder).forEach(i=>{const p=i.ex.folder.split('/').filter(Boolean);for(let k=1;k<=p.length;k++)o.add(p.slice(0,k).join('/'))});return [...o].sort((a,b)=>a.localeCompare(b,'zh'))};
+/* 从别处跳到一条资料：文件整合里把它所在的每一层文件夹都打开 */
+function revealItem(it){if(!it)return;S.open[it.id]=true;if(it.sec!=='files')return;const fo=S.fdOpen||(S.fdOpen={}),p=(it.ex&&it.ex.folder||'').split('/').map(x=>x.trim()).filter(Boolean);
+  if(!p.length){fo['']=true;return}let k='';p.forEach(x=>{k=k?k+'/'+x:x;fo[k]=true})}
 function folderTree(list){
   const root={kids:{},items:[]},none=[];
   list.forEach(it=>{const p=(it.ex.folder||'').split('/').map(x=>x.trim()).filter(Boolean);if(!p.length){none.push(it);return}let n=root;p.forEach(x=>{n=n.kids[x]||(n.kids[x]={kids:{},items:[]})});n.items.push(it)});
   const cnt=n=>n.items.length+Object.values(n.kids).reduce((a,k)=>a+cnt(k),0);
-  const searching=!!(S.q||'').trim(),fo=S.fopen||(S.fopen={});
+  const searching=!!(S.q||'').trim(),fo=S.fdOpen||(S.fdOpen={});
   const node=(name,n,path)=>`<details class="fold" data-fk="${esc(path)}"${searching||fo[path]?' open':''}><summary><span class="fname">📁 ${esc(name)}</span><span class="small">${cnt(n)} 条</span>${member()?`<button class="exp" type="button" data-fadd="${esc(path)}" title="在这个文件夹里添加">+ 加到这里</button>`:''}</summary><div class="fkids">${Object.keys(n.kids).sort((a,b)=>a.localeCompare(b,'zh')).map(k=>node(k,n.kids[k],path+'/'+k)).join('')}${n.items.map(itemHTML).join('')}</div></details>`;
   return Object.keys(root.kids).sort((a,b)=>a.localeCompare(b,'zh')).map(k=>node(k,root.kids[k],k)).join('')+(none.length?`<details class="fold" data-fk=""${searching||fo['']?' open':''}><summary><span class="fname">📂 还没放进文件夹</span><span class="small">${none.length} 条</span></summary><div class="fkids">${none.map(itemHTML).join('')}</div></details>`:'');
 }
@@ -687,7 +691,7 @@ function report(){
 function reportText(){const {out,refs}=report();return S.rtitle+'\n\n'+out.map(g=>g.h+'\n\n'+g.items.map(i=>i.t+'\n'+i.p.join('\n')+' ['+i.r+']').join('\n\n')).join('\n\n')+'\n\n参考资料\n'+refs.map((x,k)=>`[${k+1}] ${x}`).join('\n')}
 function reportPage(){
   const {its,out,refs}=report();
-  const picker=`<details class="fold" ${its.length?'':'open'}><summary>选资料（已选 ${its.length} 条）</summary>${SECS.map(s=>{const g=seen().filter(i=>i.sec===s.id);return g.length?`<div class="small" style="margin-top:8px">${s.n}</div>${g.map(i=>`<label class="ck"><input type="checkbox" data-sel="${i.id}" ${S.sel[i.id]?'checked':''}>${esc(i.title)}</label>`).join('')}`:''}).join('')}<div style="height:8px"></div></details>`;
+  const picker=`<details class="fold" id="repPick" ${(S.repOpen??!its.length)?'open':''}><summary>选资料（已选 ${its.length} 条）</summary>${SECS.map(s=>{const g=seen().filter(i=>i.sec===s.id);return g.length?`<div class="small" style="margin-top:8px">${s.n}</div>${g.map(i=>`<label class="ck"><input type="checkbox" data-sel="${i.id}" ${S.sel[i.id]?'checked':''}>${esc(i.title)}</label>`).join('')}`:''}).join('')}<div style="height:8px"></div></details>`;
   return `<div class="ph"><h1>生成报告</h1><p class="desc">在下面选几条资料，就能拼成一份报告：按栏目分章节，每条写摘要和出处，最后自动列参考资料。不用 AI，内容都是大家写的原话。</p><div class="zz">写报告最累的是整理出处，这一步交给它。</div></div>
   <div style="margin-top:14px">${picker}</div>
   ${its.length?`<div class="tools"><input class="grow" type="text" id="rTitle" value="${esc(S.rtitle)}" aria-label="报告标题"><select id="rTpl" aria-label="模板"><option value="short"${S.rtpl==='short'?' selected':''}>简洁版：摘要和出处</option><option value="full"${S.rtpl==='full'?' selected':''}>详细版：加正文、字段和组员意见</option></select></div>
@@ -885,7 +889,7 @@ function checkSel(){
   const rc=r.getBoundingClientRect();
   b.style.display='block';b.style.left=Math.max(8,Math.min(innerWidth-150,rc.left))+'px';b.style.top=(rc.bottom+8>innerHeight-60?rc.top-52:rc.bottom+8)+'px';
 }
-document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fk!==undefined&&!(S.q||'').trim())(S.fopen||(S.fopen={}))[d.dataset.fk]=d.open},true);
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fk!==undefined&&!(S.q||'').trim())(S.fdOpen||(S.fdOpen={}))[d.dataset.fk]=d.open},true);
 let st;document.addEventListener('selectionchange',()=>{clearTimeout(st);st=setTimeout(checkSel,250)});
 $('hlBtn').addEventListener('mousedown',e=>e.preventDefault());
 $('hlBtn').onclick=()=>{
@@ -932,7 +936,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.p){go(t.dataset.p);return}
   if(t.dataset.addto){close();form(t.dataset.addto,null);return}
   if(t.id==='fab'||t.id==='fab2'){if(t.id==='fab'&&SEC[S.page])form(S.page,null);else sheet('添加到哪里？',`<div class="pick">${BLOCKS.map((b,bi)=>`<h3>${b}</h3>`+SECS.filter(s=>s.b===bi).map(s=>`<button data-addto="${s.id}"><b>${s.n}</b><span>${s.d}</span></button>`).join('')).join('')}</div>`,'');return}
-  if(t.dataset.goto){const it=find(t.dataset.goto);go(it.sec);S.open[it.id]=true;render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'});return}
+  if(t.dataset.goto){const it=find(t.dataset.goto);if(!it)return;go(it.sec);revealItem(it);render();const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}return}
   if(t.dataset.fadd!==undefined){e.preventDefault();S._preFolder=t.dataset.fadd;form('files',null);S._preFolder='';return}
   if(t.dataset.stby){S.stBy=t.dataset.stby;S.stAll=false;render();return}
   if(t.dataset.stall){S.stAll=!S.stAll;render();return}
@@ -990,7 +994,7 @@ M.addEventListener('change',e=>{
   if(t.id==='fFrom'){S.from=t.value;render();return}
   if(t.id==='fTo'){S.to=t.value;render();return}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open;if(e.target.id==='repPick')S.repOpen=e.target.open},true);
 M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){S.q=e.target.value;const p=e.target.selectionStart;render();const n=$('pq');n.focus();n.setSelectionRange(p,p)}});
 M.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.dataset.cm){const id=+f.dataset.cm,it=find(id),v=$('cm-'+id).value.trim();if(!v)return;it.cmts.push({by:S.me,at:nowStr(),t:v});render();$('cm-'+id)?.focus();return}
@@ -1276,7 +1280,7 @@ function drawMap(el){
       .bindTooltip(p)});
   if(S.mapPick){el.style.cursor='crosshair';m.on('click',e=>{setPlace(S.mapPick,[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);S.mapPick=null})}
   m.on('moveend',()=>{S.mapView={c:m.getCenter(),z:m.getZoom()}});
-  m.on('popupopen',e=>{e.popup.getElement()?.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();const it=find(+b.dataset.goto);if(!it)return;go(it.sec);S.open[it.id]=true;render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}})});
+  m.on('popupopen',e=>{e.popup.getElement()?.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();const it=find(+b.dataset.goto);if(!it)return;go(it.sec);revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}})});
   LMAP=m;
 }
 function setPlace(p,c){S.places=S.places||{};if(c)S.places[p]=c;else delete S.places[p];queueSync();render();toast(c?'「'+p+'」标上地图了':'位置取消了')}
