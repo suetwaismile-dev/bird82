@@ -1620,14 +1620,15 @@ const FT={hit:{},busy:{},t:null};
 ftExtra=function(it){let o='';for(const q in FT.hit)if(FT.hit[q].has(it.id))o+=' '+q;return o};
 function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'').trim().toLowerCase()).filter(q=>q.length>=2&&!(q in FT.hit)&&!FT.busy[q]);if(!qs.length)return;
   clearTimeout(FT.t);FT.t=setTimeout(async()=>{let got=false;for(const q of qs){if(q in FT.hit||FT.busy[q])continue;FT.busy[q]=1;
-    try{const pat='%'+q.replace(/[\\%_]/g,m=>'\\'+m)+'%';const {data,error}=await sb.from('files').select('item_id').ilike('txt',pat).limit(500);
-      if(error)throw error;FT.hit[q]=new Set((data||[]).map(r=>r.item_id));if(FT.hit[q].size)got=true}catch(e){FT.hit[q]=new Set()}finally{delete FT.busy[q]}}
+    try{const pat='%'+q.replace(/[\\%_]/g,m=>'\\'+m)+'%';const set=new Set();for(let a=0;;a+=1000){const {data,error}=await sb.from('files').select('item_id').ilike('txt',pat).order('id').range(a,a+999);
+        if(error)throw error;(data||[]).forEach(r=>set.add(r.item_id));if(!data||data.length<1000||a>=50000)break}
+      FT.hit[q]=set;if(FT.hit[q].size)got=true}catch(e){FT.hit[q]=new Set()}finally{delete FT.busy[q]}}
     const ks=Object.keys(FT.hit);if(ks.length>30)ks.slice(0,ks.length-30).forEach(k=>delete FT.hit[k]);
     if(got)render()},450)}
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 04:54（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 04:59（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
