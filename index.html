@@ -427,7 +427,7 @@ function filtered(sec){
   if(sec==='calendar'&&S.sort==='pnew')return a.sort((x,y)=>(x.d1||'').localeCompare(y.d1||''));
   return a.sort(f);
 }
-const tagsHTML=(it,s)=>{const seen1=new Set(),out=[];const add=(t,c='tag')=>{t=String(t||'').trim();if(!t||seen1.has(t))return;seen1.add(t);out.push(`<span class="${c}">${esc(t)}</span>`)};if(it.vis==='public')out.push(visB('public'));if(it.topic&&s.b===0)add(it.topic,'tag tpk');(it.cols||[]).forEach(c=>add(c,'tag tpk'));const rest=(it.tags||[]).filter(t=>!seen1.has(String(t).trim()));rest.slice(0,3).forEach(t=>add(t));if(rest.length>3)out.push(`<span class="tag more">+${rest.length-3}</span>`);return out.length?`<div class="tgs">${out.join('')}</div>`:''};
+const tagsHTML=(it,s)=>{const seen1=new Set(),out=[];const add=(t,c='tag')=>{t=String(t||'').trim();if(!t||seen1.has(t))return;seen1.add(t);out.push(`<span class="${c}">${esc(t)}</span>`)};if(it.id<0)out.push('<span class="tag" style="background:var(--acc);color:#fff;border-color:var(--acc)" title="现在没网，存在这台设备上，有网自动上传">等网上传</span>');if(it.vis==='public')out.push(visB('public'));if(it.topic&&s.b===0)add(it.topic,'tag tpk');(it.cols||[]).forEach(c=>add(c,'tag tpk'));const rest=(it.tags||[]).filter(t=>!seen1.has(String(t).trim()));rest.slice(0,3).forEach(t=>add(t));if(rest.length>3)out.push(`<span class="tag more">+${rest.length-3}</span>`);return out.length?`<div class="tgs">${out.join('')}</div>`:''};
 const visB=v=>v==='group'?'<span class="vis g">只给组内</span>':'<span class="vis p">公开</span>';
 const exVal=(k,v)=>k==='priv'?(member()?(v||'无'):'（只给组内看）'):k==='done'?(v?'已完成':'未完成'):v;
 
@@ -765,15 +765,17 @@ function form(sec,it){
     const upAll=async id=>{for(const [k,[g,file]] of ups.entries()){ok.textContent=`上传附件 ${k+1}/${ups.length}……`;const u=await uploadFile(id,file,g.clean,v=>{ok.textContent=`上传附件 ${k+1}/${ups.length}（${Math.round(v*100)}%）`});g.vers=[{...g.vers[0],...u}];g._src=file}};
     const fail=err=>{ok.disabled=false;ok.textContent=it?'保存修改':'添加';toast('没存上：'+(err.message||err))};
     const at=nowStr();
-    if(it){try{await upAll(it.id)}catch(err){fail(err);return}}
+    if(it){if(it.id<0||offline()){if(ups.length)obAdd(it,ups)}else try{await upAll(it.id)}catch(err){if(isNetErr(err)){const rest=ups.filter(([g])=>!g.vers[0].a);if(rest.length)obAdd(it,rest)}else{fail(err);return}}}
     if(it){const ch=Object.keys(v).filter(k=>JSON.stringify(it[k])!==JSON.stringify(v[k]));
       if(ch.length){it.notes.forEach(n=>{const f=nf(n),txt=f==='body'?v.body:f==='sum'?v.sum:(v.ex||{})[f.slice(3)];if(typeof txt!=='string')return;const p=txt.indexOf(n.q);if(p>=0){n.s=p;n.e=p+n.q.length}});
         const was=it.files.map(f=>f.name),now=v.files.map(f=>f.name),add=now.filter(x=>!was.includes(x)),gone=was.filter(x=>!now.includes(x)),other=ch.filter(k=>k!=='files');
         const w=[other.length?'修改了'+other.map(k=>({title:'标题',sum:'摘要',body:'正文',src:'来源',place:'地点',d1:'日期',d2:'日期',tags:'标签',vis:'谁能看',anon:'匿名',ex:'字段',links:'关联',lang:'语言',topic:'主题',cols:'专栏',snap:'存档'}[k]||k)).filter((x,i,a)=>a.indexOf(x)===i).join('、'):'',add.length?'加了附件 '+add.join('、'):'',gone.length?'移除了附件 '+gone.join('、'):'',ch.includes('files')&&!add.length&&!gone.length?'改了附件说明':''].filter(Boolean).join('；');
         Object.assign(it,v);it.ed=at;it.hist.push({by:S.me,at,w})}
-      S.open[it.id]=true;close();render();toast(ch.length?'已保存，修改日期已更新':'没有改动');if(wantSnap)snapPage(it,true);return}
+      if(it.id<0)obSave();S.open[it.id]=true;close();render();toast(ch.length?(it.id<0||offline()?'已保存在这台设备上，有网会自动上传':'已保存，修改日期已更新'):'没有改动');if(wantSnap)snapPage(it,true);return}
     const n=I(sec,{...v,files:[],by:S.me,at,hist:[{by:S.me,at,w:'添加'}]});
-    try{await insertItem(n);n.files=v.files;await upAll(n.id)}catch(err){if(n.id>0&&!S.items.includes(n)){n.files=v.files.filter(f=>f.vers[0].a);S.items.push(n);render()}fail(err);return}
+    const keepLocal=msg=>{n.files=v.files;obNew(n,ups);S.open[n.id]=true;close();render();toast(msg)};
+    if(offline()){keepLocal('没网：先存在这台设备上，有网会自动上传');return}
+    let ins=false;try{await insertItem(n);ins=true;n.files=v.files;await upAll(n.id)}catch(err){if(isNetErr(err)){if(!ins){keepLocal('网不好：先存在这台设备上，有网会自动上传');return}n.files=v.files;const rest=ups.filter(([g])=>!g.vers[0].a);if(rest.length)obAdd(n,rest);if(!S.items.includes(n))S.items.push(n);S.open[n.id]=true;close();render();queueSync();toast('资料存上了，附件等网好了自动上传');return}if(ins&&!S.items.includes(n)){n.files=v.files.filter(f=>f.vers[0].a);S.items.push(n);render()}fail(err);return}
     S.items.push(n);S.open[n.id]=true;close();render();toast('证据已入档！');if(wantSnap)snapPage(n,true);
   };
 }
@@ -1043,6 +1045,7 @@ async function syncOnce(){
   for(const id of (S._delCmts||[]).splice(0))chk(await sb.from('comments').delete().eq('id',id));
   for(const id of (S._delNotes||[]).splice(0))chk(await sb.from('notes').delete().eq('id',id));
   for(const it of S.items){
+    if(!(it.id>0))continue;
     const row=rowOf(it),base=it._row||{},ch={};
     for(const k in row)if(JSON.stringify(row[k])!==JSON.stringify(base[k]))ch[k]=row[k];
     if(!!it.del!==it._del)ch.del=it.del?{}:null;
@@ -1174,7 +1177,7 @@ async function adminSheet(){
 }
 async function setSession(s){
   SESSION=s;ME=null;
-  if(s){const {data}=await sb.from('profiles').select('*').eq('id',s.user.id).maybeSingle();ME=data||null}
+  if(s){const {data,error}=await sb.from('profiles').select('*').eq('id',s.user.id).maybeSingle();ME=data||(error&&isNetErr(error)?(RAW&&(RAW.profiles||[]).find(p=>p.id===s.user.id))||{id:s.user.id,name:''}:null)}
   S.me=ME?ME.id:'guest';
 }
 let RT=null;
@@ -1184,7 +1187,7 @@ async function boot(){
   if(cached){try{ME={id:uid0};S.me=uid0;SESSION=data.session;RAW=cached;build(cached);render();$('boot')?.remove()}catch(e){console.error(e)}}
   await setSession(data.session);
   try{await load()}catch(e){console.error(e);if(isNetErr(e)&&cached){NET.fail=true;netUI()}else toast('连不上数据库：'+(e.message||e))}
-  render();$('boot')?.remove();applyPending();netUI();
+  await obLoad();render();$('boot')?.remove();applyPending();netUI();obRun();
   if(SESSION&&!ME)joinSheet();
   sb.auth.onAuthStateChange(async(ev,s)=>{
     if(ev==='PASSWORD_RECOVERY'){sheet('设一个新密码','<label>新密码（至少 6 位）<input type="password" id="np"></label>','<button class="btn acc" id="npOk">保存</button>');$('npOk').onclick=async()=>{const {error}=await sb.auth.updateUser({password:$('np').value});toast(error?error.message:'密码改好了');if(!error)close()};return}
@@ -1324,8 +1327,9 @@ function applyPending(){try{if(typeof localStorage==='undefined'||!ME)return;con
 function netUI(){if(typeof document==='undefined')return;let b=document.getElementById('netbar');const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||NET.fail;
   if(!off){b&&b.remove();return}
   if(!b){b=document.createElement('div');b.id='netbar';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:60;background:#b42318;color:#fff;padding:8px 14px;border-radius:999px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25);max-width:92vw;text-align:center';document.body.appendChild(b)}
-  b.textContent=(typeof navigator!=='undefined'&&navigator.onLine===false?'网断了：':'没连上服务器：')+'改动先存在这台设备上，连上网会自动补存，先别关网页'}
-if(typeof addEventListener==='function'){addEventListener('online',()=>{netUI();queueSync()});addEventListener('offline',netUI)}
+  const obN=typeof OUTBOX!=='undefined'?OUTBOX.reduce((x,o)=>x+(o.k==='new'?1:0)+o.ups.length,0):0;
+  b.textContent=(typeof navigator!=='undefined'&&navigator.onLine===false?'网断了：':'没连上服务器：')+(obN?'改动和 '+obN+' 项现场记录':'改动')+'先存在这台设备上，连上网会自动上传'}
+if(typeof addEventListener==='function'){addEventListener('online',()=>{netUI();queueSync()});addEventListener('offline',()=>{netUI();if(typeof obUI==='function')obUI()})}
 /* ===== 浏览器里的缓存：打开先显示上次的 ===== */
 const IDB={db:null};
 function idb(){return new Promise((res,rej)=>{if(IDB.db)return res(IDB.db);if(typeof indexedDB==='undefined')return rej(new Error('no idb'));const r=indexedDB.open('bird82',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>{IDB.db=r.result;res(IDB.db)};r.onerror=()=>rej(r.error)})}
@@ -1340,10 +1344,10 @@ function rawPut(t,row){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_li
   const k=t==='app_lists'?'key':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===row.board_id&&x.item_id===row.item_id):a.findIndex(x=>x[k]===row[k]);if(i>=0)a[i]={...a[i],...row};else a.push(row);saveCache()}
 function rawDel(t,old){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
   const i=t==='board_pins'?a.findIndex(x=>x.board_id===old.board_id&&x.item_id===old.item_id):a.findIndex(x=>x[t==='app_lists'?'key':'id']===old[t==='app_lists'?'key':'id']);if(i>=0)a.splice(i,1);saveCache()}
-const hasLocal=()=>localChanges().length>0||S.items.some(it=>it.files.some(f=>!f.id||f.vers.some(v=>!v.a)))||(S._purge||[]).length||(S._delCmts||[]).length||(S._delNotes||[]).length;
+const hasLocal=()=>localChanges().length>0||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||(S._purge||[]).length||(S._delCmts||[]).length||(S._delNotes||[]).length;
 let rtT=null;
 function rtApply(){clearTimeout(rtT);rtT=setTimeout(()=>{
-  if(!RAW||syncing||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
+  if(!RAW||syncing||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
   if(RAW_STALE){reload();return}
   try{build(RAW);render()}catch(e){console.error(e);reload()}},500)}
 function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins'].includes(t)){reload();return}
@@ -1420,6 +1424,44 @@ function usageAfter(){const w=usageWarn(),old=document.getElementById('usagebar'
   if(old)old.outerHTML=h;else main.insertAdjacentHTML('afterbegin',h)}
 {const _r2=render;render=function(){_r2();try{usageAfter()}catch(e){console.error(e)}}}
 setTimeout(()=>{if(ME&&ADMIN.includes(ME.id)&&(!USAGE||Date.now()-USAGE.at>864e5))fetchUsage()},8000);
+/* ===== 现场离线记录：没网也能新建、拍照，先存在这台设备上，有网自动上传 ===== */
+let OUTBOX=[],obBusy=false;
+const obKey=()=>'outbox_'+(ME?ME.id:'x');
+const offline=()=>typeof navigator!=='undefined'&&navigator.onLine===false;
+async function obSave(){try{await idbSet(obKey(),OUTBOX.map(o=>({...o,item:o.item?{...o.item,files:o.item.files.map(f=>{const g={...f};delete g._src;return g})}:null})))}catch(e){console.error(e)}}
+async function obLoad(){if(!ME)return;try{const v=await idbGet(obKey());if(Array.isArray(v)&&!OUTBOX.length)OUTBOX=v}catch(e){console.error(e)}obAttach()}
+function obAttach(){for(const o of OUTBOX){
+  if(o.k==='new'){if(!S.items.includes(o.item)){const i=S.items.findIndex(x=>x.id===o.item.id);if(i>=0)S.items[i]=o.item;else S.items.push(o.item)}}
+  else{const it=S.items.find(x=>x.id===o.id);if(it)o.ups.forEach(u=>{if(!it.files.some(f=>f._ob===u.g._ob))it.files.push(u.g)})}}}
+{const _b=build;build=function(R){_b(R);try{obAttach()}catch(e){console.error(e)}}}
+const obId=()=>-(Date.now()%1e9)-Math.floor(Math.random()*1000);
+/* 新建：存在设备上 */
+function obNew(n,ups){n.id=obId();n.by=ME.id;n._local=1;n.files.forEach(f=>{f._ob=f._ob||'f'+Math.random().toString(36).slice(2)});
+  OUTBOX.push({k:'new',at:Date.now(),item:n,ups:ups.map(([g,file])=>({g,file}))});S.items.push(n);obSave();obUI()}
+/* 给已有条目加附件：存在设备上 */
+function obAdd(it,ups){if(it.id<0){const o=OUTBOX.find(x=>x.k==='new'&&x.item===it);if(o){ups.forEach(([g,file])=>{g._ob=g._ob||'f'+Math.random().toString(36).slice(2);o.ups.push({g,file})})}obSave();obUI();return}
+  const o={k:'add',at:Date.now(),id:it.id,ups:ups.map(([g,file])=>{g._ob=g._ob||'f'+Math.random().toString(36).slice(2);return {g,file}})};OUTBOX.push(o);obSave();obUI()}
+async function obRun(){if(obBusy||!OUTBOX.length||offline()||!ME||!SESSION)return;obBusy=true;let done=0;
+  try{for(const o of [...OUTBOX]){
+    if(o.k==='new'){const n=o.item;if(n.del){OUTBOX.splice(OUTBOX.indexOf(o),1);continue}
+      const local=n.id;const fs=n.files;n.files=[];await insertItem(n);n.files=fs;delete n._local;
+      S.open[n.id]=S.open[local];if(S.stars&&S.stars[S.me])S.stars[S.me]=S.stars[S.me].map(x=>x===local?n.id:x);
+      o.k='add';o.id=n.id;o.item=null;await obSave()}
+    const it=S.items.find(x=>x.id===o.id);if(!it){OUTBOX.splice(OUTBOX.indexOf(o),1);continue}
+    for(const u of [...o.ups]){let f=it.files.find(x=>x._ob===u.g._ob);if(!f){f=u.g;it.files.push(f)}
+      if(!f.vers.some(v=>!v.a)){o.ups.splice(o.ups.indexOf(u),1);continue}
+      const r=await uploadFile(it.id,u.file,false);const vi=f.vers.findIndex(v=>!v.a);f.vers[vi]={...f.vers[vi],...r};f._src=u.file;f.txtst='';
+      o.ups.splice(o.ups.indexOf(u),1);await obSave();done++}
+    OUTBOX.splice(OUTBOX.indexOf(o),1);await obSave();done++}
+  }catch(e){console.error(e);if(!isNetErr(e))toast('现场记录上传出错：'+(e.message||e))}
+  obBusy=false;obUI();if(done){render();queueSync();toast('现场记录已经上传')}}
+function obUI(){if(typeof document==='undefined'||!document.body)return;const n=OUTBOX.reduce((a,o)=>a+(o.k==='new'?1:0)+o.ups.length,0);let b=document.getElementById('obbar');const nb=document.getElementById('netbar');
+  if(!n||nb||offline()){b&&b.remove();if(n)netUI();return}
+  if(!b){b=document.createElement('div');b.id='obbar';b.setAttribute('role','status');b.style.cssText='position:fixed;left:50%;transform:translateX(-50%);top:8px;z-index:59;background:var(--card);border:1px solid var(--line);padding:7px 14px;border-radius:999px;font-size:13px;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:92vw;text-align:center';document.body.appendChild(b)}
+  b.textContent=(obBusy?'正在上传 ':'等着上传 ')+n+' 项现场记录'}
+if(typeof addEventListener==='function'){addEventListener('online',()=>{obUI();setTimeout(obRun,1500)});addEventListener('offline',obUI)}
+setInterval(()=>{if(OUTBOX.length&&!obBusy)obRun()},30000);
+{const _r3=render;render=function(){_r3();try{obUI()}catch(e){}}}
 
 /* ===== 导入旧资料（管理员，在电脑上用） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}};
