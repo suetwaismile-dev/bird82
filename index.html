@@ -842,6 +842,7 @@ async function load(){
       hist:(H[r.id]||[]).map(h=>({id:h.id,by:h.author,at:fmt(h.created_at),w:h.what}))};
     it._row=rowOf(it);it._del=!!r.del;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
     return it});
+  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){S.places=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{}}S._places=JSON.stringify(S.places||{});
   const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl)S.colList=cl.value;S._cols=JSON.stringify(S.colList);
   if(mem){
     const d=prefs.data?.data||{};
@@ -902,6 +903,7 @@ async function syncOnce(){
     for(const fid of Object.keys(fb))if(!keep.has(fid)){chk(await sb.from('files').delete().eq('id',+fid));delete fb[fid]}
   }
   const pr=prefsOf();if(pr!==S._prefs){chk(await sb.from('user_prefs').upsert({id:ME.id,data:JSON.parse(pr),updated_at:new Date().toISOString()}));S._prefs=pr}
+  if(S.placesOK&&JSON.stringify(S.places||{})!==S._places){chk(await sb.from('app_lists').update({value:S.places||{}}).eq('key','places'));S._places=JSON.stringify(S.places||{})}
   if(JSON.stringify(S.colList)!==S._cols){chk(await sb.from('app_lists').update({value:S.colList}).eq('key','colList'));S._cols=JSON.stringify(S.colList)}
 }
 async function insertItem(n){
@@ -1030,6 +1032,56 @@ async function boot(){
   RT=sb.channel('bird82').on('postgres_changes',{event:'*',schema:'public'},()=>reload()).subscribe();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});
 }
+/* ===== 真实地图：OpenStreetMap + Leaflet（免费、不用注册） ===== */
+let LMAP=null,TILE_WARN=false;
+const loadCSS=href=>{if(!document.querySelector(`link[href="${href}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}};
+const placeGroups=()=>{const by={};seen().filter(i=>i.place).forEach(i=>(by[i.place.trim()]=by[i.place.trim()]||[]).push(i));return Object.entries(by).sort((a,b)=>b[1].length-a[1].length)};
+mapPage=function(){
+  const ps=placeGroups(),ed=member()&&S.placesOK,P=S.places||{},has=ps.filter(([p])=>P[p]),no=ps.filter(([p])=>!P[p]);
+  const row=([p,its])=>`<div class="place"><h2>${esc(p)}</h2><div class="small">${its.length} 条 · ${[...new Set(its.map(i=>SEC[i.sec].n))].map(esc).join('、')}${P[p]?' · 已在地图上':''}</div>${ed?`<div class="chips" style="margin:6px 0">${P[p]?`<button data-mfly="${esc(p)}">在地图上看</button><button data-mpick="${esc(p)}">改位置</button>`:`<button data-mgeo="${esc(p)}">自动找位置</button><button data-mpick="${esc(p)}">在地图上点</button>`}</div>`:''}<ul>${its.map(i=>`<li><button data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(SEC[i.sec].n)}</span></li>`).join('')}</ul></div>`;
+  return `<div class="ph"><h1>地点视图</h1><p class="desc">所有栏目里填了地点的内容都标在地图上，同一个地方的事放在一起看。</p><div class="zz">同一个地方的事放在一起看，常常能看出新东西。</div></div>
+  ${S.mapPick?`<div class="note" style="margin:10px 0">在地图上点一下「${esc(S.mapPick)}」的位置。 <button class="btn ghost" id="mpX">取消</button></div>`:''}
+  <div id="lmap" style="height:min(60vh,560px);border-radius:14px;border:1px solid var(--line);margin-top:10px;background:var(--card)"><p class="small" style="padding:12px">地图加载中……</p></div>
+  <p class="small" style="margin:6px 0 0">底图来自 OpenStreetMap，免费、不用注册。在上海打不开底图的话，开 VPN 再刷新。${member()&&!S.placesOK?' 定位功能要先在 Supabase 跑一段 SQL 才能用。':''}</p>
+  ${no.length?`<h2 style="margin-top:18px">还没定位的地点（${no.length}）</h2><div class="places">${no.map(row).join('')}</div>`:''}
+  ${has.length?`<h2 style="margin-top:18px">已经在地图上的地点（${has.length}）</h2><div class="places">${has.map(row).join('')}</div>`:''}
+  ${ps.length?'':'<div class="empty" style="margin-top:12px"><b>还没有填了地点的资料。</b><br>添加资料时填“地点”，就会出现在这里。</div>'}`;
+};
+function mapAfter(){
+  if(S.page!=='map'){if(LMAP){try{LMAP.remove()}catch{}LMAP=null}return}
+  const el=document.getElementById('lmap');if(!el)return;
+  loadCSS('vendor/leaflet/leaflet.css');
+  loadScript('vendor/leaflet/leaflet.js').then(()=>{let n=0;const go=()=>{if(document.getElementById('lmap')!==el)return;if(typeof L!=='undefined')drawMap(el);else if(n++<50)setTimeout(go,200)};go()},()=>{el.innerHTML='<p class="small" style="padding:12px">地图组件没加载上，刷新再试。</p>'});
+}
+function drawMap(el){
+  if(LMAP){try{S.mapView={c:LMAP.getCenter(),z:LMAP.getZoom()};LMAP.remove()}catch{}LMAP=null}
+  el.innerHTML='';
+  const m=L.map(el,{zoomControl:true}).setView(S.mapView?.c||[31.2304,121.4737],S.mapView?.z||11);
+  const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
+  tl.on('tileerror',()=>{if(!TILE_WARN){TILE_WARN=true;toast('地图底图加载不出来，可能要开 VPN')}});
+  const P=S.places||{},acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#c8231f';
+  placeGroups().forEach(([p,its])=>{const c=P[p];if(!c)return;
+    L.circleMarker(c,{radius:Math.min(18,7+its.length*1.5),color:'#fff',weight:2,fillColor:acc,fillOpacity:.9}).addTo(m)
+      .bindPopup(`<b>${esc(p)}</b><div class="small">${its.length} 条</div>${its.slice(0,8).map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.title)}</button></div>`).join('')}${its.length>8?`<div class="small">还有 ${its.length-8} 条，看下面的列表</div>`:''}`)
+      .bindTooltip(p)});
+  if(S.mapPick){el.style.cursor='crosshair';m.on('click',e=>{setPlace(S.mapPick,[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);S.mapPick=null})}
+  m.on('moveend',()=>{S.mapView={c:m.getCenter(),z:m.getZoom()}});
+  m.on('popupopen',e=>{e.popup.getElement()?.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();const it=find(+b.dataset.goto);if(!it)return;go(it.sec);S.open[it.id]=true;render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}})});
+  LMAP=m;
+}
+function setPlace(p,c){S.places=S.places||{};if(c)S.places[p]=c;else delete S.places[p];queueSync();render();toast(c?'「'+p+'」标上地图了':'位置取消了')}
+async function geoPlace(p){
+  toast('在找「'+p+'」……');
+  let r=[];try{const u='https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=zh-CN&countrycodes=cn&viewbox=120.85,31.88,122.12,30.68&q='+encodeURIComponent(p);const x=await fetch(u);if(!x.ok)throw 0;r=await x.json()}catch{toast('找位置的服务连不上，可以在地图上自己点');return}
+  if(!r.length){toast('没找到「'+p+'」，可以在地图上自己点');return}
+  sheet('「'+p+'」是哪一个？',`<div class="pick">${r.map((x,i)=>`<button data-mgo="${i}"><b>${esc((x.display_name||'').split(',').slice(0,2).join('，'))}</b><span>${esc(x.display_name||'')}</span></button>`).join('')}</div><p class="small">都不对的话，关掉这个，用“在地图上点”。地点搜索来自 OpenStreetMap。</p>`,'<button class="btn" id="mgX">关闭</button>');
+  $('mgX').onclick=close;$('shB').onclick=e=>{const b=e.target.closest('[data-mgo]');if(!b)return;const x=r[+b.dataset.mgo];close();setPlace(p,[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)]);S.mapView={c:[+x.lat,+x.lon],z:15};render()}}
+document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.mgeo){geoPlace(t.dataset.mgeo);return}
+  if(t.dataset.mpick){S.mapPick=t.dataset.mpick;render();document.getElementById('lmap')?.scrollIntoView({block:'center'});return}
+  if(t.dataset.mfly){const c=(S.places||{})[t.dataset.mfly];if(c&&LMAP){LMAP.setView(c,16);document.getElementById('lmap')?.scrollIntoView({block:'center'})}return}
+  if(t.id==='mpX'){S.mapPick=null;render();return}});
+{const _r0=render;render=function(){_r0();try{mapAfter()}catch(e){console.error(e)}}}
 
 /* ===== 导入旧资料（管理员，在电脑上用） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}};
