@@ -957,6 +957,24 @@ function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]
 function importSheet(){
   if(!ME||!ADMIN.includes(ME.id)){toast('只有管理员能导入');return}
   sheet('导入旧资料',`<p style="margin:0">用整理好的导入表，一次把旧资料放进来。请在电脑上操作。</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_导入模板.xlsx">下载空白模板</a><span class="small">第一次用先看下面的说明</span></div>
+  <details class="note"><summary><b>怎么填、怎么导（看一分钟就够）</b></summary>
+  <ol style="margin:8px 0 0;padding-left:1.2em;display:grid;gap:6px">
+  <li><b>一个栏目一张表。</b>模板里每张工作表对应 app 里一个栏目，一行一条资料。第 3 行是说明，第 4 行是示例（导入时自动跳过），从第 5 行开始填。</li>
+  <li><b>只有“标题”一定要填。</b>日期写成 2026-12-13；标签、关联、附件有好几个就用“；”隔开；主题、谁能看这些列有下拉可以选。“添加人”随便写，导入后发布人都记成点导入的人。“照片模糊人脸”“保存网页存档”两列先不用填。</li>
+  <li><b>附件写文件名。</b>要带后缀，一字不差，说明写在后面的括号里，比如：访谈B.m4a（第一次访谈录音）。</li>
+  <li><b>附件放进一个文件夹。</b>里面可以有子文件夹，但不同文件别重名。导入时选这个文件夹就行。</li>
+  <li><b>谁能看：</b>不填就是“只给组内”，写“公开”外面的人也能看到。私人联系方式永远只给组内。</li>
+  <li><b>先核对，再导入。</b>点“先核对数量”看看有没有找不到的附件、文件夹里有没有表里没写到的文件，没问题再点“开始导入”。同一张表导两次不会重复。</li>
+  </ol>
+  <div style="margin-top:8px"><b>出问题了？</b></div>
+  <ul style="margin:4px 0 0;padding-left:1.2em;display:grid;gap:4px">
+  <li><b>显示“加载失败”：</b>刷新页面再试，还不行截图发群里。</li>
+  <li><b>附件找不到：</b>多半是文件名差了一个字或后缀，改成一样再导一次，已经导进去的会跳过。</li>
+  <li><b>附件太大：</b>超过 100 MB 的先不传，导完到那条资料里点“修改”单独加。</li>
+  <li><b>选不了文件夹：</b>手机上不行，用电脑的 Chrome 或 Safari。</li>
+  <li><b>字变成繁体、按钮怪怪的：</b>把浏览器的自动翻译关掉。</li>
+  </ul></details>
   <label>1. 选导入表（.xlsx）<input type="file" id="imX" accept=".xlsx"></label>
   <label>2. 选附件所在的文件夹（比如桌面上的“龙华寺资料”，里面有子文件夹也没关系）<input type="file" id="imD" webkitdirectory multiple></label>
   <div class="small">每条都是“只给组内”（表里写了“公开”的除外），发布人写你，添加日期按表里的。标题和栏目都一样的条目已经在 app 里的会跳过，所以同一张表导两次也不会重复。超过 100 MB 的附件先不传，导完会列出来。</div>
