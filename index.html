@@ -318,6 +318,10 @@ const today=()=>nowStr().slice(0,10);
 const PEOPLE0={smile:'Smile',lin:'小林',jie:'阿杰',mia:'Mia'};
 let PCOL={};
 const pc=k=>PCOL[k]||'#64748b';
+/* 匿名发布的资料：发布人自己的修改、留言、划线也不显示名字和颜色 */
+const isAnonBy=(by,it)=>!!(it&&it.anon&&by===it.by);
+const anm=(by,it)=>isAnonBy(by,it)?'匿名发布人':nm(by);
+const adot=(k,it)=>isAnonBy(k,it)?dot(''):dot(k);
 const dot=k=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${pc(k)};margin-right:5px" aria-hidden="true"></span>`;
 let uid=100;
 const I=(sec,o)=>({id:uid++,sec,cols:[],links:[],snap:null,del:null,lang:'zh',tr:'',title:'',sum:'',body:'',src:'',place:'',d1:'',d2:'',topic:'',tags:[],vis:'group',anon:false,by:'smile',at:'',ed:'',ex:{},files:[],cmts:[],notes:[],hist:[],...o});
@@ -379,7 +383,7 @@ function applyTheme(){const k=(S.th&&S.th[S.me])||'heibai',t=k==='custom'?custTh
 const member=()=>S.me!=='guest';
 const nm=k=>k==='guest'?'外面的人':(S.people[k]||k);
 const author=it=>it.anon?'匿名':nm(it.by);
-const memOK=k=>!S.mem.length||S.mem.includes(k);
+const memOK=(k,it)=>!S.mem.length||(!isAnonBy(k,it)&&S.mem.includes(k));
 const mt=t=>{let s=esc(t);Object.values(S.people).forEach(n=>{s=s.split('@'+esc(n)).join(`<span class="at">@${esc(n)}</span>`)});return s};
 const ADMIN=[];
 const TABLE=['people','timeline','calendar','species','contacts','todo'];
@@ -426,7 +430,7 @@ function filtered(sec){
   if(S.place)a=a.filter(i=>i.place===S.place);
   if(S.from)a=a.filter(i=>(i.d2||i.d1||i.at.slice(0,10))>=S.from);
   if(S.to)a=a.filter(i=>(i.d1||i.at.slice(0,10))<=S.to);
-  if(S.mem.length||S.act.length)a=a.filter(i=>actions(i).some(x=>(!S.mem.length||S.mem.includes(x.by))&&(!S.act.length||S.act.includes(x.t))&&!(x.t==='add'&&i.anon&&S.mem.length)));
+  if(S.mem.length||S.act.length)a=a.filter(i=>actions(i).some(x=>(!S.mem.length||S.mem.includes(x.by))&&(!S.act.length||S.act.includes(x.t))&&!(S.mem.length&&isAnonBy(x.by,i))));
   const f={pnew:(x,y)=>y.at.localeCompare(x.at),pold:(x,y)=>x.at.localeCompare(y.at),enew:(x,y)=>lastEd(y).localeCompare(lastEd(x)),eold:(x,y)=>lastEd(x).localeCompare(lastEd(y)),dnew:(x,y)=>(y.d1||'').localeCompare(x.d1||'')}[S.sort];
   if(sec==='calendar'&&S.sort==='pnew')return a.sort((x,y)=>(x.d1||'').localeCompare(y.d1||''));
   return a.sort(f);
@@ -447,7 +451,7 @@ function mdRanges(b){const R=[];let m;
   const reH=/^(#{1,6})[ \t]+(.*)$/gm;while((m=reH.exec(b))){const st=m.index,pre=m[0].length-m[2].length;R.push({s:st,e:st+pre,k:'mdm'});R.push({s:st+pre,e:st+m[0].length,k:'h'+Math.min(m[1].length,4)})}
   const reB=/\*\*([^*\n]+?)\*\*/g;while((m=reB.exec(b))){const st=m.index,en=st+m[0].length;R.push({s:st,e:st+2,k:'mdm'});R.push({s:en-2,e:en,k:'mdm'});R.push({s:st+2,e:en-2,k:'b'})}
   return R}
-function hl(it,f,b){b=String(b||'');const vis=it.notes.filter(n=>nf(n)===f&&(memOK(n.by)||n.rep.some(x=>memOK(x.by))));
+function hl(it,f,b){b=String(b||'');const vis=it.notes.filter(n=>nf(n)===f&&(memOK(n.by,it)||n.rep.some(x=>memOK(x.by,it))));
   const marks=[];if(!S.hideHL){let c=0;vis.filter(n=>n.s>=0&&b.slice(n.s,n.e)===n.q).sort((x,y)=>x.s-y.s).forEach(n=>{if(n.s<c)return;marks.push(n);c=n.e})}
   const md=mdRanges(b),cut=new Set([0,b.length]);md.forEach(r=>{cut.add(r.s);cut.add(r.e)});marks.forEach(n=>{cut.add(n.s);cut.add(n.e)});
   const pts=[...cut].filter(x=>x>=0&&x<=b.length).sort((x,y)=>x-y);let h='';
@@ -455,17 +459,17 @@ function hl(it,f,b){b=String(b||'');const vis=it.notes.filter(n=>nf(n)===f&&(mem
     const on=md.filter(r=>r.s<=a&&r.e>=z);
     if(on.some(r=>r.k==='mdm'))seg=`<span class="mdm">${seg}</span>`;
     else{if(on.some(r=>r.k==='b'))seg=`<b>${seg}</b>`;const hh=on.find(r=>r.k[0]==='h');if(hh)seg=`<span class="md${hh.k}">${seg}</span>`}
-    const n=marks.find(x=>x.s<=a&&x.e>=z);if(n)seg=`<mark data-note="${it.id}:${n.id}" style="box-shadow:inset 0 -3px 0 ${pc(n.by)}" title="${esc(nm(n.by)+'：'+n.t)}">${seg}</mark>`;
+    const n=marks.find(x=>x.s<=a&&x.e>=z);if(n)seg=`<mark data-note="${it.id}:${n.id}" style="box-shadow:inset 0 -3px 0 ${pc(isAnonBy(n.by,it)?'':n.by)}" title="${esc(anm(n.by,it)+'：'+n.t)}">${seg}</mark>`;
     h+=seg}
   return h}
 function bodyHTML(it){
   const b=it.body;
-  const vis=it.notes.filter(n=>memOK(n.by)||n.rep.some(x=>memOK(x.by)));
+  const vis=it.notes.filter(n=>memOK(n.by,it)||n.rep.some(x=>memOK(x.by,it)));
   const h=hl(it,'body',b);
   const lbl=SEC[it.sec].bodyLabel;
   return `${b?`<div>${lbl?`<div class="sec">${lbl}</div>`:''}<div class="txt btxt" data-body="${it.id}">${h}</div>`:'<div>'}
   <div class="hlbar" style="margin-top:6px">${member()?'<span>选中任何一段文字（正文、摘要、下面的字段都行），就能划线写备注。</span>':''}${S.mem.length?`<span>只显示 ${S.mem.map(nm).map(esc).join('、')} 的划线</span>`:''}${it.notes.length?`<button class="exp" data-hidehl="1">${S.hideHL?'显示划线':'隐藏划线'}</button>`:''}</div></div>
-  ${vis.length?`<div><div class="sec">划线备注 ${vis.length} 条${vis.length<it.notes.length?`（另有 ${it.notes.length-vis.length} 条被筛选隐藏）`:''}</div><div class="notes">${vis.slice().sort((x,y)=>x.s-y.s).map(n=>`<div class="note" id="note-${it.id}-${n.id}">${FLBL(it,nf(n))?`<span class="small">在「${esc(FLBL(it,nf(n)))}」上：</span>`:''}<q>${esc(n.q)}</q><span class="k">${esc(n.k)}</span>${dot(n.by)}<b>${esc(nm(n.by))}</b> <span class="small">${esc(n.at)}</span>${member()&&(n.by===S.me||ADMIN.includes(S.me))?`<span style="float:right">${n.by===S.me?`<button class="exp" type="button" data-ne="${it.id}:${n.id}">修改</button> `:''}<button class="exp" type="button" data-dn="${it.id}:${n.id}">删除</button></span>`:''}<div>${mt(n.t)}</div>${n.rep.filter(x=>memOK(x.by)).map(r=>`<div class="rep">${dot(r.by)}<b>${esc(nm(r.by))}</b> <span class="small">${esc(r.at)}</span><div>${mt(r.t)}</div></div>`).join('')}${member()?`<form class="cin" data-rp="${it.id}:${n.id}" style="margin-top:6px"><input type="text" id="rp-${it.id}-${n.id}" placeholder="回复这条划线，可以 @名字" aria-label="回复划线"><button class="btn ghost">回复</button></form>`:''}</div>`).join('')}</div></div>`:''}`;
+  ${vis.length?`<div><div class="sec">划线备注 ${vis.length} 条${vis.length<it.notes.length?`（另有 ${it.notes.length-vis.length} 条被筛选隐藏）`:''}</div><div class="notes">${vis.slice().sort((x,y)=>x.s-y.s).map(n=>`<div class="note" id="note-${it.id}-${n.id}">${FLBL(it,nf(n))?`<span class="small">在「${esc(FLBL(it,nf(n)))}」上：</span>`:''}<q>${esc(n.q)}</q><span class="k">${esc(n.k)}</span>${adot(n.by,it)}<b>${esc(anm(n.by,it))}</b> <span class="small">${esc(n.at)}</span>${member()&&(n.by===S.me||ADMIN.includes(S.me))?`<span style="float:right">${n.by===S.me?`<button class="exp" type="button" data-ne="${it.id}:${n.id}">修改</button> `:''}<button class="exp" type="button" data-dn="${it.id}:${n.id}">删除</button></span>`:''}<div>${mt(n.t)}</div>${n.rep.filter(x=>memOK(x.by,it)).map(r=>`<div class="rep">${adot(r.by,it)}<b>${esc(anm(r.by,it))}</b> <span class="small">${esc(r.at)}</span><div>${mt(r.t)}</div></div>`).join('')}${member()?`<form class="cin" data-rp="${it.id}:${n.id}" style="margin-top:6px"><input type="text" id="rp-${it.id}-${n.id}" placeholder="回复这条划线，可以 @名字" aria-label="回复划线"><button class="btn ghost">回复</button></form>`:''}</div>`).join('')}</div></div>`:''}`;
 }
 
 function itemHTML(it){
@@ -483,13 +487,13 @@ function itemHTML(it){
    ${it.sec==='species'?(()=>{const ev=seen().filter(i=>i.sec==='timeline'&&(i.ex.species||'').includes(it.title));return `<div><div class="sec">放生记录里出现过 ${ev.length} 次，共 ${ev.reduce((n,i)=>n+(+i.ex.count||0),0)} 只（按记录加总，包括其他物种）</div>${ev.length?`<ul style="margin:0;padding-left:18px">${ev.map(i=>`<li>${esc(i.d1)} ${esc(i.title)}</li>`).join('')}</ul>`:'<div class="small">还没出现在放生记录里</div>'}</div>`})():''}
    ${(()=>{const rel=[...new Set([...it.links,...seen().filter(x=>x.links.includes(it.id)).map(x=>x.id)])].map(find).filter(x=>x&&!x.del&&(member()||x.vis==='public'));return rel.length?`<div><div class="sec">相关资料 ${rel.length} 条</div><div class="chips">${rel.map(x=>`<button data-goto="${x.id}">${esc(SEC[x.sec].n)} · ${esc(x.title)}</button>`).join('')}</div><div class="small" style="margin-top:4px">包括这条关联的，和关联到这条的</div></div>`:''})()}
    <dl>${s.ex.map(([k,l])=>it.ex[k]!==undefined&&(it.ex[k]||k==='done')?`<dt>${l}</dt>${hlOK(k)?`<dd class="txt" data-body="${it.id}" data-f="ex:${k}">${hl(it,'ex:'+k,it.ex[k])}</dd>`:`<dd class="txt">${esc(exVal(k,it.ex[k]))}</dd>`}`:'').join('')}
-   <dt>原始来源</dt><dd>${it.src?`<a href="${esc(it.src)}" target="_blank" rel="noopener">${esc(it.src)}</a>${linkBadge(it)}`:'（没填）'}</dd>${it.src?`<dt>网页存档</dt><dd>${SNAPPING.has(it.id)?'正在存……':it.snap?`${esc(it.snap.kind)}，${esc(it.snap.at)} ${it.snap.a?`<button class="exp" data-snap="${it.id}">看存档</button>`:''} <button class="exp" data-snapnow="${it.id}">重新存</button>`:`还没有存档 <button class="exp" data-snapnow="${it.id}">存一份</button>`}</dd>`:''}
+   <dt>原始来源</dt><dd>${it.src?(/^https?:\/\/[^\s]+$/i.test(it.src.trim())?`<a href="${esc(it.src.trim())}" target="_blank" rel="noopener noreferrer">${esc(it.src)}</a>`:`<span>${esc(it.src)}</span>`)+linkBadge(it):'（没填）'}</dd>${it.src?`<dt>网页存档</dt><dd>${SNAPPING.has(it.id)?'正在存……':it.snap?`${esc(it.snap.kind)}，${esc(it.snap.at)} ${it.snap.a?`<button class="exp" data-snap="${it.id}">看存档</button>`:''} <button class="exp" data-snapnow="${it.id}">重新存</button>`:`还没有存档 <button class="exp" data-snapnow="${it.id}">存一份</button>`}</dd>`:''}
    <dt>添加</dt><dd>${esc(author(it))}，${esc(it.at)}</dd>${it.ed?`<dt>最后修改</dt><dd>${esc(it.ed)}</dd>`:''}
    ${it.tags.length?`<dt>标签</dt><dd>${it.tags.map(esc).join('、')}</dd>`:''}</dl>
-   ${it.files.length?`<div><div class="sec">附件 ${it.files.length} 个</div><div style="display:grid;gap:6px">${it.files.map((f,fi)=>`<div class="file"><div class="row"><span><b style="font-weight:500">${esc(f.name)}</b> · ${KIND(f.name)} · ${esc(f.vers[0].s)} · ${esc(nm(f.vers[0].by))} ${esc(f.vers[0].at.slice(0,10))}${f.clean?' · 已去掉拍摄位置':''}${f.txtst==='ok'?' · 可搜全文':f.txtst==='scan'?' · 扫描版，搜不到里面的字':''}${f.blur?' · 已模糊人脸':''}${f.cap?`<br>${esc(f.cap)}`:''}</span>${member()?`<label class="btn lineb" style="display:inline-flex;align-items:center;min-height:36px;font-size:13px">上传新版本<input type="file" hidden data-nv="${it.id}:${fi}"></label>`:''}</div>${f.vers.length>1?`<details><summary>旧版本 ${f.vers.length-1} 个</summary><ul>${f.vers.slice(1).map(v=>`<li>${esc(v.s)} · ${esc(nm(v.by))} · ${esc(v.at)}</li>`).join('')}</ul></details>`:''}</div>`).join('')}</div></div>`:''}
-   <div><div class="sec">感想和留言</div><div style="display:grid;gap:6px">${it.cmts.filter(c=>memOK(c.by)).map(c=>`<div class="cm">${dot(c.by)}<b>${esc(nm(c.by))}</b><span>${esc(c.at)}${c.ed?' · 改过':''}</span>${member()&&(c.by===S.me||ADMIN.includes(S.me))?`<span style="float:right">${c.by===S.me?`<button class="exp" type="button" data-ce="${it.id}:${c.id}">修改</button> `:''}<button class="exp" type="button" data-cd="${it.id}:${c.id}">删除</button></span>`:''}<div>${mt(c.t)}</div></div>`).join('')||`<div class="small">${S.mem.length&&it.cmts.length?'筛选的成员没有留言':'还没有留言'}</div>`}</div>
+   ${it.files.length?`<div><div class="sec">附件 ${it.files.length} 个</div><div style="display:grid;gap:6px">${it.files.map((f,fi)=>`<div class="file"><div class="row"><span><b style="font-weight:500">${esc(f.name)}</b> · ${KIND(f.name)} · ${esc(f.vers[0].s)} · ${esc(nm(f.vers[0].by))} ${esc(f.vers[0].at.slice(0,10))}${f.clean?' · 已去掉拍摄位置':''}${f.txtst==='ok'?' · 可搜全文':f.txtst==='scan'?' · 扫描版，搜不到里面的字':''}${f.blur?' · 已模糊人脸':''}${f.cap?`<br>${esc(f.cap)}`:''}</span>${member()?`<label class="btn lineb" style="display:inline-flex;align-items:center;min-height:36px;font-size:13px">上传新版本<input type="file" hidden data-nv="${it.id}:${fi}"></label>`:''}</div>${f.vers.length>1?`<details><summary>旧版本 ${f.vers.length-1} 个</summary><ul>${f.vers.slice(1).map(v=>`<li>${esc(v.s)} · ${esc(anm(v.by,it))} · ${esc(v.at)}</li>`).join('')}</ul></details>`:''}</div>`).join('')}</div></div>`:''}
+   <div><div class="sec">感想和留言</div><div style="display:grid;gap:6px">${it.cmts.filter(c=>memOK(c.by,it)).map(c=>`<div class="cm">${adot(c.by,it)}<b>${esc(anm(c.by,it))}</b><span>${esc(c.at)}${c.ed?' · 改过':''}</span>${member()&&(c.by===S.me||ADMIN.includes(S.me))?`<span style="float:right">${c.by===S.me?`<button class="exp" type="button" data-ce="${it.id}:${c.id}">修改</button> `:''}<button class="exp" type="button" data-cd="${it.id}:${c.id}">删除</button></span>`:''}<div>${mt(c.t)}</div></div>`).join('')||`<div class="small">${S.mem.length&&it.cmts.length?'筛选的成员没有留言':'还没有留言'}</div>`}</div>
    ${member()?`<form class="cin" data-cm="${it.id}" style="margin-top:6px"><input type="text" id="cm-${it.id}" placeholder="写感想或评价，@名字 可以提醒组员" aria-label="写留言"><button class="btn acc">发送</button></form>`:''}</div>
-   ${edits(it).length?`<details ${S.mem.length?'open':''}><summary class="small">修改记录 ${edits(it).length} 条${S.mem.length?'（颜色区分每个人，没选的人变淡）':''}</summary><ul class="hist">${edits(it).slice().reverse().map(h=>`<li style="border-left:3px solid ${pc(h.by)};margin-left:-2px;${memOK(h.by)?'':'opacity:.35'}">${dot(h.by)}${esc(nm(h.by))} ${esc(h.w)}<div class="t">${esc(h.at)}</div></li>`).join('')}</ul></details>`:'<div class="small">还没有人修改过</div>'}
+   ${edits(it).length?`<details ${S.mem.length?'open':''}><summary class="small">修改记录 ${edits(it).length} 条${S.mem.length?'（颜色区分每个人，没选的人变淡）':''}</summary><ul class="hist">${edits(it).slice().reverse().map(h=>`<li style="border-left:3px solid ${pc(isAnonBy(h.by,it)?'':h.by)};margin-left:-2px;${memOK(h.by,it)?'':'opacity:.35'}">${adot(h.by,it)}${esc(anm(h.by,it))} ${esc(h.w)}<div class="t">${esc(h.at)}</div></li>`).join('')}</ul></details>`:'<div class="small">还没有人修改过</div>'}
    ${member()?`<div style="display:flex;gap:8px;flex-wrap:wrap">${it.sec==='todo'?`<button class="btn ghost" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:''}<button class="btn lineb" data-edit="${it.id}">修改</button><button class="btn ghost" data-del="${it.id}">删除</button></div>`:''}
   </div>`:''}</article>`;
 }
@@ -624,13 +628,13 @@ function secPage(sec){
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 
-const logRow=a=>`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':nm(a.by))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
+const logRow=a=>`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
 function homePage(){
   const ps=seen(),recent=ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
   const lv=S.last[S.me]||'',neu=member()?ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
   const atme=member()?ps.flatMap(i=>[...i.cmts.map(c=>({...c,it:i})),...i.notes.flatMap(n=>[{...n,it:i},...n.rep.map(r=>({...r,it:i}))])]).filter(c=>c.t.includes('@'+nm(S.me))).sort((a,b)=>b.at.localeCompare(a.at)):[];
-  const box=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>有人 @ 你（${atme.length}）</h2>${atme.length?`<ul>${atme.map(c=>`<li><button data-goto="${c.it.id}">${esc(nm(c.by))}：${esc(c.t.slice(0,40))}</button> <span class="small">${esc(c.at.slice(5,16))}</span></li>`).join('')}</ul>`:'<div class="small">暂时没有</div>'}</div>
-  <div class="place"><h2>你上次来之后（${esc(lv.slice(5,10))} 以后）有 ${neu.length} 条新动态</h2>${neu.length?`<ul>${neu.slice(0,6).map(a=>`<li><button data-goto="${a.it.id}">${esc(a.t==='add'&&a.it.anon?'匿名':nm(a.by))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</button></li>`).join('')}</ul>`:'<div class="small">没有新内容</div>'}</div></div>`:'';
+  const box=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>有人 @ 你（${atme.length}）</h2>${atme.length?`<ul>${atme.map(c=>`<li><button data-goto="${c.it.id}">${esc(anm(c.by,c.it))}：${esc(c.t.slice(0,40))}</button> <span class="small">${esc(c.at.slice(5,16))}</span></li>`).join('')}</ul>`:'<div class="small">暂时没有</div>'}</div>
+  <div class="place"><h2>你上次来之后（${esc(lv.slice(5,10))} 以后）有 ${neu.length} 条新动态</h2>${neu.length?`<ul>${neu.slice(0,6).map(a=>`<li><button data-goto="${a.it.id}">${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</button></li>`).join('')}</ul>`:'<div class="small">没有新内容</div>'}</div></div>`:'';
   const pins=(S.pins[S.me]||[]).filter(x=>SEC[x]),stars=(S.stars[S.me]||[]).map(find).filter(x=>x&&!x.del&&(member()||x.vis==='public'));
   const mine=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>我置顶的栏目</h2>${pins.length?`<div class="chips">${pins.map(x=>`<button data-p="${x}">${esc(SEC[x].n)} <span class="small">${seen().filter(i=>i.sec===x).length}</span></button>`).join('')}</div>`:'<div class="small">在任何栏目页点“置顶到首页”，常用的就会出现在这里。</div>'}</div><div class="place"><h2>我收藏的（${stars.length}）</h2>${stars.length?`<ul>${stars.map(x=>`<li><button data-goto="${x.id}">${esc(x.title)}</button> <span class="small">${esc(SEC[x.sec].n)}</span></li>`).join('')}</ul>`:'<div class="small">在任何条目上点“☆ 收藏”，就会出现在这里。</div>'}</div></div>`:'';
   return `<div class="ph"><h1>欢迎回来，${esc(nm(S.me))}</h1><p class="desc">一共 ${ps.length} 条内容、${ps.reduce((n,i)=>n+i.files.length,0)} 个文件、${ps.filter(i=>i.sec==='todo'&&!i.ex.done).length} 件待办没做完。</p><div class="zz">今天也辛苦了，小鸟们会记得你。</div></div>${mine}${box}
@@ -638,7 +642,7 @@ function homePage(){
   <h2 style="font-size:16px;margin:20px 0 8px">最近的动态</h2><div class="log">${recent.map(logRow).join('')}</div>`;
 }
 function logPage(){
-  const rows=seen().flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>(!S.mem.length||S.mem.includes(a.by))&&(!S.act.length||S.act.includes(a.t))).sort((a,b)=>b.at.localeCompare(a.at));
+  const rows=seen().flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>(!S.mem.length||(S.mem.includes(a.by)&&!isAnonBy(a.by,a.it)))&&(!S.act.length||S.act.includes(a.t))).sort((a,b)=>b.at.localeCompare(a.at));
   return `<div class="ph"><h1>动态</h1><p class="desc">全部栏目里谁添加、修改、留言了什么。</p><div class="zz">大家都在努力呢。</div></div>
   <div class="tools" style="display:grid;gap:8px"><div class="chips">${Object.keys(S.people).map(k=>`<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}">${dot(k)}${esc(nm(k))}</button>`).join('')}</div><div class="chips">${Object.entries(ACT).map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}</div></div>
   <div class="log">${rows.map(logRow).join('')||'<div class="empty"><b>风平浪静。</b><br>没有符合条件的动态</div>'}</div>`;
@@ -685,7 +689,7 @@ function report(){
   const ref=i=>{refs.push(i.src?`${i.title}。${i.src}${i.snap?'（存档 '+i.snap.at.slice(0,10)+'）':''}`:`${i.title}。组内资料，${author(i)}，${i.at.slice(0,10)}，「${SEC[i.sec].n}」栏目`);return refs.length};
   let n=0;
   SECS.forEach(s=>{const g=its.filter(i=>i.sec===s.id);if(!g.length)return;n++;
-    out.push({h:`${n}. ${s.n}`,items:g.map((i,k)=>({id:i.id,t:`${n}.${k+1} ${i.title}`,p:[i.sum,...(S.rtpl==='full'?[i.body,...s.ex.filter(([x])=>x!=='priv'&&i.ex[x]).map(([x,l])=>l+'：'+i.ex[x]),...i.cmts.map(c=>'组员意见（'+nm(c.by)+'）：'+c.t)]:[])].filter(Boolean),r:ref(i)}))})});
+    out.push({h:`${n}. ${s.n}`,items:g.map((i,k)=>({id:i.id,t:`${n}.${k+1} ${i.title}`,p:[i.sum,...(S.rtpl==='full'?[i.body,...s.ex.filter(([x])=>x!=='priv'&&i.ex[x]).map(([x,l])=>l+'：'+i.ex[x]),...i.cmts.map(c=>'组员意见（'+anm(c.by,i)+'）：'+c.t)]:[])].filter(Boolean),r:ref(i)}))})});
   return {its,out,refs};
 }
 function reportText(){const {out,refs}=report();return S.rtitle+'\n\n'+out.map(g=>g.h+'\n\n'+g.items.map(i=>i.t+'\n'+i.p.join('\n')+' ['+i.r+']').join('\n\n')).join('\n\n')+'\n\n参考资料\n'+refs.map((x,k)=>`[${k+1}] ${x}`).join('\n')}
@@ -745,7 +749,7 @@ let tt;function toast(x){const t=$('toast');$('toastT').textContent=x;t.classLis
 function sheet(title,body,foot){$('shB').onclick=null;$('shB').onchange=null;$('shB').oninput=null;$('shT').textContent=title;$('shB').innerHTML=body;$('shF').innerHTML=foot;$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('shB').querySelector('textarea,input,button')?.focus(),60)}
 function close(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic=''}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
@@ -828,7 +832,7 @@ function form(sec,it){
 function exportSheet(kind,rows){
   const s=SEC[S.page];
   const cols=['标题','摘要',s.bodyLabel||'内容',...s.ex.map(x=>x[1]),'主题','地点','开始日期','结束日期','标签','添加人','添加时间','最后修改','原始来源','留言','划线备注'];
-  const data=rows.map(i=>[i.title,i.sum,i.body,...s.ex.map(([k])=>k==='priv'&&!member()?'':k==='done'?(i.ex.done?'已完成':'未完成'):(i.ex[k]||'')),i.topic,i.place,i.d1,i.d2,i.tags.join('、'),author(i),i.at,i.ed,i.src,i.cmts.map(c=>nm(c.by)+'：'+c.t).join('；'),i.notes.map(n=>'「'+n.q+'」'+nm(n.by)+'：'+n.t).join('；')]);
+  const data=rows.map(i=>[i.title,i.sum,i.body,...s.ex.map(([k])=>k==='priv'&&!member()?'':k==='done'?(i.ex.done?'已完成':'未完成'):(i.ex[k]||'')),i.topic,i.place,i.d1,i.d2,i.tags.join('、'),author(i),i.at,i.ed,i.src,i.cmts.map(c=>anm(c.by,i)+'：'+c.t).join('；'),i.notes.map(n=>'「'+n.q+'」'+anm(n.by,i)+'：'+n.t).join('；')]);
   const tsv=[cols,...data].map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
   const doc=data.map(r=>cols.map((c,j)=>r[j]?c+'：'+r[j]:'').filter(Boolean).join('\n')).join('\n\n————\n\n');
   sheet('导出 '+rows.length+' 条（'+(kind==='word'?'Word':kind==='excel'?'Excel':'本页全部')+'）',`
@@ -843,7 +847,7 @@ const tablesIn=b=>{const out=[];let cur=[];(b||'').split('\n').forEach(l=>{if(/^
 function buildExport(rows,sec){
   const s=SEC[sec],ex=s.ex.filter(([k])=>!(k==='priv'&&!member()));
   const cols=['标题','日期','添加人','摘要','链接',...ex.map(x=>x[1]),...(s.b===0?['主题']:[]),...(sec==='cols'?['专栏']:[]),'地点','标签','添加时间','最后修改','附件','留言','划线备注',s.bodyLabel||'正文'];
-  const data=rows.map(i=>[i.title,i.d1+(i.d2?' 至 '+i.d2:''),author(i),i.sum,i.src,...ex.map(([k])=>k==='done'?(i.ex.done?'已完成':'未完成'):(i.ex[k]||'')),...(s.b===0?[i.topic]:[]),...(sec==='cols'?[(i.cols||[]).join('、')]:[]),i.place,i.tags.join('、'),i.at,i.ed,i.files.map(f=>f.name+(f.cap?'（'+f.cap+'）':'')).join('、'),i.cmts.map(c=>nm(c.by)+'：'+c.t).join('；'),i.notes.map(n=>'「'+n.q+'」'+nm(n.by)+'：'+n.t).join('；'),i.body]);
+  const data=rows.map(i=>[i.title,i.d1+(i.d2?' 至 '+i.d2:''),author(i),i.sum,i.src,...ex.map(([k])=>k==='done'?(i.ex.done?'已完成':'未完成'):(i.ex[k]||'')),...(s.b===0?[i.topic]:[]),...(sec==='cols'?[(i.cols||[]).join('、')]:[]),i.place,i.tags.join('、'),i.at,i.ed,i.files.map(f=>f.name+(f.cap?'（'+f.cap+'）':'')).join('、'),i.cmts.map(c=>anm(c.by,i)+'：'+c.t).join('；'),i.notes.map(n=>'「'+n.q+'」'+anm(n.by,i)+'：'+n.t).join('；'),i.body]);
   const tables=rows.flatMap(i=>tablesIn(i.body).map((t,k)=>({from:i.title,k:k+1,t})));
   const tsv=[cols,...data].map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
   const md='# '+s.n+'\n\n'+rows.map((i,j)=>'## '+i.title+'\n\n'+cols.slice(1,-1).map((c,k)=>data[j][k+1]?'- **'+c+'**：'+String(data[j][k+1]).replace(/\n/g,' '):'').filter(Boolean).join('\n')+(i.body?'\n\n'+i.body:'')).join('\n\n');
@@ -995,7 +999,7 @@ M.addEventListener('change',e=>{
   if(t.id==='fTo'){S.to=t.value;render();return}
 });
 document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open;if(e.target.id==='repPick')S.repOpen=e.target.open},true);
-M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){S.q=e.target.value;const p=e.target.selectionStart;render();const n=$('pq');n.focus();n.setSelectionRange(p,p)}});
+M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){if(e.isComposing)return;S.q=e.target.value;const p=e.target.selectionStart;render();const n=$('pq');n.focus();n.setSelectionRange(p,p)}});
 M.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.dataset.cm){const id=+f.dataset.cm,it=find(id),v=$('cm-'+id).value.trim();if(!v)return;it.cmts.push({by:S.me,at:nowStr(),t:v});render();$('cm-'+id)?.focus();return}
   if(f.dataset.rp){const [id,nid]=f.dataset.rp.split(':'),it=find(id),n=it.notes.find(x=>x.id===+nid),inp=$('rp-'+id+'-'+nid),v=inp.value.trim();if(!v)return;n.rep.push({by:S.me,at:nowStr(),t:v});render();toast('已回复')}
@@ -1004,7 +1008,9 @@ let drag=null;
 document.addEventListener('pointerdown',e=>{const pn=e.target.closest('[data-pin]');if(!pn||e.target.closest('button')||S.page!=='board'||S.bmode!=='move'||!member())return;const id=+pn.dataset.pin,p=S.pos[id];drag={id,el:pn,sx:e.clientX,sy:e.clientY,x:p.x,y:p.y,moved:false};pn.setPointerCapture(e.pointerId);pn.classList.add('lift')});
 document.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/S.bz,dy=(e.clientY-drag.sy)/S.bz;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const x=Math.max(0,Math.min(BW-PW,drag.x+dx)),y=Math.max(0,Math.min(BH-120,drag.y+dy));S.pos[drag.id]={x,y};drag.el.style.left=x+'px';drag.el.style.top=y+'px';$('bsv').innerHTML=boardSVG()});
 document.addEventListener('pointerup',()=>{if(!drag)return;drag.el.classList.remove('lift');drag=null;save()});
-$('gq').addEventListener('input',e=>{S.gq=e.target.value;if(S.gq.trim()){S.page='search';render();$('gq').focus()}else go('home')});
+/* 中文输入法：打拼音时不刷新页面，选好字再搜 */
+document.addEventListener('compositionend',e=>{if(e.target&&(e.target.id==='pq'||e.target.id==='gq'))e.target.dispatchEvent(new Event('input',{bubbles:true}))},true);
+$('gq').addEventListener('input',e=>{if(e.isComposing)return;S.gq=e.target.value;if(S.gq.trim()){S.page='search';render();$('gq').focus()}else go('home')});
 /* ===== 连接数据库 ===== */
 /* 扩展点：各功能往这里挂（页面画完以后、设置页、导入与备份页、资料整理好以后），不再一层层套 */
 const HOOK={afterRender:[],settings:[],backup:[],afterBuild:[]};
@@ -1618,7 +1624,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 03:10（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 04:41（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
