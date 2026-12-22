@@ -962,16 +962,19 @@ function importSheet(){
   <label>1. 选导入表（.xlsx）<input type="file" id="imX" accept=".xlsx"></label>
   <label>2. 选附件所在的文件夹（比如桌面上的“龙华寺资料”，里面有子文件夹也没关系）<input type="file" id="imD" webkitdirectory multiple></label>
   <div class="small">每条都是“只给组内”（表里写了“公开”的除外），发布人写你，添加日期按表里的。标题和栏目都一样的条目已经在 app 里的会跳过，所以同一张表导两次也不会重复。超过 100 MB 的附件先不传，导完会列出来。</div>
-  <div id="imOut" class="small" style="white-space:pre-wrap"></div>`,'<button class="btn ghost" id="imNo">关闭</button><button class="btn acc" id="imGo">开始导入</button>');
+  <div id="imOut" class="small" style="white-space:pre-wrap"></div><div id="imEx"></div>`,'<button class="btn ghost" id="imNo">关闭</button><button class="btn ghost" id="imChk">先核对数量</button><button class="btn acc" id="imGo">开始导入</button>');
   $('imNo').onclick=close;
+  $('imChk').onclick=async()=>{const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}const files=[...($('imD').files||[])];if(!files.length){toast('再选附件所在的文件夹');return}
+    try{const rows=await parseBook(xf),c=compareFiles(rows,files);$('imOut').textContent='只核对，还没导入：\n'+cmpText(rows,files,c)+(c.missing.length?'\n\n表里有、文件夹里找不到的：\n'+c.missing.map(n=>'· '+n).join('\n'):'')}catch(e){$('imOut').textContent=e.message||String(e)}};
   $('imGo').onclick=async()=>{
     const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}
     const files=[...($('imD').files||[])],byName={};files.forEach(f=>{const k=nfc(f.name);(byName[k]=byName[k]||[]).push(f)});
     const out=$('imOut'),log=t=>{out.textContent=t};$('imGo').disabled=true;$('imNo').disabled=true;
-    try{await runImport(xf,byName,log)}catch(e){log('导入停下了：'+(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
+    let extra=[];try{extra=await runImport(xf,byName,log,files)}catch(e){log('导入停下了：'+(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
+    showExtra(extra);
     $('imNo').disabled=false;$('imGo').disabled=false;reload()};
 }
-async function runImport(xf,byName,log){
+async function parseBook(xf){
   await loadScript('https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js');
   const wb=XLSX.read(await xf.arrayBuffer(),{type:'array',cellDates:true});
   const rows=[];
@@ -979,6 +982,18 @@ async function runImport(xf,byName,log){
     const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});const H=(a[1]||[]).map(h=>m.h[nfc(h).replace(/\*$/,'')]||'');
     for(let r=4;r<a.length;r++){const o={};H.forEach((k,j)=>{if(k)o[k]=a[r][j]});const t=nfc(o.title);if(!t||t.startsWith('【示例】'))continue;rows.push({sec:m.id,o})}}
   if(!rows.length)throw new Error('表里没找到要导入的行，确认选的是整理好的导入表');
+  return rows}
+const junk=f=>/^(\.|~\$)|^(Thumbs\.db|desktop\.ini)$/i.test(f.name);
+function compareFiles(rows,files){
+  const want=new Set();rows.forEach(({o})=>parseFiles(o.files).forEach(f=>{if(!/^https?:/i.test(f.name))want.add(nfc(f.name))}));
+  S.items.forEach(i=>i.files.forEach(f=>want.add(nfc(f.name))));
+  const have=new Set(files.filter(f=>!junk(f)).map(f=>nfc(f.name)));
+  const missing=[...want].filter(n=>!have.has(n)&&rows.some(({o})=>parseFiles(o.files).some(f=>nfc(f.name)===n)));
+  const extra=files.filter(f=>!junk(f)&&!want.has(nfc(f.name)));
+  return {want,missing,extra}}
+function cmpText(rows,files,c){return `表里 ${rows.length} 条，写到的附件 ${[...c.want].length} 个；文件夹里 ${files.filter(f=>!junk(f)).length} 个文件。\n表里有、文件夹里找不到：${c.missing.length} 个。\n文件夹里有、表里没写到：${c.extra.length} 个`+(c.extra.length?'：\n'+c.extra.map(f=>'· '+(f.webkitRelativePath||f.name)).join('\n'):'。')}
+async function runImport(xf,byName,log,files){
+  const rows=await parseBook(xf);
   const have=new Set(S.items.map(i=>i.sec+'\u0000'+i.title));
   const LANG={'英文':'en','日文':'ja','其他外文':'other'};
   let done=0,skip=0;const missing=[],big=[],failed=[],made=[];
@@ -1010,7 +1025,23 @@ async function runImport(xf,byName,log){
   for(const [n,o] of made){const ids=splitL(o.links).map(t=>byTitle[t]).filter(x=>x&&x!==n.id);if(ids.length){n.links=ids;const r=await sb.from('items').update({links:ids}).eq('id',n.id);if(!r.error)n._row=rowOf(n)}}
   if(JSON.stringify(S.colList)!==S._cols){await sb.from('app_lists').update({value:S.colList}).eq('key','colList');S._cols=JSON.stringify(S.colList)}
   render();
-  log(`导入好了：新加 ${done} 条，跳过已有的 ${skip} 条。`+(missing.length?`\n\n文件夹里没找到的附件（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
+  const cmp=compareFiles(rows,files||[]);
+  log(`导入好了：新加 ${done} 条，跳过已有的 ${skip} 条。\n\n`+cmpText(rows,files||[],cmp)+`\n\n`+(missing.length?`\n\n文件夹里没找到的附件（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
+  return cmp.extra;
+}
+
+function showExtra(extra){
+  const box=$('imEx');if(!box)return;
+  if(!extra||!extra.length){box.innerHTML='';return}
+  box.innerHTML=`<div class="note" style="margin-top:8px">文件夹里还有 ${extra.length} 个文件表里没写到。要的话可以把它们各自导成一条新资料：放进“文件整合”，标题用文件名，所在文件夹名当标签（是主题名的就当主题），只给组内。<div style="margin-top:8px"><button class="btn acc" type="button" id="imExGo">把这 ${extra.length} 个也导进来</button></div></div>`;
+  $('imExGo').onclick=async()=>{const b=$('imExGo');b.disabled=true;let ok=0;const bad=[];
+    for(const [k,file] of extra.entries()){b.textContent=`导入中 ${k+1}/${extra.length}……`;
+      const path=(file.webkitRelativePath||file.name).split('/');const dirs=path.slice(1,-1);const title=nfc(file.name).replace(/\.[^.]+$/,'').slice(0,300);
+      const topic=dirs.map(nfc).find(d=>TOPICS.includes(d))||'';
+      try{const n=I('files',{title,sum:'',body:'',topic,tags:dirs.map(nfc).filter(d=>d&&d!==topic),cols:[],links:[],lang:'zh',vis:'group',anon:false,ex:{},files:[],cmts:[],notes:[],hist:[],by:ME.id});
+        await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);n.files=[{name:nfc(file.name),cap:'',clean:isImg,blur:false,vers:[{...u,at:nowStr(),by:ME.id}]}]}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
+        S.items.push(n);ok++}catch(e){bad.push(file.name+'：'+(e.message||e))}}
+    render();queueSync();box.innerHTML=`<div class="note" style="margin-top:8px">多出来的文件导进来了 ${ok} 个，在“文件整合”里。${bad.length?'<br>没成功的：<br>'+bad.map(esc).join('<br>'):''}</div>`};
 }
 
 boot();
