@@ -976,7 +976,7 @@ function importSheet(){
   <label>2. 选附件所在的文件夹（比如桌面上的“龙华寺资料”，里面有子文件夹也没关系）<input type="file" id="imD" webkitdirectory multiple></label>
   <div class="small">每条都是“只给组内”（表里写了“公开”的除外），发布人写你，添加日期按表里的。标题和栏目都一样的条目已经在 app 里的会跳过，所以同一张表导两次也不会重复。超过 100 MB 的附件先不传，导完会列出来。</div>
   <div id="imProg"></div><div id="imOut" class="small" style="white-space:pre-wrap"></div><div id="imEx"></div>`,'<button class="btn ghost" id="imNo">关闭</button><button class="btn ghost" id="imChk">先核对数量</button><button class="btn acc" id="imGo">开始导入</button>');
-  $('imNo').onclick=close;
+  $('imNo').onclick=()=>{if(IMPORT.running){IMPORT.cancel=true;$('imNo').textContent='正在停下…';$('imNo').disabled=true;return}close()};
   const ST={picks:{},rows:null,files:null};
   const draw=()=>{const M=buildMatch(ST.rows,ST.files,ST.picks);ST.M=M;
     $('imOut').textContent='只核对，还没导入：\n'+cmpText(ST.rows,M);
@@ -990,10 +990,10 @@ function importSheet(){
   $('imGo').onclick=async()=>{
     const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}
     const files=[...($('imD').files||[])];
-    const out=$('imOut'),log=t=>{out.textContent=t};$('imGo').disabled=true;$('imNo').disabled=true;
+    const out=$('imOut'),log=t=>{out.textContent=t};$('imGo').disabled=true;$('imChk').disabled=true;IMPORT.running=true;$('imNo').textContent='取消';$('imProg').scrollIntoView({block:'start'});
     let extra=[];try{extra=await runImport(xf,log,files,ST.picks)}catch(e){progUI(null);log('导入停下了：'+(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
-    showExtra(extra);
-    $('imNo').disabled=false;$('imGo').disabled=false;reload()};
+    IMPORT.running=false;showExtra(extra);
+    $('imNo').textContent='关闭';$('imNo').disabled=false;$('imChk').disabled=false;$('imGo').disabled=false;$('imGo').textContent=IMPORT.failed?'重试没成功的':'再导一次';reload()};
 }
 async function parseBook(xf){
   await loadScript('vendor/xlsx.full.min.js');
@@ -1010,39 +1010,47 @@ async function runImport(xf,log,files,picks){
   const rows=await parseBook(xf);const M=buildMatch(rows,files||[],picks||{});
   const have=new Set(S.items.map(i=>i.sec+'\u0000'+i.title));
   const LANG={'英文':'en','日文':'ja','其他外文':'other'};
-  let done=0,skip=0;const missing=[],big=[],failed=[],made=[];
+  let done=0,skip=0,added=0,stopped=false;const missing=[],big=[],failed=[],made=[];IMPORT.cancel=false;
   const P={i:0,n:rows.length,fi:0,fn:[...M.map.values()].reduce((a,v)=>a+v.length,0),cur:'',pct:null};const upd=()=>progUI(P);
   for(const [k,{sec,o}] of rows.entries()){
     const title=nfc(o.title).slice(0,300);
+    if(IMPORT.cancel){stopped=true;break}
     P.i=k+1;P.cur='';P.pct=null;upd();log(`正在导入：${title}`);
-    if(have.has(sec+'\u0000'+title)){skip++;continue}
+    let n=S.items.find(i=>i.sec===sec&&i.title===title&&!i.del);
+    if(n){skip++}else{
     const ex={};(SEC[sec].ex||[]).forEach(([x])=>{const v=o[x];if(v!==undefined&&v!=='')ex[x]=x==='done'?nfc(v)==='是':(x==='due'?ymd(v):nfc(v))});
     const cols=sec==='cols'?splitL(o.cols):[];cols.forEach(c=>{if(!S.colList.includes(c))S.colList.push(c)});
-    const n=I(sec,{title,sum:nfc(o.sum),body:String(o.body||''),src:nfc(o.src),place:nfc(o.place),d1:ymd(o.d1),d2:ymd(o.d2),topic:nfc(o.topic),tags:splitL(o.tags),cols,links:[],lang:LANG[nfc(o.lang)]||'zh',vis:nfc(o.vis)==='公开'?'public':'group',anon:nfc(o.anon)==='是',ex,files:[],cmts:[],notes:[],hist:[],by:ME.id});
+    n=I(sec,{title,sum:nfc(o.sum),body:String(o.body||''),src:nfc(o.src),place:nfc(o.place),d1:ymd(o.d1),d2:ymd(o.d2),topic:nfc(o.topic),tags:splitL(o.tags),cols,links:[],lang:LANG[nfc(o.lang)]||'zh',vis:nfc(o.vis)==='公开'?'public':'group',anon:nfc(o.anon)==='是',ex,files:[],cmts:[],notes:[],hist:[],by:ME.id});
     const at=ymd(o.at),row={...rowOf(n),author:ME.id};if(at)row.created_at=at+'T12:00:00+08:00';
     let r=await sb.from('items').insert(row).select('*').single();
     if(r.error&&at){delete row.created_at;r=await sb.from('items').insert(row).select('*').single()}
     if(r.error){failed.push(title+'：'+r.error.message);continue}
     n.id=r.data.id;n.at=fmt(r.data.created_at);n._row=rowOf(n);n._del=false;n._priv='{}';n._files={};
     if(n.ex.priv){const p=await sb.from('item_private').upsert({item_id:n.id,data:{priv:n.ex.priv}});if(!p.error)n._priv=JSON.stringify({priv:n.ex.priv})}
+    S.items.push(n);have.add(sec+'\u0000'+title);made.push([n,o]);done++}
+    const isNew=made.length&&made[made.length-1][0]===n;
     for(const f of parseFiles(o.files)){
       if(/^https?:\/\//i.test(f.name)){continue}
       const cand=M.map.get(f.name);if(!cand){missing.push(`${title} → ${f.name}`);continue}
-      for(const file of cand){if(file.size>100*1024*1024){big.push(`${file.name}（${size(file.size)}）`);continue}
+      for(const file of cand){if(IMPORT.cancel){stopped=true;break}
+      if(n.files.some(x=>nfc(x.name)===nfc(file.name))){P.fi++;continue}
+      if(file.size>100*1024*1024){big.push(`${file.name}（${size(file.size)}）`);continue}
       P.fi++;P.cur=file.name;P.pct=0;upd();log(`正在导入：${title}`);
       try{const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg,v=>{P.pct=v;upd()});
         const fr={name:nfc(file.name),cap:f.cap,clean:isImg,blur:false,vers:[{...u,at:nowStr(),by:ME.id}]};
-        const q=await sb.from('files').insert({item_id:n.id,...fileRow(fr)}).select('id').single();if(q.error)throw q.error;fr.id=q.data.id;n.files.push(fr);n._files[fr.id]=JSON.stringify(fileRow(fr))}
-      catch(e){failed.push(`${title} 的附件 ${file.name}：${e.message||e}`)}}}
-    S.items.push(n);have.add(sec+'\u0000'+title);made.push([n,o]);done++}
+        const q=await sb.from('files').insert({item_id:n.id,...fileRow(fr)}).select('id').single();if(q.error)throw q.error;fr.id=q.data.id;n.files.push(fr);(n._files||(n._files={}))[fr.id]=JSON.stringify(fileRow(fr));if(!isNew)added++}
+      catch(e){failed.push(`${title} 的附件 ${file.name}：${e.message||e}`)}}
+      if(stopped)break}
+    if(stopped)break}
   /* 关联：按标题连起来 */
   const byTitle={};S.items.forEach(i=>{byTitle[i.title]=i.id});
   for(const [n,o] of made){const ids=splitL(o.links).map(t=>byTitle[t]).filter(x=>x&&x!==n.id);if(ids.length){n.links=ids;const r=await sb.from('items').update({links:ids}).eq('id',n.id);if(!r.error)n._row=rowOf(n)}}
   if(JSON.stringify(S.colList)!==S._cols){await sb.from('app_lists').update({value:S.colList}).eq('key','colList');S._cols=JSON.stringify(S.colList)}
   progUI(null);render();
-  log(`导入好了：新加 ${done} 条，跳过已有的 ${skip} 条。\n\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n文件夹里没找到的附件（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
-  return M.extra;
+  log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n文件夹里没找到的附件（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
+  IMPORT.failed=failed.length;return stopped?[]:M.extra;
 }
+const IMPORT={cancel:false,running:false,failed:0};
 
 function showExtra(extra){
   const box=$('imEx');if(!box)return;
