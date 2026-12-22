@@ -1,0 +1,37 @@
+/* ===== 排版整理 2026-12-22 ===== */
+.gsearch input,.gsearch input[type=search]{border:0!important;background:transparent!important;box-shadow:none!important;min-height:0}
+.zz{background:transparent;color:var(--mut);border-left:3px solid var(--acc);border-radius:0;padding:2px 12px;font-size:14px;margin-top:10px}
+.item{border-radius:14px;overflow:hidden}
+.item:hover{border-color:color-mix(in srgb,var(--acc) 30%,var(--line));box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.ihead{grid-template-columns:minmax(0,1fr) auto!important;gap:4px 12px;padding:14px 12px 12px 16px}
+.ihead .ttl{font-size:17px;line-height:1.4}
+.ihead .sum{margin-top:4px;line-height:1.55}
+.ihead .tgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ihead .meta{margin-top:6px;font-size:12.5px}
+.tag{font-size:12px;background:transparent;border:1px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--mut)}
+.tag.tpk{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--ink)}
+.tag.more{border-style:dashed}
+.badges{display:block!important;justify-content:initial!important}
+.badges .acts{display:flex;gap:2px;align-items:center}
+.exp.ico{background:transparent;min-width:34px;min-height:34px;border-radius:9px;color:var(--mut);font-size:16px;padding:0}
+.exp.ico:hover{background:var(--soft);color:var(--ink)}
+.exp.ico.on{color:var(--acc)}
+.exp.ico[aria-pressed=true]{background:transparent;font-weight:400}
+.ibody{border-top:1px solid var(--line)}
+.selbar .btn{min-height:34px;padding:4px 12px;font-size:14px}
+details.fold{background:transparent;border:0;border-radius:0;margin:0}
+.list>details.fold{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:8px}
+details.fold>summary{padding:9px 12px;min-height:42px;border-radius:10px}
+details.fold>summary:hover{background:var(--soft)}
+details.fold .fkids{padding:2px 8px 8px 16px;margin-left:14px;border-left:1px dashed var(--line)}
+details.fold .fkids details.fold{background:transparent}
+details.fold [data-fadd]{min-height:28px;padding:2px 8px;font-size:12px;background:transparent;opacity:.0;transition:opacity .15s}
+details.fold>summary:hover [data-fadd],details.fold>summary:focus-within [data-fadd]{opacity:1}
+@media(hover:none){details.fold [data-fadd]{opacity:.8}}
+.place ul{list-style:none;padding:0;margin:8px 0 0;display:grid;gap:8px}.place li{line-height:1.5}.place li button{text-align:left}
+@media(max-width:560px){header.bar{flex-wrap:nowrap}header.bar .gsearch{flex:1 1 0;min-width:0}#instBtn .lbl{display:none}#instBtn{padding:0 12px}}
+.ph .btn[data-pin]{min-height:32px;padding:3px 12px;font-size:13px;background:transparent;border:1px solid var(--line)}
+.ihead .tgs .tag,.ihead .tgs .vis{min-height:0;height:auto;line-height:1.7;display:inline-flex;align-items:center}
+.item{position:relative}.ihead{grid-template-columns:minmax(0,1fr)!important}.ihead .badges{position:absolute;top:8px;right:8px}.ihead .ttl{padding-right:108px}
+@media(max-width:560px){.ihead{padding:12px 6px 10px 12px}.ihead .ttl{font-size:16px}main{padding-bottom:110px}}
+.mdm{display:none}.mdh1,.mdh2,.mdh3,.mdh4{font-weight:700;color:var(--ink)}.mdh1{font-size:1.35em}.mdh2{font-size:1.2em}.mdh3{font-size:1.08em}

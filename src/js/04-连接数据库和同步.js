@@ -1,0 +1,251 @@
+/* ===== 连接数据库 ===== */
+/* 扩展点：各功能往这里挂（页面画完以后、设置页、导入与备份页、资料整理好以后），不再一层层套 */
+const HOOK={afterRender:[],settings:[],backup:[],afterBuild:[]};
+/* 附件抽出来的字（txt）很大，打开时不下载，只在搜索时去数据库查 */
+const FILE_COLS='id,item_id,name,cap,clean,blur,vers,author,created_at';
+/* ===================== 正式版：连上数据库 ===================== */
+const CFG=window.BIRD82;
+const sb=supabase.createClient(CFG.url,CFG.key);
+let SESSION=null,ME=null,LOADED=false;
+const fmt=ts=>{if(!ts)return'';const d=new Date(ts);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const exNoPriv=it=>{const e={...(it.ex||{})};delete e.priv;return e};
+const privOf=it=>it.ex&&it.ex.priv?{priv:it.ex.priv}:{};
+const rowOf=it=>({sec:it.sec,title:it.title,summary:it.sum||'',body:it.body||'',src:it.src||'',place:it.place||'',d1:it.d1||'',d2:it.d2||'',topic:it.topic||'',lang:it.lang||'zh',vis:it.vis,anon:!!it.anon,cols:it.cols||[],tags:it.tags||[],links:it.links||[],ex:exNoPriv(it),snap:it.snap||null});
+const fileRow=f=>({name:f.name,cap:f.cap||'',clean:!!f.clean,blur:!!f.blur,vers:f.vers.map(v=>({a:v.a,s:v.s,n:v.n||0,at:v.at,by:v.by}))});
+async function fetchAll(t,key='id',cols='*'){let out=[];for(let f=0;;f+=1000){const {data,error}=await sb.from(t).select(cols).order(key).range(f,f+999);if(error)throw error;out=out.concat(data||[]);if(!data||data.length<1000)break}return out}
+/* 资料先放在内存（RAW），再整理成页面用的样子；也存一份在浏览器里，下次打开先显示 */
+let RAW=null;
+async function fetchRaw(){
+  const mem=!!ME;
+  const [profiles,items,files,comments]=await Promise.all([fetchAll('profiles'),fetchAll('items'),fetchAll('files','id',FILE_COLS+',txtst').catch(()=>fetchAll('files','id',FILE_COLS)),fetchAll('comments')]);
+  const [priv,notes,hist,lists,prefs]=mem?await Promise.all([fetchAll('item_private','item_id'),fetchAll('notes'),fetchAll('history'),sb.from('app_lists').select('*'),sb.from('user_prefs').select('*').eq('id',ME.id).maybeSingle()]):[[],[],[],{data:[]},{data:null}];
+  let boards=null,pins=null;
+  if(mem){const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);if(!bR.error&&!pR.error){boards=bR.data||[];pins=pR.data||[]}}
+  const lk=mem?await sb.from('link_status').select('item_id,url,st,note,checked_at'):{data:[]};
+  return {links:lk.error?null:(lk.data||[]),uid:ME?ME.id:null,at:Date.now(),profiles,items,files,comments,priv,notes,hist,lists:lists.data||[],prefs:prefs.data||null,boards,pins}}
+async function load(){const r=await fetchRaw();RAW=r;RAW_STALE=false;build(r);saveCache()}
+function build(R){
+  const mem=!!ME;
+  const {profiles,items,files,comments,priv,notes,hist}=R,lists={data:R.lists},prefs={data:R.prefs};
+  S.linkOK=Array.isArray(R.links);S.linkSt=Object.fromEntries((R.links||[]).map(l=>[l.item_id,{url:l.url,st:l.st,note:l.note,at:fmt(l.checked_at)}]));
+  S.people={};PCOL={};ADMIN.length=0;
+  profiles.forEach(p=>{S.people[p.id]=p.name;PCOL[p.id]=p.color;if(p.is_admin)ADMIN.push(p.id)});
+  const by=(arr,k='item_id')=>{const m={};arr.forEach(x=>(m[x[k]]=m[x[k]]||[]).push(x));return m};
+  const P=Object.fromEntries(priv.map(x=>[x.item_id,x.data||{}])),F=by(files),C=by(comments),N=by(notes),H=by(hist);
+  const old=Object.fromEntries(S.items.map(i=>[i.id,i]));
+  S.items=items.map(r=>{
+    const it={id:r.id,sec:r.sec,cols:r.cols||[],links:(r.links||[]).map(Number),snap:r.snap,del:r.del?{by:r.del.by,at:fmt(r.del.at)}:null,lang:r.lang,tr:old[r.id]?.tr||'',title:r.title,sum:r.summary,body:r.body,src:r.src,place:r.place,d1:r.d1,d2:r.d2,topic:r.topic,tags:r.tags||[],vis:r.vis,anon:r.anon,by:r.author,at:fmt(r.created_at),ed:fmt(r.edited_at),ex:{...(r.ex||{}),...(P[r.id]||{})},
+      files:(F[r.id]||[]).map(f=>({id:f.id,name:f.name,cap:f.cap,clean:f.clean,blur:f.blur,txt:f.txt||'',txtst:f.txtst||'',vers:(f.vers||[]).map(v=>({...v})),...((old[r.id]?.files||[]).find(x=>x.id===f.id&&x._src)?{_src:(old[r.id].files.find(x=>x.id===f.id))._src}:{})})),
+      cmts:(C[r.id]||[]).map(c=>({id:c.id,by:c.author,at:fmt(c.created_at),t:c.body,_t:c.body,ed:!!c.edited_at})),
+      notes:(N[r.id]||[]).map(n=>{const f=n.fld||'body',src=f==='body'?r.body:f==='sum'?r.summary:f.startsWith('ex:')?(r.ex||{})[f.slice(3)]:'',p=String(src||'').indexOf(n.q);return {id:n.id,_s:1,f,_t:n.body,_k:n.kind,s:p>=0?p:n.s,e:p>=0?p+n.q.length:n.e,q:n.q,by:n.author,at:fmt(n.created_at),k:n.kind,t:n.body,rep:(n.replies||[]).map(x=>({by:x.by,at:fmt(x.at),t:x.t,_s:1}))}}),
+      hist:(H[r.id]||[]).map(h=>({id:h.id,by:h.author,at:fmt(h.created_at),w:h.what}))};
+    it._row=rowOf(it);it._del=!!r.del;it._edAt=r.edited_at||null;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
+    return it});
+  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){S.places=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{}}S._places=JSON.stringify(S.places||{});
+  const ck=(lists.data||[]).find(x=>x.key==='cases');S.casesOK=!!ck;if(ck){const sv=Array.isArray(ck.value)?ck.value.filter(c=>c&&c.id&&c.n):[],loc=S._cases!==undefined&&JSON.stringify(S.cases||[])!==S._cases;if(!loc)S.cases=sv;S._cases=JSON.stringify(sv)}else S.cases=S.cases||[];
+  const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl)S.colList=cl.value;S._cols=JSON.stringify(S.colList);
+  if(mem){
+    const d=prefs.data?.data||{};
+    S.stars[ME.id]=d.stars||[];S.pins[ME.id]=d.pins||[];const TH_OK=['heibai','kafei','yelan','custom'];S.th[ME.id]=TH_OK.includes(d.th)?d.th:'heibai';(S.cust||(S.cust={}))[ME.id]=d.cust&&typeof d.cust==='object'?{side:/^#[0-9a-f]{6}$/i.test(d.cust.side)?d.cust.side:CUST0.side,acc:/^#[0-9a-f]{6}$/i.test(d.cust.acc)?d.cust.acc:CUST0.acc,bg:/^#[0-9a-f]{6}$/i.test(d.cust.bg)?d.cust.bg:CUST0.bg}:{...CUST0};S.mode[ME.id]=d.mode||S.mode[ME.id]||'auto';S.pos=d.pos||{};S.bon=d.bon||[];PREF_BOARDS=Array.isArray(d.boards)?d.boards.filter(b=>b&&Number.isInteger(b.id)&&Array.isArray(b.on)).map(b=>({id:b.id,n:String(b.n||'线索板').slice(0,20),on:b.on.filter(Number.isInteger),pos:b.pos&&typeof b.pos==='object'?b.pos:null})):null;PREF_POS=d.pos||{};if(!LOADED)S.bcur=d.bcur;
+    if(!LOADED){S.last[ME.id]=prefs.data?.last_seen?fmt(prefs.data.last_seen):'';sb.from('user_prefs').upsert({id:ME.id,data:d,last_seen:new Date().toISOString()}).then(()=>{})}
+    S._prefs=prefsOf();
+  }
+  if(mem){
+    const bR={data:R.boards,error:R.boards?null:1},pR={data:R.pins,error:R.pins?null:1};
+    if(bR.error||pR.error){SHARED=false;if(!LOADED&&PREF_BOARDS)S.boards=PREF_BOARDS.map(b=>({...b,by:ME.id,pos:b.pos||{...(PREF_POS||{})}}))}
+    else{SHARED=true;const keepNew=(S.boards||[]).filter(b=>b._new);const by={};(pR.data||[]).forEach(p=>(by[p.board_id]=by[p.board_id]||[]).push(p));
+      S.boards=(bR.data||[]).map(b=>{const ps=by[b.id]||[],pos={},pins={};ps.forEach(p=>{pos[p.item_id]={x:p.x,y:p.y};pins[p.item_id]=p.x+','+p.y});return {id:b.id,n:b.name,by:b.created_by,on:ps.map(p=>p.item_id),pos,_n:b.name,_pins:pins}});
+      S.boards.push(...keepNew);
+      if(!LOADED&&!(bR.data||[]).length&&PREF_BOARDS&&PREF_BOARDS.some(b=>b.on.length))S.boards=PREF_BOARDS.map((b,i)=>({id:-(i+1),n:b.n,by:ME.id,on:[...b.on],pos:{...(b.on.length?(PREF_POS||{}):{})},_new:true,_keep:true}));
+      if(!S.boards.length)S.boards=[{id:-1,n:'线索板',by:ME.id,on:[],pos:{},_new:true}];}
+  }
+  if(mem)setTimeout(()=>{try{autoFolders()}catch(e){console.error(e)}},0);
+  LOADED=true;
+}
+let SHARED=false,PREF_BOARDS=null,PREF_POS=null;
+const prefsOf=()=>JSON.stringify({stars:S.stars[S.me]||[],pins:S.pins[S.me]||[],th:S.th[S.me]||'heibai',cust:(S.cust&&S.cust[S.me])||CUST0,mode:S.mode[S.me]||'auto',bon:S.bon||[],bcur:S.bcur||null,...(SHARED?{}:{boards:(S.boards||[]).map(b=>({id:b.id,n:b.n,on:b.on,pos:b.pos})),pos:S.pos||{}})});
+let syncT=null,syncing=false,again=false;
+function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);syncT=setTimeout(runSync,350)}
+async function runSync(){if(syncing){again=true;return}syncing=true;
+  try{await syncOnce();NET.fail=false;clearTimeout(NET.t);savePending();netUI();setTimeout(textWorker,300)}
+  catch(e){console.error(e);
+    if(isNetErr(e)){NET.fail=true;savePending();netUI();clearTimeout(NET.t);NET.t=setTimeout(queueSync,15000)}
+    else{toast('有改动没存上：'+(e.message||e));setTimeout(reload,1800)}}
+  syncing=false;if(again){again=false;queueSync()}}
+let RAW_STALE=false;
+const chk=({error})=>{if(error)throw error;RAW_STALE=true};
+/* 删除队列：数据库确认删掉了才从待删名单拿走；断网就留着下次再删 */
+async function drain(k,fn){const q=S[k]||(S[k]=[]);while(q.length){let r;try{r=await fn(q[0])}catch(e){r={error:e}}if(r&&r.error&&isNetErr(r.error))throw r.error;q.shift();chk(r||{})}}
+async function syncOnce(){
+  await drain('_purge',id=>sb.rpc('purge_item',{iid:id}));
+  if(SHARED){
+    await drain('_delBoards',id=>sb.from('boards').delete().eq('id',id));
+    for(const b of S.boards||[]){
+      if(b._new){if(!b._keep&&!b.on.length&&b.n==='线索板')continue;const r=await sb.from('boards').insert({name:b.n,created_by:ME.id}).select('id').single();chk(r);if(S.bcur===b.id)S.bcur=r.data.id;b.id=r.data.id;b._new=false;b._n=b.n;b._pins={}}
+      b._pins=b._pins||{};if(b.n!==b._n){chk(await sb.from('boards').update({name:b.n}).eq('id',b.id));b._n=b.n}
+      const cur={},ex=new Set(S.items.map(x=>x.id));b.on.forEach(i=>{const p=b.pos[i];if(p&&ex.has(i))cur[i]=Math.round(p.x)+','+Math.round(p.y)});
+      const up=Object.entries(cur).filter(([i,v])=>b._pins[i]!==v).map(([i,v])=>{const [x,y]=v.split(',').map(Number);return {board_id:b.id,item_id:+i,x,y}});
+      if(up.length)chk(await sb.from('board_pins').upsert(up));
+      const gone=Object.keys(b._pins).filter(i=>!(i in cur));
+      if(gone.length)chk(await sb.from('board_pins').delete().eq('board_id',b.id).in('item_id',gone.map(Number)));
+      b._pins=cur}
+  }
+  await drain('_delCmts',id=>sb.from('comments').delete().eq('id',id));
+  await drain('_delNotes',id=>sb.from('notes').delete().eq('id',id));
+  for(const it of S.items){
+    if(!(it.id>0))continue;
+    const row=rowOf(it),base=it._row||{},ch={};
+    for(const k in row)if(JSON.stringify(row[k])!==JSON.stringify(base[k]))ch[k]=row[k];
+    if(!!it.del!==it._del)ch.del=it.del?{}:null;
+    if(Object.keys(ch).length)await saveItem(it,row,base,ch);
+    const pv=JSON.stringify(privOf(it));if(pv!==it._priv){chk(await sb.from('item_private').upsert({item_id:it.id,data:JSON.parse(pv)}));it._priv=pv}
+    for(const c of it.cmts){if(!c.id){const r=await sb.from('comments').insert({item_id:it.id,body:c.t}).select('id').single();chk(r);c.id=r.data.id;c._t=c.t}else if(c._t!==undefined&&c.t!==c._t){chk(await sb.from('comments').update({body:c.t,edited_at:new Date().toISOString()}).eq('id',c.id));c._t=c.t}}
+    for(const n of it.notes){
+      if(!n._s){const r=await sb.from('notes').insert({item_id:it.id,s:n.s,e:n.e,q:n.q,kind:n.k||'备注',body:n.t,...(n.f&&n.f!=='body'?{fld:n.f}:{})}).select('id').single();chk(r);n.id=r.data.id;n._s=1;n._t=n.t;n._k=n.k}
+      else if(n.by===ME.id&&(n.t!==n._t||n.k!==n._k)){chk(await sb.from('notes').update({body:n.t,kind:n.k||'备注'}).eq('id',n.id));n._t=n.t;n._k=n.k}
+      for(const x of n.rep)if(!x._s){chk(await sb.rpc('add_reply',{note_id:n.id,txt:x.t}));x._s=1}}
+    for(const h of it.hist)if(!h.id){const r=await sb.from('history').insert({item_id:it.id,what:h.w}).select('id').single();chk(r);h.id=r.data.id}
+    const fb=it._files||(it._files={}),keep=new Set();
+    for(const f of it.files){if(f.vers.some(v=>!v.a))continue;const fr=JSON.stringify(fileRow(f));
+      if(!f.id){const r=await sb.from('files').insert({item_id:it.id,...fileRow(f)}).select('id').single();chk(r);f.id=r.data.id;fb[f.id]=fr}
+      else if(fb[f.id]!==fr){chk(await sb.from('files').update(fileRow(f)).eq('id',f.id));fb[f.id]=fr}
+      keep.add(String(f.id))}
+    for(const fid of Object.keys(fb))if(!keep.has(fid)){chk(await sb.from('files').delete().eq('id',+fid));delete fb[fid]}
+  }
+  const pr=prefsOf();if(pr!==S._prefs){chk(await sb.from('user_prefs').upsert({id:ME.id,data:JSON.parse(pr),updated_at:new Date().toISOString()}));S._prefs=pr}
+  if(S.placesOK&&JSON.stringify(S.places||{})!==S._places){chk(await sb.from('app_lists').update({value:S.places||{}}).eq('key','places'));S._places=JSON.stringify(S.places||{})}
+  if(S.casesOK&&JSON.stringify(S.cases||[])!==S._cases){chk(await sb.from('app_lists').update({value:S.cases||[]}).eq('key','cases'));S._cases=JSON.stringify(S.cases||[])}
+  if(JSON.stringify(S.colList)!==S._cols){chk(await sb.from('app_lists').update({value:S.colList}).eq('key','colList'));S._cols=JSON.stringify(S.colList)}
+}
+async function insertItem(n){
+  const r=await sb.from('items').insert({...rowOf(n),author:ME.id}).select('*').single();chk(r);
+  n.id=r.data.id;n.at=fmt(r.data.created_at);n.by=ME.id;n._row=rowOf(n);n._del=false;n._edAt=r.data.edited_at||null;n._priv='{}';n._files={};if(RAW){RAW.items.push(r.data);saveCache()}return n}
+let reloadT=null;
+function reload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
+  if(syncing||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload();return}
+  try{await load();render()}catch(e){console.error(e)}},1200)}
+/* 附件 */
+const hdr=()=>({apikey:CFG.key,...(SESSION?{Authorization:'Bearer '+SESSION.access_token}:{})});
+const UPLOADING={n:0};
+async function uploadFile(itemId,file,clean,onp){UPLOADING.n++;try{return await uploadFile0(itemId,file,clean,onp)}finally{UPLOADING.n--}}
+async function uploadFile0(itemId,file,clean,onp){
+  const blob=file;
+  const url=`${CFG.url}/functions/v1/files?item=${itemId}&name=${encodeURIComponent(file.name)}`;
+  if(typeof XMLHttpRequest==='undefined'){const r=await fetch(url,{method:'POST',headers:{...hdr(),'Content-Type':blob.type||'application/octet-stream'},body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('上传失败 '+r.status));return {a:j.a,n:j.size,s:size(j.size)}}
+  return await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',url);const h=hdr();for(const k in h)x.setRequestHeader(k,h[k]);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');
+    x.timeout=10*60*1000;x.upload.onprogress=e=>{if(onp&&e.lengthComputable)onp(e.loaded/e.total)};
+    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}if(x.status>=200&&x.status<300)res({a:j.a,n:j.size,s:size(j.size)});else rej(new Error(j.error||('上传失败 '+x.status)))};
+    x.onerror=()=>rej(new Error('网络断了，上传没成功'));x.ontimeout=()=>rej(new Error('上传超过 10 分钟没反应，先跳过'));x.send(blob)})}
+async function fileURL(a){const r=await fetch(`${CFG.url}/functions/v1/files?a=${a}`,{headers:hdr()});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'拿不到下载链接');return j.url}
+/* 网页存档 */
+const SNAPPING=new Set();
+async function snapPage(it,quiet){
+  if(!it||!it.src||SNAPPING.has(it.id))return;
+  SNAPPING.add(it.id);if(!quiet)toast('正在存网页存档，可以先干别的');render();
+  try{const r=await fetch(`${CFG.url}/functions/v1/files?snap=${it.id}`,{method:'POST',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({url:it.src})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('存档失败 '+r.status));
+    const at=nowStr();it.snap={kind:'网页存档',at,a:j.a,n:j.n,title:j.title||'',url:j.url||it.src,text:j.text||''};
+    it.hist.push({by:S.me,at,w:it.snap&&it.hist.some(h=>h.w==='存了网页存档')?'重新存了网页存档':'存了网页存档'});queueSync();toast('网页存档存好了：'+(it.title||''))}
+  catch(e){toast('网页存档没存上：'+(e.message||e)+'。可以把网页存成 PDF 或截图当附件')}
+  finally{SNAPPING.delete(it.id);render()}}
+async function snapHTML(a){const r=await fetch(`${CFG.url}/functions/v1/files?sv=${a}`,{headers:hdr()});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'读不到存档')}return await r.text()}
+function saveBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
+async function downloadFile(f){
+  const v=f.vers[0];if(!v||!v.a)throw new Error('这个附件还没上传完');
+  const url=await fileURL(v.a);
+  if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}}
+  window.open(url,'_blank','noopener')}
+/* 导出 */
+/* 按需加载的工具（表格、地图、PDF）：同一个文件只加载一次；还在下载时别人也等它下完；失败了下次重新下 */
+const LIBS={'vendor/xlsx.full.min.js':['XLSX','表格工具'],'vendor/leaflet/leaflet.js':['L','地图工具'],'vendor/pdfjs/pdf.min.js':['pdfjsLib','PDF 工具']},LOADING={};
+function loadScript(src){const [g,nm]=LIBS[src]||[];if(g&&window[g])return Promise.resolve();
+  return LOADING[src]||(LOADING[src]=new Promise((res,rej)=>{document.querySelectorAll(`script[src="${src}"]`).forEach(x=>x.remove());
+    const s=document.createElement('script');s.src=src;
+    const fail=m=>{delete LOADING[src];s.remove();rej(new Error(m))};
+    s.onload=()=>{if(g&&!window[g])fail((nm||src)+'没加载成功，网络可能不稳，刷新网页再试');else{delete LOADING[src];res()}};
+    s.onerror=()=>fail((nm||src)+'下载失败，网络可能不稳，刷新网页再试');
+    document.head.appendChild(s)}))}
+const csvOf=rows=>'\ufeff'+rows.map(r=>r.map(c=>{const v=String(c??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
+function mdToHTML(t){const out=[];let tb=[];const flush=()=>{if(tb.length){out.push('<table>'+tb.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>');tb=[]}};
+  (t||'').split('\n').forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){if(!/^\s*\|[\s:|-]+\|\s*$/.test(l))tb.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else{flush();if(l.trim())out.push('<p>'+esc(l)+'</p>')}});flush();return out.join('')}
+function docHTML(title,blocks){return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:"SimSun","Songti SC",serif;font-size:11pt;line-height:1.6}h1{font-size:18pt}h2{font-size:14pt;margin-top:18pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:3pt 6pt}.f{color:#555}</style></head><body><h1>${esc(title)}</h1>${blocks}</body></html>`}
+async function doExport(rows,sec,fm){
+  const x=buildExport(rows,sec),base=SEC[sec].n+'-'+today();
+  const blocks=rows.map((i,j)=>`<h2>${esc(i.title)}</h2>`+x.cols.slice(1,-1).map((c,k)=>x.data[j][k+1]?`<p class="f"><b>${esc(c)}</b>：${esc(x.data[j][k+1])}</p>`:'').join('')+mdToHTML(i.body)).join('');
+  for(const f of fm){
+    if(f==='Markdown')saveBlob(base+'.md',new Blob([x.md],{type:'text/markdown'}));
+    if(f==='CSV'){saveBlob(base+'.csv',new Blob([csvOf([x.cols,...x.data])],{type:'text/csv'}));x.tables.forEach(t=>saveBlob(`${base}-${t.from.slice(0,20)}-表${t.k}.csv`,new Blob([csvOf(t.t)],{type:'text/csv'})))}
+    if(f==='Word')saveBlob(base+'.doc',new Blob(['\ufeff'+docHTML(SEC[sec].n,blocks)],{type:'application/msword'}));
+    if(f==='PDF'){const w=window.open('','_blank');if(!w){toast('浏览器拦住了新窗口，允许弹出窗口后再试');continue}w.document.write(docHTML(SEC[sec].n,blocks));w.document.close();setTimeout(()=>w.print(),400)}
+    if(f==='Excel'){await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([x.cols,...x.data]),SEC[sec].n.slice(0,28));
+      x.tables.forEach((t,k)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(t.t),('表'+(k+1)+' '+t.from).replace(/[\\/?*\[\]:]/g,'').slice(0,30)));
+      XLSX.writeFile(wb,base+'.xlsx')}
+  }}
+/* 翻译（免费的 MyMemory，机器翻译） */
+async function translate(it){
+  const src=it.lang==='ja'?'ja':'en',text=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
+  text.split(/(?<=[.!?。！？\n])/).forEach(s=>{if((cur+s).length>450){parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
+  const out=[];for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair='+src+'|zh-CN');const j=await r.json();out.push(j?.responseData?.translatedText||'')}
+  return out.join('')}
+/* 登录、加入 */
+function loginSheet(msg){
+  sheet('登录小鸟重案组',`${msg?`<div class="zz">${esc(msg)}</div>`:''}<label>邮箱<input type="text" id="lE" autocomplete="email" inputmode="email"></label><label>密码（至少 6 位）<input type="password" id="lP" autocomplete="current-password"></label><p class="small" style="margin:0">第一次用：先点“注册”，再输入组长给的加入码。没有账号也可以先看公开的内容。</p><button class="btn ghost" type="button" id="lF" style="justify-self:start">忘记密码</button>`,
+  '<button class="btn ghost" id="lR">注册</button><button class="btn acc" id="lG">登录</button>');
+  const v=()=>({email:$('lE').value.trim(),password:$('lP').value});
+  $('lG').onclick=async()=>{const {error}=await sb.auth.signInWithPassword(v());if(error){toast(error.message==='Invalid login credentials'?'邮箱或密码不对':error.message);return}close()};
+  $('lR').onclick=async()=>{const c=v();if(c.password.length<6){toast('密码至少 6 位');return}const {data,error}=await sb.auth.signUp({...c,options:{emailRedirectTo:location.origin+location.pathname}});if(error){toast(error.message);return}if(!data.session)loginSheet('注册好了。去邮箱点一下确认链接，再回来登录。')};
+  $('lF').onclick=async()=>{const e=$('lE').value.trim();if(!e){toast('先填邮箱');return}const {error}=await sb.auth.resetPasswordForEmail(e,{redirectTo:location.origin+location.pathname});toast(error?error.message:'重设密码的邮件发出去了')};
+}
+function joinSheet(){
+  sheet('加入小组',`<p style="margin:0">输入组长给的加入码，再起一个组员都认得的名字。</p><label>加入码<input type="text" id="jC" autocapitalize="characters"></label><label>你的名字<input type="text" id="jN" maxlength="40"></label>`,
+  '<button class="btn ghost" id="jOut">先退出</button><button class="btn acc" id="jGo">加入</button>');
+  $('jOut').onclick=()=>sb.auth.signOut();
+  $('jGo').onclick=async()=>{const n=$('jN').value.trim();if(!n){toast('名字要填');return}const {data,error}=await sb.rpc('join_group',{code:$('jC').value,display_name:n});if(error){toast(error.message.includes('加入码')?'加入码不对':error.message);return}ME=data;S.me=ME.id;close();await load();render();guideSheet()};
+}
+function guideSheet(){
+  sheet('新人必读',`<p style="margin:0"><b>欢迎加入小鸟重案组！</b>几件最常用的事：</p>
+  <div class="note"><b>添加资料：</b>点右下角“+ 添加”，旁边的 ▾ 可以换栏目。照片、文件、视频都能放，可以放好几个，每个写一句说明。照片会自动去掉拍摄位置。</div>
+  <div class="note"><b>划线写备注：</b>选中正文里任何一段字，点“划线写备注”，可以写备注、修改意见或疑问，大家都能回复。</div>
+  <div class="note"><b>谁能看：</b>默认“只给组内”。改成“公开”以后，没加入的人也能看到。联系方式里的私人信息永远只给组内。</div>
+  <div class="note"><b>删了也不怕：</b>删除的东西先进回收站，30 天内发布人和管理员能恢复。所有内容每天都会备份到私密仓库。</div>
+  <div class="note"><b>换个样子：</b>“设置”里能换配色，白天夜间都有。</div>`,'<button class="btn acc" id="gOk">知道了</button>');
+  $('gOk').onclick=close}
+function acctSheet(){
+  if(!SESSION){loginSheet();return}
+  if(!ME){joinSheet();return}
+  sheet('我的账号',`<p style="margin:0"><b>${esc(ME.name)}</b>${ADMIN.includes(ME.id)?' · 管理员':''}</p><div class="small">${esc(SESSION.user.email||'')}</div><button class="btn ghost" type="button" id="aGuide" style="justify-self:start">看新人必读</button>`,'<button class="btn ghost" id="aOut">退出登录</button><button class="btn acc" id="aSet">设置</button>');
+  $('aOut').onclick=async()=>{await sb.auth.signOut();close()};$('aSet').onclick=()=>{close();go('settings')};$('aGuide').onclick=guideSheet}
+async function adminSheet(){
+  const [c,ps]=await Promise.all([sb.rpc('invite_code'),sb.from('profiles').select('id,name,is_admin').order('joined_at')]);
+  if(c.error){toast(c.error.message);return}
+  sheet('组员和加入码',`<div class="note">加入码：<b style="font-size:20px;letter-spacing:2px">${esc(c.data)}</b><div class="small">发给新组员，注册后输入就能加入。担心外传可以换一个，旧的就不能用了。</div></div>
+  <div class="sec">组员</div>${(ps.data||[]).map(p=>`<label class="ck"><input type="checkbox" data-adm="${p.id}" ${p.is_admin?'checked':''} ${p.id===ME.id?'disabled':''}>${esc(p.name)}<span class="small">　管理员</span></label>`).join('')}<div class="small">管理员能恢复任何人删的东西、提前彻底删除、看加入码。你不能取消自己的管理员，至少要留一个。</div>`,
+  '<button class="btn ghost" id="icNew">换一个加入码</button><button class="btn acc" id="icOk">好了</button>');
+  $('icOk').onclick=()=>{close();reload()};
+  $('icNew').onclick=async()=>{const r=await sb.rpc('new_invite_code');if(r.error){toast(r.error.message);return}toast('新加入码：'+r.data);adminSheet()};
+  $('shB').onchange=async e=>{const id=e.target.dataset.adm;if(!id)return;const r=await sb.rpc('set_admin',{uid:id,flag:e.target.checked});if(r.error){toast(r.error.message);e.target.checked=!e.target.checked}else toast('改好了')};
+}
+async function setSession(s){
+  SESSION=s;ME=null;
+  if(s){const {data,error}=await sb.from('profiles').select('*').eq('id',s.user.id).maybeSingle();ME=data||(error&&isNetErr(error)?(RAW&&(RAW.profiles||[]).find(p=>p.id===s.user.id))||{id:s.user.id,name:''}:null)}
+  S.me=ME?ME.id:'guest';
+}
+let RT=null;
+async function boot(){
+  const {data}=await sb.auth.getSession();
+  const uid0=data.session?.user?.id,cached=uid0?await loadCache(uid0):null;
+  if(cached){try{ME={id:uid0};S.me=uid0;SESSION=data.session;RAW=cached;build(cached);render();$('boot')?.remove()}catch(e){console.error(e)}}
+  await setSession(data.session);
+  try{await load()}catch(e){console.error(e);if(isNetErr(e)&&cached){NET.fail=true;netUI()}else toast('连不上数据库：'+(e.message||e))}
+  await obLoad();render();$('boot')?.remove();applyPending();netUI();obRun();
+  if(SESSION&&!ME)joinSheet();
+  sb.auth.onAuthStateChange(async(ev,s)=>{
+    if(ev==='PASSWORD_RECOVERY'){sheet('设一个新密码','<label>新密码（至少 6 位）<input type="password" id="np"></label>','<button class="btn acc" id="npOk">保存</button>');$('npOk').onclick=async()=>{const {error}=await sb.auth.updateUser({password:$('np').value});toast(error?error.message:'密码改好了');if(!error)close()};return}
+    if(ev==='TOKEN_REFRESHED'){SESSION=s;return}
+    if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){const was=SESSION?.user?.id;if((s?.user?.id)===was&&ev==='SIGNED_IN'){SESSION=s;return}
+      await setSession(s);LOADED=false;S.items=[];await load().catch(e=>toast(e.message));render();if(s&&!ME)joinSheet()}
+  });
+  RT=sb.channel('bird82').on('postgres_changes',{event:'*',schema:'public'},onRT).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});
+}

@@ -1,0 +1,59 @@
+/* ===== 网页链接每周检查：结果列在“导入与备份”里 ===== */
+HOOK.backup.push(()=>{const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id].url===String(i.src||'').trim().split(/\s+/)[0]);
+  const dead=its.filter(i=>L[i.id].st==='dead'),uns=its.filter(i=>L[i.id].st==='unsure'),ok=its.filter(i=>L[i.id].st==='ok');
+  const last=Object.values(L).map(l=>l.at).sort().pop();
+  const row=i=>`<li><button class="clt" data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(L[i.id].note)}${i.snap?' · 有网页存档':''}</span></li>`;
+  return `<section class="place" style="margin-top:16px"><h2 style="margin:0">网页链接检查</h2>
+  ${S.linkOK===false?'<div class="small">要先在 Supabase 跑「SQL_要跑的全部」第 8 段，并换上新的 files 函数，才能每周自动检查。</div>':`<div class="small">每周一凌晨自动把所有资料的“原始来源”链接打开一遍，看还在不在。${last?'上次检查：'+esc(last)+'。':'还没检查过。'}${its.length?` 能打开 ${ok.length} 个，可能失效 ${dead.length} 个，没打开 ${uns.length} 个。`:''}</div>
+  ${dead.length?`<div class="sec" style="margin-top:8px">可能失效的（${dead.length}）</div><ul style="margin:0;padding-left:18px">${dead.map(row).join('')}</ul>`:''}
+  ${uns.length?`<details class="fold"><summary>自动检查没打开的（${uns.length}）：网站不让程序看，或者在国外打不开，不一定是失效了</summary><ul style="margin:0;padding-left:18px">${uns.map(row).join('')}</ul></details>`:''}
+  ${ADMIN.includes(S.me)?'<div><button class="btn lineb" type="button" id="linkGo">现在检查一遍</button></div>':''}`}</section>`});
+document.addEventListener('click',async e=>{const t=e.target.closest('#linkGo');if(!t)return;t.disabled=true;t.textContent='检查中，几分钟后刷新看结果…';
+  try{const r=await fetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST',headers:hdr()});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||r.status);toast('开始检查了，几分钟后刷新这一页看结果')}catch(err){t.disabled=false;t.textContent='现在检查一遍';toast(/404|not found|只给/i.test(String(err.message))?'要先换上新的 files 函数':'没开始：'+(err.message||err))}});
+/* ===== 出错提示改成中文：常见的英文报错换成一句中文，并写上该怎么办 ===== */
+const ERR_ZH=[
+  [/Failed to fetch|NetworkError|Load failed|network ?error|fetch failed|ERR_INTERNET|ERR_NETWORK|ERR_CONNECTION/i,'连不上服务器。先看看网络，在上海可能要开 VPN；改动会先存在这台设备上，连上网自动补存'],
+  [/JWT expired|invalid JWT|refresh[_ ]token|Auth session missing|session.{0,20}expired|not authenticated/i,'登录过期了，请点右上角重新登录'],
+  [/row-level security|permission denied|insufficient_privilege|42501/i,'没有权限做这件事：一般只有发布人或管理员能改、能删'],
+  [/duplicate key|23505/i,'这条已经有了，不用重复添加'],
+  [/Requested function was not found|Function not found/i,'后台的 files 函数还没部署：请管理员在 Supabase 换上最新版并点 Deploy'],
+  [/Could not find the (table|function|column)|does not exist|PGRST20[2-5]|42P01|42883|42703|schema cache/i,'数据库还缺一段设置：请管理员在 Supabase 重跑「SQL_要跑的全部」'],
+  [/Payload Too Large|too large|exceeds the maximum/i,'文件太大了：单个文件不能超过 2 GB，视频可以先压缩或剪短'],
+  [/WORKER_LIMIT|wall ?clock|CPU time|timed? ?out|statement timeout|57014|Gateway Timeout/i,'服务器处理太久没回应：大文件可以拆小一点，或者过一会儿再试'],
+  [/Email not confirmed/i,'邮箱还没确认：去邮箱点一下确认链接，再回来登录'],
+  [/User already registered|already been registered/i,'这个邮箱已经注册过了，直接登录就行'],
+  [/rate limit|over_email_send_rate_limit|Too Many Requests/i,'操作太频繁了：Supabase 免费版每小时只能发几封邮件，过一小时再试'],
+  [/Password should be at least|weak.?password/i,'密码太简单了：至少 6 位'],
+  [/Unable to validate email|invalid.{0,10}email/i,'邮箱格式不对，检查一下'],
+  [/Invalid login credentials/i,'邮箱或密码不对'],
+  [/QuotaExceeded|quota exceeded/i,'这台设备的存储空间满了：清一下浏览器缓存再试'],
+  [/Internal Server Error|Bad Gateway|Service Unavailable|upstream/i,'服务器暂时出错了，过几分钟再试']];
+const ERR_CODE=[[/^413$/,'文件太大了：单个文件不能超过 2 GB，视频可以先压缩或剪短'],[/^(401)$/,'登录过期了，请点右上角重新登录'],[/^(403)$/,'没有权限做这件事'],[/^(404)$/,'后台找不到这个功能：请管理员确认 files 函数已经换成最新版'],[/^(408|504|546)$/,'服务器处理太久没回应：大文件可以拆小一点，或者过一会儿再试'],[/^429$/,'操作太频繁了，过一会儿再试'],[/^5\d\d$/,'服务器暂时出错了，过几分钟再试']];
+function zhErr(x){let s=String(x??'');
+  const hit=ERR_ZH.find(([re])=>re.test(s));
+  if(hit){const m=s.match(/[A-Za-z][\x20-\x7E]*/);if(m&&m[0].trim().length>=4){const a=s.slice(0,m.index),b=s.slice(m.index+m[0].length).replace(/^[\s.。]+/,'');s=a+hit[1]+(b?(/^[，。；]/.test(b)?'':'。')+b:'')}else s=hit[1];return s}
+  const c=s.match(/(失败|出错|错误|没存上)[ （(]{0,2}(\d{3})(?!\d)[）)]?/);if(c){const h=ERR_CODE.find(([re])=>re.test(c[2]));if(h)return s.replace(c[0],c[1]+'：'+h[1])}
+  return s}
+toast=function(x){x=zhErr(x);const t=$('toast');$('toastT').textContent=x;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),x.length>28?5500:2600)};
+
+/* ===== 附件全文搜索：打不打开都不下载那些字，搜索时才去数据库查哪些条目的附件里有这个词 ===== */
+const FT={hit:{},busy:{},t:null};
+ftExtra=function(it){let o='';for(const q in FT.hit)if(FT.hit[q].has(it.id))o+=' '+q;return o};
+function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'').trim().toLowerCase()).filter(q=>q.length>=2&&!(q in FT.hit)&&!FT.busy[q]);if(!qs.length)return;
+  clearTimeout(FT.t);FT.t=setTimeout(async()=>{let got=false;for(const q of qs){if(q in FT.hit||FT.busy[q])continue;FT.busy[q]=1;
+    try{const pat='%'+q.replace(/[\\%_]/g,m=>'\\'+m)+'%';const set=new Set();for(let a=0;;a+=1000){const {data,error}=await sb.from('files').select('item_id').ilike('txt',pat).order('id').range(a,a+999);
+        if(error)throw error;(data||[]).forEach(r=>set.add(r.item_id));if(!data||data.length<1000||a>=50000)break}
+      FT.hit[q]=set;if(FT.hit[q].size)got=true}catch(e){FT.hit[q]=new Set()}finally{delete FT.busy[q]}}
+    const ks=Object.keys(FT.hit);if(ks.length>30)ks.slice(0,ks.length-30).forEach(k=>delete FT.hit[k]);
+    if(got)render()},450)}
+HOOK.afterRender.push(ftWant);
+HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
+/* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 __BUILD__（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+/* 把上面挂的功能一次接上 */
+{const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
+  const r=render;render=function(){r();run(HOOK.afterRender)};
+  const sp=setPage;setPage=function(){return sp()+html(HOOK.settings)};
+  const bp=backupPage;backupPage=function(){return bp()+html(HOOK.backup)};
+  const b=build;build=function(R){b(R);run(HOOK.afterBuild)}}
+
