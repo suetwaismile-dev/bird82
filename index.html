@@ -424,7 +424,7 @@ function secPage(sec){
   if(sec==='timeline'){
     const by={};seen().filter(i=>i.sec==='timeline').forEach(i=>{const k=i.ex.site||'未填';by[k]=(by[k]||0)+(+i.ex.count||0)});
     const r=Object.entries(by).sort((a,b)=>b[1]-a[1]),mx=r[0]?.[1]||1;
-    extra=`<div class="rank"><div class="sec">放生最多的地点（按记录里的数量加总）</div>${r.map(([k,v])=>`<div class="r"><span>${esc(k)}</span><div class="bar" style="width:${(v/mx*100).toFixed(0)}%"></div><span>${v}</span></div>`).join('')}<div class="small">地点和数字都是示例，正式版按大家填的记录自动算。</div></div>`;
+    extra=`<div class="rank"><div class="sec">放生最多的地点（按记录里的数量加总）</div>${r.map(([k,v])=>`<div class="r"><span>${esc(k)}</span><div class="bar" style="width:${(v/mx*100).toFixed(0)}%"></div><span>${v}</span></div>`).join('')}<div class="small">按大家填的放生记录自动算。</div></div>`;
   }
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
   if(sec==='calendar'){const up=seen().filter(i=>i.sec==='calendar'&&i.d1>=today()).sort((a,b)=>a.d1.localeCompare(b.d1));extra=up.length?`<div class="rank"><div class="sec">接下来最近的一场</div><div><b>${esc(up[0].title)}</b>，${esc(up[0].d1)}，<span class="days">${(()=>{const d=Math.ceil((new Date(up[0].d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d?'还有 '+d+' 天':'就是今天'})()}</span></div><div class="small">日期是示例，正式版按大家填的排程自动排。</div></div>`:''}
