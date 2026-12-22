@@ -1161,7 +1161,15 @@ async function downloadFile(f){
   if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}}
   window.open(url,'_blank','noopener')}
 /* 导出 */
-const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('加载失败：'+src));document.head.appendChild(s)});
+/* 按需加载的工具（表格、地图、PDF）：同一个文件只加载一次；还在下载时别人也等它下完；失败了下次重新下 */
+const LIBS={'vendor/xlsx.full.min.js':['XLSX','表格工具'],'vendor/leaflet/leaflet.js':['L','地图工具'],'vendor/pdfjs/pdf.min.js':['pdfjsLib','PDF 工具']},LOADING={};
+function loadScript(src){const [g,nm]=LIBS[src]||[];if(g&&window[g])return Promise.resolve();
+  return LOADING[src]||(LOADING[src]=new Promise((res,rej)=>{document.querySelectorAll(`script[src="${src}"]`).forEach(x=>x.remove());
+    const s=document.createElement('script');s.src=src;
+    const fail=m=>{delete LOADING[src];s.remove();rej(new Error(m))};
+    s.onload=()=>{if(g&&!window[g])fail((nm||src)+'没加载成功，网络可能不稳，刷新网页再试');else{delete LOADING[src];res()}};
+    s.onerror=()=>fail((nm||src)+'下载失败，网络可能不稳，刷新网页再试');
+    document.head.appendChild(s)}))}
 const csvOf=rows=>'\ufeff'+rows.map(r=>r.map(c=>{const v=String(c??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
 function mdToHTML(t){const out=[];let tb=[];const flush=()=>{if(tb.length){out.push('<table>'+tb.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>');tb=[]}};
   (t||'').split('\n').forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){if(!/^\s*\|[\s:|-]+\|\s*$/.test(l))tb.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else{flush();if(l.trim())out.push('<p>'+esc(l)+'</p>')}});flush();return out.join('')}
