@@ -1639,23 +1639,25 @@ function importSheet(){
   <p style="margin:8px 0 0">下载AI模版，只有标题必填，出问题会转手动输入，同文件导入不会重复。附件找不到的，核对时可以在下拉框手动选。</p>
   </details>
   <label>1. 选导入表（.xlsx）<input type="file" id="imX" accept=".xlsx"></label>
-  <label>2. 选附件所在的文件夹（比如桌面上的“龙华寺资料”，里面有子文件夹也没关系）<input type="file" id="imD" webkitdirectory multiple></label>
+  <div><div>2. 选附件：可以选整个文件夹（比如桌面上的“龙华寺资料”，里面有子文件夹也没关系），也可以只选几个文件，两样都选也行。表里没有附件就跳过这一步。</div><div style="display:grid;gap:6px;margin-top:6px"><label class="small">选文件夹<input type="file" id="imD" webkitdirectory multiple></label><label class="small">选文件（可以一次选好几个）<input type="file" id="imFs" multiple></label></div><div class="small" id="imCnt"></div></div>
   <div class="small">每条都是“只给组内”（表里写了“公开”的除外），发布人写你，添加日期按表里的。标题和栏目都一样的条目已经在 app 里的会跳过，所以同一张表导两次也不会重复。超过 100 MB 的附件先不传，导完会列出来。</div>
   <div id="imProg"></div><div id="imOut" class="small" style="white-space:pre-wrap"></div><div id="imEx"></div>`,'<button class="btn ghost" id="imNo">关闭</button><button class="btn ghost" id="imChk">先核对数量</button><button class="btn acc" id="imGo">开始导入</button>');
   $('imNo').onclick=()=>{if(IMPORT.running){IMPORT.cancel=true;$('imNo').textContent='正在停下…';$('imNo').disabled=true;return}close()};
   const ST={picks:{},rows:null,files:null};
+  const pickFiles=()=>{const seen=new Set(),out=[];for(const f of [...($('imD').files||[]),...($('imFs').files||[])]){const k=(f.webkitRelativePath||f.name)+'|'+f.size;if(seen.has(k))continue;seen.add(k);out.push(f)}return out};
+  const cntUI=()=>{const n=pickFiles().length;$('imCnt').textContent=n?'已选 '+n+' 个附件':''};$('imD').addEventListener('change',cntUI);$('imFs').addEventListener('change',cntUI);
   const draw=()=>{const M=buildMatch(ST.rows,ST.files,ST.picks);ST.M=M;
     $('imOut').textContent='只核对，还没导入：\n'+cmpText(ST.rows,M);
-    $('imEx').innerHTML=(M.missing.length?`<div class="sec" style="margin-top:10px">表里写了、但没自动找到的附件（${M.missing.length} 个）：可以在右边手动选对应的文件</div>`+M.missing.map(n=>`<label style="display:grid;gap:4px;margin-top:6px"><span class="small">${esc(n)}</span><select data-pk="${esc(n)}"><option value="">（先不配）</option><option value="-2">不要这个附件</option>${M.sugg[n].map(i=>`<option value="${i}">${esc(M.use[i].webkitRelativePath||M.use[i].name)}</option>`).join('')}<optgroup label="文件夹里全部文件">${M.use.map((f,i)=>`<option value="${i}">${esc(f.webkitRelativePath||f.name)}</option>`).join('')}</optgroup></select></label>`).join(''):'')
-      +(M.extra.length?`<div class="sec" style="margin-top:10px">文件夹里有、表里没写到（${M.extra.length} 个）</div><div class="small" style="white-space:pre-wrap">${M.extra.map(f=>'· '+esc(f.webkitRelativePath||f.name)).join('\n')}</div><div class="small">配对好以后还剩下的，导完可以一键各自导成新资料。</div>`:'')
+    $('imEx').innerHTML=(M.missing.length?`<div class="sec" style="margin-top:10px">表里写了、但没自动找到的附件（${M.missing.length} 个）：可以在右边手动选对应的文件</div>`+M.missing.map(n=>`<label style="display:grid;gap:4px;margin-top:6px"><span class="small">${esc(n)}</span><select data-pk="${esc(n)}"><option value="">（先不配）</option><option value="-2">不要这个附件</option>${M.sugg[n].map(i=>`<option value="${i}">${esc(M.use[i].webkitRelativePath||M.use[i].name)}</option>`).join('')}<optgroup label="选的全部附件">${M.use.map((f,i)=>`<option value="${i}">${esc(f.webkitRelativePath||f.name)}</option>`).join('')}</optgroup></select></label>`).join(''):'')
+      +(M.extra.length?`<div class="sec" style="margin-top:10px">选的附件里有、表里没写到（${M.extra.length} 个）</div><div class="small" style="white-space:pre-wrap">${M.extra.map(f=>'· '+esc(f.webkitRelativePath||f.name)).join('\n')}</div><div class="small">配对好以后还剩下的，导完可以一键各自导成新资料。</div>`:'')
       +(M.ignored.length?`<div class="small" style="margin-top:8px">“帮助理解的聊天记录”里的 ${M.ignored.length} 张图片按你之前说的不导入。</div>`:'');
     Object.entries(ST.picks).forEach(([n,v])=>{const el=[...$('imEx').querySelectorAll('select')].find(x=>x.dataset.pk===n);if(el)el.value=String(v)})};
-  $('imChk').onclick=async()=>{const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}const files=[...($('imD').files||[])];if(!files.length){toast('再选附件所在的文件夹');return}
+  $('imChk').onclick=async()=>{const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}const files=pickFiles();
     try{ST.rows=await parseBook(xf);ST.files=files;ST.picks={};draw()}catch(e){$('imOut').textContent=zhErr(e.message||String(e))}};
   $('shB').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pk!==undefined){if(t.value==='')delete ST.picks[t.dataset.pk];else ST.picks[t.dataset.pk]=+t.value;draw()}});
   const go1=async()=>{
     const xf=$('imX').files[0];if(!xf){toast('先选导入表');return}
-    const files=[...($('imD').files||[])];
+    const files=pickFiles();
     const log=t=>{IMPORT.log=t;const o=$('imOut');if(o)o.textContent=t};$('imGo').disabled=true;$('imChk').disabled=true;IMPORT.running=true;IMPORT.doneLog=null;clearInterval(IMPORT.tick);IMPORT.tick=setInterval(pillUI,700);$('imNo').textContent='取消';$('imGo').textContent='缩小，先看别的';$('imGo').disabled=false;$('imGo').onclick=()=>{close();pillUI()};$('imProg').scrollIntoView({block:'start'});pillUI();
     let extra=[];try{extra=await runImport(xf,log,files,ST.picks)}catch(e){progUI(null);log('导入停下了：'+zhErr(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
     IMPORT.running=false;IMPORT.extra=extra;clearInterval(IMPORT.tick);
@@ -1674,7 +1676,7 @@ async function parseBook(xf){
   if(!rows.length)throw new Error('表里没找到要导入的行，确认选的是整理好的导入表');
   return rows}
 const junk=f=>/^(\.|~\$)|^(Thumbs\.db|desktop\.ini)$/i.test(f.name);
-function cmpText(rows,M){return `表里 ${rows.length} 条，写到的附件 ${M.names.length} 个；文件夹里 ${M.use.length+M.ignored.length} 个文件。\n自动配上：${M.map.size} 个；没配上：${M.missing.length} 个；文件夹里多出来：${M.extra.length} 个`+(M.ignored.length?`；按你说的不导入：${M.ignored.length} 个。`:'。')}
+function cmpText(rows,M){return `表里 ${rows.length} 条，写到的附件 ${M.names.length} 个；选的附件 ${M.use.length+M.ignored.length} 个。\n自动配上：${M.map.size} 个；没配上：${M.missing.length} 个；选了但表里没写到：${M.extra.length} 个`+(M.ignored.length?`；按你说的不导入：${M.ignored.length} 个。`:'。')}
 async function runImport(xf,log,files,picks){
   const rows=await parseBook(xf);const M=buildMatch(rows,files||[],picks||{});
   const have=new Set(S.items.map(i=>i.sec+'\u0000'+i.title));
@@ -1725,7 +1727,7 @@ const IMPORT={cancel:false,running:false,failed:0};
 function showExtra(extra){
   const box=$('imEx');if(!box)return;
   if(!extra||!extra.length){box.innerHTML='';return}
-  box.innerHTML=`<div class="note" style="margin-top:8px">文件夹里还有 ${extra.length} 个文件表里没写到。要的话可以把它们各自导成一条新资料：放进“文件整合”，标题用文件名，所在文件夹名当标签（是主题名的就当主题），只给组内。<div style="margin-top:8px"><button class="btn acc" type="button" id="imExGo">把这 ${extra.length} 个也导进来</button></div></div>`;
+  box.innerHTML=`<div class="note" style="margin-top:8px">选的附件里还有 ${extra.length} 个表里没写到。要的话可以把它们各自导成一条新资料：放进“文件整合”，标题用文件名，所在文件夹名当标签（是主题名的就当主题），只给组内。<div style="margin-top:8px"><button class="btn acc" type="button" id="imExGo">把这 ${extra.length} 个也导进来</button></div></div>`;
   $('imExGo').onclick=async()=>{const b=$('imExGo');b.disabled=true;let ok=0;const bad=[];
     for(const [k,file] of extra.entries()){b.textContent=`导入中 ${k+1}/${extra.length}……`;
       const path=(file.webkitRelativePath||file.name).split('/');const dirs=path.slice(1,-1);const title=nfc(file.name).replace(/\.[^.]+$/,'').slice(0,300);
