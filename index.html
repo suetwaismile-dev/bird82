@@ -183,6 +183,7 @@ mark{-webkit-user-select:text;user-select:text}
 .bsample{position:absolute;inset:0;pointer-events:none;opacity:.55;filter:saturate(.8)}
 .bsample .pin{cursor:default}.bsample .stamp{position:absolute;left:560px;top:380px;transform:rotate(-12deg);border:4px solid #c8231f;color:#c8231f;font:800 44px/1 system-ui;padding:6px 18px;border-radius:8px;letter-spacing:.2em;opacity:.8}
 .bcta{position:sticky;left:0;top:0;display:flex;justify-content:center;padding-top:300px;pointer-events:none}.bcta>div{pointer-events:auto;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:14px 18px;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:300px}
+details.fold{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 8px}details.fold>summary{display:flex;gap:10px;align-items:center;padding:10px 14px;cursor:pointer;list-style:none;min-height:44px}details.fold>summary::-webkit-details-marker{display:none}details.fold>summary::before{content:'▸';color:var(--mut);width:1em}details.fold[open]>summary::before{content:'▾'}details.fold .fname{font-weight:600;flex:1}details.fold .fkids{padding:0 10px 10px 18px;display:grid;gap:8px}details.fold .fkids details.fold{margin:0;background:transparent}
 .pgo{justify-self:start;margin-top:4px;border:0;border-radius:7px;background:#f7e9d3;color:#2b170b;font-size:12px;padding:3px 9px;min-height:30px}
 @media(max-width:820px){.board{height:62vh}}
 /* 互动细节 */
@@ -246,7 +247,7 @@ mark{-webkit-user-select:text;user-select:text}
 const BLOCKS=['资料库','整理分析','行动','系统'];
 const TOPICS=['事件梳理描述','传统文化与公众态度','法律责任与监管职责','生态风险与潜在危害','未来方向'];
 const SECS=[
- {id:'files',b:0,n:'文件整合',d:'所有文件按类别放好，新版本上传后旧版本也留着。',z:'找不到的文件先来这里翻翻，翻不到就是还没人传，你来当第一个吧。',ex:[['cat','类别']]},
+ {id:'files',b:0,n:'文件整合',d:'所有文件按类别放好，新版本上传后旧版本也留着。',z:'找不到的文件先来这里翻翻，翻不到就是还没人传，你来当第一个吧。',ex:[['folder','文件夹'],['cat','类别']]},
  {id:'clues',b:0,n:'图片文字线索',d:'零碎的照片、截图、听来的话，先存下来再说。',z:'线索不怕小，小鸟也是一点点飞起来的。',ex:[['kind','线索类型']]},
  {id:'field',b:0,n:'田野调查报告',d:'每次去现场的完整记录。正文可以划线写备注。',z:'跑现场辛苦了，记得喝水，也记得写下来。',ex:[['people','同去组员']]},
  {id:'cols',b:0,n:'专栏',d:'按主题长期整理。一篇可以放进几个专栏，也可以自己开新专栏。',z:'慢慢写，专栏是我们自己的小杂志。',ex:[]},
@@ -388,7 +389,7 @@ const exVal=(k,v)=>k==='priv'?(member()?(v||'无'):'（只给组内看）'):k===
 
 const nf=n=>n.f||'body';
 const FLBL=(it,f)=>f==='body'?'':f==='sum'?'摘要':f.startsWith('ex:')?((SEC[it.sec].ex.find(([k])=>'ex:'+k===f)||[])[1]||''):'';
-const hlOK=k=>!['priv','done','col'].includes(k);
+const hlOK=k=>!['priv','done','col','folder'].includes(k);
 function hl(it,f,b){b=String(b||'');let h='',c=0;const vis=it.notes.filter(n=>nf(n)===f&&(memOK(n.by)||n.rep.some(x=>memOK(x.by))));
   if(!S.hideHL)vis.filter(n=>n.s>=0&&b.slice(n.s,n.e)===n.q).sort((x,y)=>x.s-y.s).forEach(n=>{if(n.s<c)return;h+=esc(b.slice(c,n.s))+`<mark data-note="${it.id}:${n.id}" style="box-shadow:inset 0 -3px 0 ${pc(n.by)}" title="${esc(nm(n.by)+'：'+n.t)}">${esc(b.slice(n.s,n.e))}</mark>`;c=n.e});
   return h+esc(b.slice(c))}
@@ -441,6 +442,16 @@ function filtersHTML(sec){
 
 const citeOf=it=>{const st=(it.ex.statute||'').trim(),ar=(it.ex.article||'').trim(),body=(it.body||'').replace(/\s+/g,' ').trim();const q=body.length>300?body.slice(0,300)+'……':body;return (st?`《${st.replace(/^《|》$/g,'')}》`:`《${it.title}》`)+(ar?ar:'')+(q?`：「${q}」`:'')};
 const LAWQ={flk:['国家法律法规数据库',q=>q?'https://cn.bing.com/search?q='+encodeURIComponent('site:flk.npc.gov.cn '+q):'https://flk.npc.gov.cn/'],gov:['政府网站上的规章和文件',q=>'https://cn.bing.com/search?q='+encodeURIComponent('site:gov.cn '+(q||'放生 管理'))],sh:['上海本地法规',q=>'https://cn.bing.com/search?q='+encodeURIComponent('site:sh.gov.cn '+(q||'放生'))]};
+/* 文件整合：按文件夹折叠 */
+const allFolders=()=>{const o=new Set();seen().filter(i=>i.sec==='files'&&i.ex.folder).forEach(i=>{const p=i.ex.folder.split('/').filter(Boolean);for(let k=1;k<=p.length;k++)o.add(p.slice(0,k).join('/'))});return [...o].sort((a,b)=>a.localeCompare(b,'zh'))};
+function folderTree(list){
+  const root={kids:{},items:[]},none=[];
+  list.forEach(it=>{const p=(it.ex.folder||'').split('/').map(x=>x.trim()).filter(Boolean);if(!p.length){none.push(it);return}let n=root;p.forEach(x=>{n=n.kids[x]||(n.kids[x]={kids:{},items:[]})});n.items.push(it)});
+  const cnt=n=>n.items.length+Object.values(n.kids).reduce((a,k)=>a+cnt(k),0);
+  const searching=!!(S.q||'').trim(),fo=S.fopen||(S.fopen={});
+  const node=(name,n,path)=>`<details class="fold" data-fk="${esc(path)}"${searching||fo[path]?' open':''}><summary><span class="fname">📁 ${esc(name)}</span><span class="small">${cnt(n)} 条</span>${member()?`<button class="exp" type="button" data-fadd="${esc(path)}" title="在这个文件夹里添加">+ 加到这里</button>`:''}</summary><div class="fkids">${Object.keys(n.kids).sort((a,b)=>a.localeCompare(b,'zh')).map(k=>node(k,n.kids[k],path+'/'+k)).join('')}${n.items.map(itemHTML).join('')}</div></details>`;
+  return Object.keys(root.kids).sort((a,b)=>a.localeCompare(b,'zh')).map(k=>node(k,root.kids[k],k)).join('')+(none.length?`<details class="fold" data-fk=""${searching||fo['']?' open':''}><summary><span class="fname">📂 还没放进文件夹</span><span class="small">${none.length} 条</span></summary><div class="fkids">${none.map(itemHTML).join('')}</div></details>`:'');
+}
 function secPage(sec){
   const s=SEC[sec],list=filtered(sec);
   let extra='';
@@ -458,7 +469,7 @@ function secPage(sec){
 </div>
   ${filtersHTML(sec)}${extra}
   <div class="selbar"><span>${list.length} 条</span><button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
-  <div class="list">${list.map(itemHTML).join('')||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
+  <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 
 const logRow=a=>`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':nm(a.by))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
@@ -598,7 +609,7 @@ function form(sec,it){
   <label>${s.bodyLabel||'详细内容'}<textarea id="fB" rows="6">${esc(d.body)}</textarea></label>
   ${sec!=='law'&&seen().some(x=>x.sec==='law')?`<details id="ciBox"><summary class="small" style="cursor:pointer">插入法条引用</summary><input type="search" id="ciQ" placeholder="打几个字找法条" aria-label="找法条" style="width:100%;margin-top:6px"><div class="pick" id="ciRes" style="margin-top:6px"></div><div class="small">点一条，会在光标处插入「《法规》条款：原文」，并自动加进关联。</div></details>`:''}
   ${it&&it.notes.length?'<p class="small" style="margin:0">改了正文的话，对不上原文的划线会先隐藏，划线备注本身还留着。</p>':''}
-  ${s.ex.filter(([k])=>k!=='done').map(([k,l])=>k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
+  ${s.ex.filter(([k])=>k!=='done').map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
   <div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">关联（可不填）：连到相关的人物、地点、线索、法条等</div><div class="chips" id="lkChips"></div><input type="text" id="lkQ" placeholder="打几个字找资料" aria-label="找要关联的资料" style="width:100%;margin-top:6px"><div class="pick" id="lkRes" style="margin-top:6px"></div></div>
   <label>原文语言<select id="fLang">${[['zh','中文'],['en','英文'],['ja','日文'],['other','其他外文']].map(([k,l])=>`<option value="${k}"${d.lang===k?' selected':''}>${l}</option>`).join('')}</select></label>
   ${s.b===0?`<label>主题<select id="fTop"><option value="">（不选）</option>${TOPICS.map(t=>`<option${d.topic===t?' selected':''}>${t}</option>`).join('')}</select></label>`:''}
@@ -718,6 +729,7 @@ function checkSel(){
   const rc=r.getBoundingClientRect();
   b.style.display='block';b.style.left=Math.max(8,Math.min(innerWidth-150,rc.left))+'px';b.style.top=(rc.bottom+8>innerHeight-60?rc.top-52:rc.bottom+8)+'px';
 }
+document.addEventListener('toggle',e=>{const d=e.target;if(d&&d.dataset&&d.dataset.fk!==undefined&&!(S.q||'').trim())(S.fopen||(S.fopen={}))[d.dataset.fk]=d.open},true);
 let st;document.addEventListener('selectionchange',()=>{clearTimeout(st);st=setTimeout(checkSel,250)});
 $('hlBtn').addEventListener('mousedown',e=>e.preventDefault());
 $('hlBtn').onclick=()=>{
@@ -765,6 +777,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.addto){close();form(t.dataset.addto,null);return}
   if(t.id==='fab'||t.id==='fab2'){if(t.id==='fab'&&SEC[S.page])form(S.page,null);else sheet('添加到哪里？',`<div class="pick">${BLOCKS.map((b,bi)=>`<h3>${b}</h3>`+SECS.filter(s=>s.b===bi).map(s=>`<button data-addto="${s.id}"><b>${s.n}</b><span>${s.d}</span></button>`).join('')).join('')}</div>`,'');return}
   if(t.dataset.goto){const it=find(t.dataset.goto);go(it.sec);S.open[it.id]=true;render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'});return}
+  if(t.dataset.fadd!==undefined){e.preventDefault();S._preFolder=t.dataset.fadd;form('files',null);S._preFolder='';return}
   if(t.dataset.cite){const it=find(t.dataset.cite),c=citeOf(it)+(it.src?`（来源：${it.src}）`:'');navigator.clipboard.writeText(c).then(()=>toast('引用已复制，去粘贴吧'),()=>sheet('复制这段引用',`<textarea rows="6" style="width:100%" readonly>${esc(c)}</textarea>`,''));return}
   if(t.dataset.lawq){const [,f]=LAWQ[t.dataset.lawq];window.open(f((S.q||'').trim()),'_blank','noopener');return}
   if(t.dataset.snapnow){snapPage(find(t.dataset.snapnow));return}
@@ -867,6 +880,7 @@ async function load(){
       if(!LOADED&&!(bR.data||[]).length&&PREF_BOARDS&&PREF_BOARDS.some(b=>b.on.length))S.boards=PREF_BOARDS.map((b,i)=>({id:-(i+1),n:b.n,by:ME.id,on:[...b.on],pos:{...(b.on.length?(PREF_POS||{}):{})},_new:true,_keep:true}));
       if(!S.boards.length)S.boards=[{id:-1,n:'线索板',by:ME.id,on:[],pos:{},_new:true}];}
   }
+  if(mem)setTimeout(()=>{try{autoFolders()}catch(e){console.error(e)}},0);
   LOADED=true;
 }
 let SHARED=false,PREF_BOARDS=null,PREF_POS=null;
@@ -1093,6 +1107,17 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.id==='mpX'){S.mapPick=null;render();return}});
 {const _r0=render;render=function(){_r0();try{mapAfter()}catch(e){console.error(e)}}}
 
+/* 文件整合：给还没放进文件夹的资料补上龙华寺资料里的位置（只由管理员的浏览器做一次） */
+const FOLDERS={"龙华寺周边放生事件与科学护生调查报告": "龙华寺资料", "情况介绍：时间线、救助、疑点和特殊之处": "龙华寺资料/分项整理/事件梳理描述", "课堂汇报整体思路与分工": "龙华寺资料/分项整理", "龙华寺历年放生记录（2017–2024 链接清单）": "龙华寺资料/分项整理/事件梳理描述/龙华寺放生记录", "问卷：公众对放生、护生与生态保护的认知及态度调查": "龙华寺资料/分项整理/传统文化与公众态度/公众问卷", "问卷原始数据（377 份答卷）": "龙华寺资料/分项整理/传统文化与公众态度/公众问卷", "问卷分析报告（377 份）": "龙华寺资料/分项整理/传统文化与公众态度/公众问卷", "问卷初步结果和启发": "龙华寺资料/分项整理/传统文化与公众态度/公众问卷", "放生历史：佛教放生简史（报告背景章 1.0）": "龙华寺资料/分项整理/传统文化与公众态度", "政府做法与案例相关（资料汇总）": "龙华寺资料/分项整理/事件梳理描述", "一线志愿者访谈提纲": "龙华寺资料/分项整理/传统文化与公众态度/采访/一线救助志愿者（缠绵", "后勤志愿者访谈提纲": "龙华寺资料/分项整理/传统文化与公众态度/采访/后勤支援者（奚女士）", "信众访谈提纲：关于放生观念与龙华寺水陆法会的一些请教": "龙华寺资料/分项整理/传统文化与公众态度/采访/信众秦女士", "一线志愿者访谈：缠绵的回复": "龙华寺资料/分项整理/传统文化与公众态度/采访/一线救助志愿者（缠绵", "后勤志愿者访谈：奚女士的回复": "龙华寺资料/分项整理/传统文化与公众态度/采访/后勤支援者（奚女士）", "信众访谈：秦女士（秦居士）的回复": "龙华寺资料/分项整理/传统文化与公众态度/采访/信众秦女士", "信众访谈：任珍女士": "龙华寺资料/分项整理/传统文化与公众态度/采访/任真女士", "成庆老师谈话全文（放生乱象与护生观念的现代省思）": "龙华寺资料/分项整理/传统文化与公众态度/采访/成庆老师", "缠绵小红书帖子清单（更新至 12 月 4 日）": "龙华寺资料/分项整理/传统文化与公众态度/采访/一线救助志愿者（缠绵", "奚女士小红书帖子清单（更新至 12 月 10 日）": "龙华寺资料/分项整理/传统文化与公众态度/采访/后勤支援者（奚女士）", "放生的历史、动物福利与生态后果：文献整理": "龙华寺资料/分项整理/生态风险与潜在危害", "文献：High risk of biological invasion from prayer animal release in China": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：台湾佛教的放生与不放生：宗教信念、动物风险与生态风险的考量": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：台湾动物社会研究会、高雄市教师会生态教育中心. 2004. 台湾宗教团体放生现象调查报告.": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Buddhist animal release practices: historic, environmental, public health and economic concerns": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Rough Trade: Animal Welfare in the Global Wildlife Trade": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Are well-intended Buddhist practices an under-appreciated threat to global aquatic biodiversity? Aquatic Conservation: Marine and Freshwater Ecosystems, 29: 136–141": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Characterizing the trade of wild birds for merit release in Phnom Penh, Cambodia and associated risks to health and ecology": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Site and species selection for religious release of non-native fauna": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Ecological knowledge reduces religious release of invasive species": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：The influence of traditional Buddhist wildlife release on biological invasions": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Prayer animal release in Taiwan": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Stress and translocation: alterations in the stress physiology of translocated birds": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "文献：Stress: An inevitable component of animal translocation": "龙华寺资料/分项整理/生态风险与潜在危害/相关文献", "相关部门应做工作与法律依据（3.1）": "龙华寺资料/分项整理/法律责任与监管职责", "向部门提建议与流程自查（志愿者工作方法）": "龙华寺资料/分项整理/法律责任与监管职责", "动物放生活动的法律责任与监管职责（法律备忘录）": "龙华寺资料/分项整理/法律责任与监管职责/单熠辰学长整理", "可能的国外法律参考（德国、日本、新加坡、台湾）": "龙华寺资料/分项整理/法律责任与监管职责", "人民建议附件：规范条文与公开文件摘录": "龙华寺资料/分项整理/未来？/奚女士整理", "市绿容局野保处约见提问单（12 月 3 日）": "龙华寺资料/分项整理/未来？/奚女士整理", "本案办理节点表（12 月 3 日会面用）": "龙华寺资料/分项整理/未来？/奚女士整理", "绿容面谈问答预案（12 月 3 日）": "龙华寺资料/分项整理/未来？/奚女士整理", "奚女士的法规工作台（链接）": "龙华寺资料/分项整理/未来？/奚女士整理", "豆包总结（链接）": "龙华寺资料/分项整理/未来？/20261203绿容局访谈", "上海佛教寺院名录（119 处）": "龙华寺资料/分项整理/未来？/奚女士整理", "上海野保站与救助放归数据": "龙华寺资料/分项整理/未来？/奚女士整理", "课堂汇报 PPT：放生的背后（12 月 3 日）": "龙华寺资料", "12 月 3 日绿容局沟通会纪要（AI 总结）": "龙华寺资料/分项整理/未来？/20261203绿容局访谈", "12 月 3 日绿容局沟通会逐字稿（机器转写）": "龙华寺资料/分项整理/未来？/20261203绿容局访谈", "市绿容局野保处面谈录音（12 月 3 日）": "龙华寺资料/分项整理/未来？/20261203绿容局访谈"};
+function autoFolders(){
+  if(!ME||!ADMIN.includes(ME.id))return;let n=0;
+  for(const it of S.items){if(it.sec!=='files'||it.del||(it.ex&&it.ex.folder))continue;
+    let f=FOLDERS[nfc(it.title||'')];
+    if(!f&&!it.sum&&!it.body&&it.files.length===1&&nfc(it.files[0].name).replace(/\.[^.]+$/,'')===it.title){
+      const d=[...(it.tags||[])];if(it.topic){const k=d.indexOf('分项整理');d.splice(k>=0?k+1:0,0,it.topic)}f=['龙华寺资料',...d].join('/')}
+    if(f){it.ex={...(it.ex||{}),folder:f};n++}}
+  if(n){queueSync();render()}}
+
 /* ===== 导入旧资料（管理员，在电脑上用） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}};
 const nfc=s=>String(s||'').normalize('NFC').trim();
@@ -1171,6 +1196,7 @@ async function runImport(xf,log,files,picks){
       if(/^https?:\/\//i.test(f.name)){continue}
       const cand=M.map.get(f.name);if(!cand){missing.push(`${title} → ${f.name}`);continue}
       for(const file of cand){if(IMPORT.cancel){stopped=true;break}
+      if(n.sec==='files'&&!(n.ex&&n.ex.folder)&&file.webkitRelativePath){const d=file.webkitRelativePath.split('/').slice(0,-1).map(nfc).filter(Boolean);if(d.length){n.ex={...(n.ex||{}),folder:d.join('/')};queueSync()}}
       if(n.files.some(x=>nfc(x.name)===nfc(file.name))){P.fi++;continue}
       if(file.size>100*1024*1024){big.push(`${file.name}（${size(file.size)}）`);continue}
       P.fi++;P.cur=file.name;P.pct=0;upd();log(`正在导入：${title}`);
@@ -1198,7 +1224,7 @@ function showExtra(extra){
     for(const [k,file] of extra.entries()){b.textContent=`导入中 ${k+1}/${extra.length}……`;
       const path=(file.webkitRelativePath||file.name).split('/');const dirs=path.slice(1,-1);const title=nfc(file.name).replace(/\.[^.]+$/,'').slice(0,300);
       const topic=dirs.map(nfc).find(d=>TOPICS.includes(d))||'';
-      try{const n=I('files',{title,sum:'',body:'',topic,tags:dirs.map(nfc).filter(d=>d&&d!==topic),cols:[],links:[],lang:'zh',vis:'group',anon:false,ex:{},files:[],cmts:[],notes:[],hist:[],by:ME.id});
+      try{const n=I('files',{title,sum:'',body:'',topic,tags:dirs.map(nfc).filter(d=>d&&d!==topic),cols:[],links:[],lang:'zh',vis:'group',anon:false,ex:{folder:path.slice(0,-1).map(nfc).join('/')},files:[],cmts:[],notes:[],hist:[],by:ME.id});
         await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);n.files=[{name:nfc(file.name),cap:'',clean:false,blur:false,vers:[{...u,at:nowStr(),by:ME.id}]}]}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
         S.items.push(n);ok++}catch(e){bad.push(file.name+'：'+(e.message||e))}}
     render();queueSync();box.innerHTML=`<div class="note" style="margin-top:8px">多出来的文件导进来了 ${ok} 个，在“文件整合”里。${bad.length?'<br>没成功的：<br>'+bad.map(esc).join('<br>'):''}</div>`};
