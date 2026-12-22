@@ -963,14 +963,8 @@ function importSheet(){
   sheet('导入旧资料',`<p style="margin:0">用整理好的导入表，一次把旧资料放进来。请在电脑上操作。</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_AI导入模版.xlsx">下载AI模版</a><span class="small">第一次用先看下面的说明</span></div>
   <details class="note"><summary><b>怎么填、怎么导</b></summary>
-  <p style="margin:8px 0 0">下载AI模版，只有标题必填，出问题会转手动输入，同文件导入不会重复。</p>
-  <div style="margin-top:8px"><b>出问题了？</b></div>
-  <ul style="margin:4px 0 0;padding-left:1.2em;display:grid;gap:4px">
-  <li><b>加载失败：</b>刷新再试。</li>
-  <li><b>附件找不到：</b>核对文件名，或在下拉框手动选。</li>
-  <li><b>附件太大：</b>超过 100 MB 的导完再单独加。</li>
-  <li><b>选不了文件夹：</b>用电脑。</li>
-  </ul></details>
+  <p style="margin:8px 0 0">下载AI模版，只有标题必填，出问题会转手动输入，同文件导入不会重复。附件找不到的，核对时可以在下拉框手动选。</p>
+  </details>
   <label>1. 选导入表（.xlsx）<input type="file" id="imX" accept=".xlsx"></label>
   <label>2. 选附件所在的文件夹（比如桌面上的“龙华寺资料”，里面有子文件夹也没关系）<input type="file" id="imD" webkitdirectory multiple></label>
   <div class="small">每条都是“只给组内”（表里写了“公开”的除外），发布人写你，添加日期按表里的。标题和栏目都一样的条目已经在 app 里的会跳过，所以同一张表导两次也不会重复。超过 100 MB 的附件先不传，导完会列出来。</div>
