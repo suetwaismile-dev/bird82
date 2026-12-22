@@ -958,15 +958,8 @@ function importSheet(){
   if(!ME||!ADMIN.includes(ME.id)){toast('只有管理员能导入');return}
   sheet('导入旧资料',`<p style="margin:0">用整理好的导入表，一次把旧资料放进来。请在电脑上操作。</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_导入模板.xlsx">下载空白模板</a><span class="small">第一次用先看下面的说明</span></div>
-  <details class="note"><summary><b>怎么填、怎么导（看一分钟就够）</b></summary>
-  <ol style="margin:8px 0 0;padding-left:1.2em;display:grid;gap:6px">
-  <li><b>一个栏目一张表。</b>模板里每张工作表对应 app 里一个栏目，一行一条资料。第 3 行是说明，第 4 行是示例（导入时自动跳过），从第 5 行开始填。</li>
-  <li><b>只有“标题”一定要填。</b>日期写成 2026-12-13；标签、关联、附件有好几个就用“；”隔开；主题、谁能看这些列有下拉可以选。“添加人”随便写，导入后发布人都记成点导入的人。“照片模糊人脸”“保存网页存档”两列先不用填。</li>
-  <li><b>附件写文件名。</b>要带后缀，一字不差，说明写在后面的括号里，比如：访谈B.m4a（第一次访谈录音）。</li>
-  <li><b>附件放进一个文件夹。</b>里面可以有子文件夹，但不同文件别重名。导入时选这个文件夹就行。</li>
-  <li><b>谁能看：</b>不填就是“只给组内”，写“公开”外面的人也能看到。私人联系方式永远只给组内。</li>
-  <li><b>先核对，再导入。</b>点“先核对数量”看看有没有找不到的附件、文件夹里有没有表里没写到的文件，没问题再点“开始导入”。同一张表导两次不会重复。</li>
-  </ol>
+  <details class="note"><summary><b>怎么填、怎么导</b></summary>
+  <p style="margin:8px 0 0">下载模板，一个栏目一张表，从第 5 行开始一行填一条，只有标题必填；附件写文件名，文件都放进同一个文件夹。选好表和文件夹，先点“先核对数量”看哪些没配上，没问题再点“开始导入”，同一张表导两次不会重复。</p>
   <div style="margin-top:8px"><b>出问题了？</b></div>
   <ul style="margin:4px 0 0;padding-left:1.2em;display:grid;gap:4px">
   <li><b>显示“加载失败”：</b>刷新页面再试，还不行截图发群里。</li>
