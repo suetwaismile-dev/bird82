@@ -432,9 +432,9 @@ const SECS=[
  {id:'field',b:0,n:'田野调查报告',d:'每次去现场的完整记录。正文可以划线写备注。',z:'跑现场辛苦了，记得喝水，也记得写下来。',ex:[['people','同去组员']]},
  {id:'cols',b:0,n:'专栏',d:'按主题长期整理。一篇可以放进几个专栏，也可以自己开新专栏。',z:'慢慢写，专栏是我们自己的小杂志。',ex:[]},
  {id:'people',b:1,n:'人物整理',d:'调查里出现过的人，按人归档相关资料。',z:'记人的时候也记得尊重人，私人信息只给组内看。',ex:[['role','身份'],['org','所属机构']]},
+ {id:'species',b:1,n:'物种记录',d:'每个被放生物种的基本情况和生态风险，自动连到时间线里出现过它的事件。',z:'认识它们，才知道放出去会怎样。',ex:[['alien','是否外来物种'],['risk','生态风险']]},
  {id:'timeline',b:1,n:'放生记录',d:'已经发生过的放生事件，按日期排列，并统计放生最多的地点。',z:'记录越长，我们越看得清规律。',ex:[['site','地点'],['species','物种和数量'],['count','总数'],['who','谁放的'],['from','动物从哪来']]},
  {id:'calendar',b:1,n:'放生日历',d:'寺庙和组织已经排好的放生活动，按日期从近到远，提前知道才能提前去。',z:'下一场在哪，谁有空去看看？',ex:[['site','地点/寺庙'],['repeat','重复规律'],['species','预计物种']]},
- {id:'species',b:1,n:'物种记录',d:'每个被放生物种的基本情况和生态风险，自动连到时间线里出现过它的事件。',z:'认识它们，才知道放出去会怎样。',ex:[['alien','是否外来物种'],['risk','生态风险']]},
  {id:'law',b:1,n:'法律条文与划线意见',d:'贴上法条原文，选中任何一段就能划线写备注或修改意见，其他人可以回复。',z:'法条读起来累，划一句算一句。',ex:[['statute','法规名称'],['article','条款'],['suggest','整体修改意见']],bodyLabel:'法条原文'},
  {id:'gaps',b:1,n:'法律缺口',d:'现有规定管不到、管不好的地方，收集起来一起分析。',z:'找到缺口，就是找到能做事的地方。',ex:[['related','相关法条']]},
  {id:'cases',b:1,n:'国外外地案例',d:'别的城市和国家怎么处理放生，做参考。',z:'看看别人，也想想我们。',ex:[['region','地区']]},
@@ -1911,7 +1911,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 20:37（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 20:52（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
