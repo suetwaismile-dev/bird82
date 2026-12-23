@@ -40,6 +40,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.tview){const it=find(t.dataset.tview);sheet('回收站里的内容',`<p style="margin:0"><b>${esc(it.title)}</b></p><div class="small">${esc(SEC[it.sec].n)} · ${esc(author(it))} 添加于 ${esc(it.at)}</div>${it.sum?`<p style="margin:0">${esc(it.sum)}</p>`:''}${it.body?`<div class="txt note">${esc(it.body)}</div>`:''}${it.files.length?`<div class="small">附件：${it.files.map(f=>esc(f.name)).join('、')}</div>`:''}`,`<button class="btn ghost" id="tvX">关闭</button><button class="btn acc" data-undel="${it.id}" id="tvR">恢复</button>`);$('tvX').onclick=close;$('tvR').onclick=()=>close();return}
   if(t.dataset.tr){const id=+t.dataset.tr,it=find(id);S.tr[id]=!S.tr[id];if(S.tr[id]&&!it.tr){it.tr='翻译中……';render();translate(it).then(x=>{it.tr=x||'没翻译出来，稍后再试';render()},()=>{it.tr='翻译服务连不上，稍后再试';render()});return}render();return}
   if(t.id==='rCopy'){navigator.clipboard.writeText(reportText()).then(()=>toast('已复制，可以粘贴到 Word'),()=>toast('这个浏览器不让复制'));return}
+  if(t.id==='rWord'&&S.ratt&&repFiles(report().its).length){repZip(t);return}
   if(t.id==='rWord'){try{saveBlob(S.rtitle+'.docx',reportDocx());toast('Word 文件下载好了，每条资料都有脚注')}catch(e){console.error(e);toast('生成 Word 出错：'+(e.message||e))}return}
   if(t.id==='rClear'){S.sel={};render();return}
   if(t.dataset.blk){S.fold[t.dataset.blk]=!S.fold[t.dataset.blk];render();return}

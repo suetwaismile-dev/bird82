@@ -109,7 +109,7 @@ function secPage(sec){
 </div>
   ${filtersHTML(sec)}${extra}
   ${sec==='timeline'&&S.stF?`<div class="stfbar" id="stHit"><span>只看${ST_N[S.stF.by]||''}「${esc(S.stF.k)}」的放生记录</span><button type="button" class="btn ghost" data-stfx="1">清除</button></div>`:''}
-  <div class="selbar"><span>${list.length} 条</span><button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
+  <div class="selbar"><span>${list.length} 条</span>${member()?`<button class="btn lineb" type="button" data-msel="1" title="手机上长按卡片标题也能进入多选">${S.selMode?'多选中':'多选'}</button>`:''}<button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 
@@ -181,11 +181,12 @@ function report(){
 function reportText(){const {out,refs}=report();return S.rtitle+'\n\n'+out.map(g=>g.h+'\n\n'+g.items.map(i=>i.t+'\n'+i.p.join('\n')+' ['+i.r+']').join('\n\n')).join('\n\n')+'\n\n参考资料\n'+refs.map((x,k)=>`[${k+1}] ${x}`).join('\n')}
 function reportPage(){
   const {its,out,refs}=report();
-  const picker=`<details class="fold" id="repPick" ${(S.repOpen??!its.length)?'open':''}><summary>选资料（已选 ${its.length} 条）</summary>${SECS.map(s=>{const g=seen().filter(i=>i.sec===s.id);return g.length?`<div class="small" style="margin-top:8px">${s.n}</div>${g.map(i=>`<label class="ck"><input type="checkbox" data-sel="${i.id}" ${S.sel[i.id]?'checked':''}>${esc(i.title)}</label>`).join('')}`:''}).join('')}<div style="height:8px"></div></details>`;
+  const picker=`<details class="fold" id="repPick" ${(S.repOpen??!its.length)?'open':''}><summary>选资料（已选 ${its.length} 条）</summary>${repPicker()}<div style="height:8px"></div></details>`;
   return `<div class="ph"><h1>生成报告</h1><p class="desc">在下面选几条资料，就能拼成一份报告：按栏目分章节，每条写摘要和出处，最后自动列参考资料。不用 AI，内容都是大家写的原话。</p><div class="zz">写报告最累的是整理出处，这一步交给它。</div></div>
   <div style="margin-top:14px">${picker}</div>
   ${its.length?`<div class="tools"><input class="grow" type="text" id="rTitle" value="${esc(S.rtitle)}" aria-label="报告标题"><select id="rTpl" aria-label="模板"><option value="short"${S.rtpl==='short'?' selected':''}>简洁版：摘要和出处</option><option value="full"${S.rtpl==='full'?' selected':''}>详细版：加正文、字段和组员意见</option></select></div>
-  <div class="selbar"><span>已选 ${its.length} 条，来自 ${out.length} 个栏目</span><button class="btn acc" id="rWord">下载 Word</button><button class="btn ghost" id="rCopy">复制全文</button><button class="btn ghost" id="rClear">清空选择</button></div>
+  <div class="selbar"><span>已选 ${its.length} 条，来自 ${out.length} 个栏目</span><button class="btn acc" id="rWord">${S.ratt&&repFiles(its).length?'下载 Word 和附件（zip）':'下载 Word'}</button><button class="btn ghost" id="rCopy">复制全文</button><button class="btn ghost" id="rClear">清空选择</button></div>
+  ${(()=>{const fs=repFiles(its);return fs.length?`<label class="ck" style="margin:6px 0 10px"><input type="checkbox" id="rAtt" ${S.ratt?'checked':''}><span>连附件一起下载：选的资料里有 ${fs.length} 个附件（${size(fs.reduce((a,[,f])=>a+((f.vers[0]||{}).n||0),0))}），会和 Word 一起打包成一个 zip，按“编号 标题”分好文件夹</span></label>`:''})()}
   <div class="item report-paper" style="padding:clamp(16px,4vw,40px);background:#fff;color:#111"><h2 style="margin:0 0 16px;font-size:22px;text-align:center">${esc(S.rtitle)}</h2>
   ${out.map(g=>`<h3 style="font-size:17px;margin:18px 0 8px">${esc(g.h)}</h3>${g.items.map(i=>`<p style="margin:0 0 4px;font-weight:700">${esc(i.t)}</p>${i.p.map(x=>`<p style="margin:0 0 6px;white-space:pre-wrap">${esc(x)}</p>`).join('')}<p style="margin:0 0 12px;color:#555;font-size:14px">出处：[${i.r}]</p>`).join('')}`).join('')}
   <h3 style="font-size:17px;margin:22px 0 8px">参考资料</h3><ol style="margin:0;padding-left:22px;font-size:14px">${refs.map(x=>`<li style="margin-bottom:4px;overflow-wrap:anywhere">${esc(x)}</li>`).join('')}</ol></div>`
