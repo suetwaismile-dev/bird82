@@ -69,10 +69,14 @@ function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);syncT=setTimeout
 /* 点保存后马上关页面或刷新：先把改动存在这台设备上，下次打开自动补存 */
 if(typeof addEventListener==='function'){addEventListener('pagehide',()=>{try{if(ME&&LOADED)savePending()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{if(ME&&LOADED)savePending()}catch(e){}})}
 async function runSync(){if(syncing){again=true;return}syncing=true;
-  try{await syncOnce();if(DEL_FAIL.length){const m=DEL_FAIL.splice(0);toast('有 '+m.length+' 项没删掉：'+m.join('；'));setTimeout(reload,3000)}NET.fail=false;clearTimeout(NET.t);savePending();netUI();setTimeout(textWorker,300)}
+  try{await syncOnce();SYNC.refreshed=false;if(DEL_FAIL.length){const m=DEL_FAIL.splice(0);toast('有 '+m.length+' 项没删掉：'+m.join('；'));setTimeout(reload,3000)}NET.fail=false;clearTimeout(NET.t);savePending();netUI();setTimeout(textWorker,300)}
   catch(e){console.error(e);
     if(isNetErr(e)){NET.fail=true;savePending();netUI();clearTimeout(NET.t);NET.t=setTimeout(queueSync,15000)}
-    else{toast('有改动没存上：'+(e.message||e));setTimeout(reload,1800)}}
+    else if(/JWT|jwt|token is expired|401|登录过期/.test(String(e&&(e.message||e)))&&!SYNC.refreshed){SYNC.refreshed=true;try{await sb.auth.refreshSession()}catch(x){}setTimeout(queueSync,500)}
+    else{const m=String(e.message||e),sig=SYNC.step+'|'+m,now=Date.now();
+      /* 同一个问题几分钟内只提示一次，也不反复刷新，免得一直弹 */
+      if(SYNC.last!==sig||now-SYNC.at>10*60000){toast('有改动没存上（'+SYNC.step+'）：'+m);setTimeout(reload,1800)}else setTimeout(reload,30000)
+      SYNC.last=sig;SYNC.at=now}}
   syncing=false;if(again){again=false;queueSync()}}
 let RAW_STALE=false;
 const chk=({error})=>{if(error)throw error;RAW_STALE=true};
@@ -84,12 +88,13 @@ async function drain(k,fn,what){const q=S[k]||(S[k]=[]);while(q.length){const id
   if(r&&r.error){DEL_FAIL.push(what+'（'+zhErr(String(r.error.message||r.error))+'）');continue}
   if(r&&Array.isArray(r.data)&&!r.data.length&&DEL_TBL[k]){const c=await sb.from(DEL_TBL[k]).select('id').eq('id',id).maybeSingle();if(c.error&&isNetErr(c.error)){q.unshift(id);throw c.error}if(c.data)DEL_FAIL.push(what+'（没有删除它的权限）')}
   RAW_STALE=true}}
-async function syncOnce(){
+const SYNC={step:'',last:'',at:0,refreshed:false};
+async function syncOnce(){const ME0=ME;if(!ME0)return;SYNC.step='删除';
   await drain('_purge',id=>sb.rpc('purge_item',{iid:id}),'一条资料');
-  if(SHARED){
+  if(SHARED){SYNC.step='线索板';
     await drain('_delBoards',id=>sb.from('boards').delete().eq('id',id).select('id'),'一块线索板');
     for(const b of S.boards||[]){
-      if(b._new){if(!b._keep&&!b.on.length&&b.n==='线索板')continue;const r=await insOne('boards',{name:b.n,created_by:ME.id},b,'id');chk(r);if(S.bcur===b.id)S.bcur=r.data.id;b.id=r.data.id;b._new=false;b._n=b.n;b._pins={}}
+      if(b._new){if(!b._keep&&!b.on.length&&b.n==='线索板')continue;const r=await insOne('boards',{name:b.n,created_by:ME0.id},b,'id');chk(r);if(S.bcur===b.id)S.bcur=r.data.id;b.id=r.data.id;b._new=false;b._n=b.n;b._pins={}}
       b._pins=b._pins||{};if(b.n!==b._n){chk(await sb.from('boards').update({name:b.n}).eq('id',b.id));b._n=b.n}
       const cur={},ex=new Set(S.items.map(x=>x.id));b.on.forEach(i=>{const p=b.pos[i];if(p&&ex.has(i))cur[i]=Math.round(p.x)+','+Math.round(p.y)});
       const up=Object.entries(cur).filter(([i,v])=>b._pins[i]!==v).map(([i,v])=>{const [x,y]=v.split(',').map(Number);return {board_id:b.id,item_id:+i,x,y}});
@@ -98,10 +103,10 @@ async function syncOnce(){
       if(gone.length)chk(await sb.from('board_pins').delete().eq('board_id',b.id).in('item_id',gone.map(Number)));
       b._pins=cur}
   }
-  await drain('_delCmts',id=>sb.from('comments').delete().eq('id',id).select('id'),'一条留言');
+  SYNC.step='删除';await drain('_delCmts',id=>sb.from('comments').delete().eq('id',id).select('id'),'一条留言');
   await drain('_delNotes',id=>sb.from('notes').delete().eq('id',id).select('id'),'一条划线');
   for(const it of S.items){
-    if(!(it.id>0))continue;
+    if(!(it.id>0))continue;SYNC.step='《'+String(it.title||'').slice(0,20)+'》';
     const row=rowOf(it),base=it._row||{},ch={};
     for(const k in row)if(JSON.stringify(row[k])!==JSON.stringify(base[k]))ch[k]=row[k];
     if(!!it.del!==it._del)ch.del=it.del?{}:null;
@@ -110,7 +115,7 @@ async function syncOnce(){
     for(const c of it.cmts){if(!c.id){const r=await insOne('comments',{item_id:it.id,body:c.t},c,'id');chk(r);c.id=r.data.id;c._t=c.t}else if(c._t!==undefined&&c.t!==c._t){chk(await sb.from('comments').update({body:c.t,edited_at:new Date().toISOString()}).eq('id',c.id));c._t=c.t}}
     for(const n of it.notes){
       if(!n._s){const r=await insOne('notes',{item_id:it.id,s:n.s,e:n.e,q:n.q,kind:n.k||'备注',body:n.t,...(n.f&&n.f!=='body'?{fld:n.f}:{})},n,'id');chk(r);n.id=r.data.id;n._s=1;n._t=n.t;n._k=n.k}
-      else if(n.by===ME.id&&(n.t!==n._t||n.k!==n._k)){chk(await sb.from('notes').update({body:n.t,kind:n.k||'备注'}).eq('id',n.id));n._t=n.t;n._k=n.k}
+      else if(n.by===ME0.id&&(n.t!==n._t||n.k!==n._k)){chk(await sb.from('notes').update({body:n.t,kind:n.k||'备注'}).eq('id',n.id));n._t=n.t;n._k=n.k}
       for(const x of n.rep)if(!x._s){chk(await sb.rpc('add_reply',{note_id:n.id,txt:x.t}));x._s=1}}
     for(const h of it.hist)if(!h.id){const r=await insOne('history',{item_id:it.id,what:h.w},h,'id');chk(r);h.id=r.data.id}
     const fb=it._files||(it._files={}),keep=new Set();
@@ -120,10 +125,10 @@ async function syncOnce(){
       keep.add(String(f.id))}
     for(const fid of Object.keys(fb))if(!keep.has(fid)){chk(await sb.from('files').delete().eq('id',+fid));delete fb[fid]}
   }
-  const pr=prefsOf();if(pr!==S._prefs){chk(await sb.from('user_prefs').upsert({id:ME.id,data:JSON.parse(pr),updated_at:new Date().toISOString()}));S._prefs=pr}
-  if(S.placesOK&&JSON.stringify(S.places||{})!==S._places){chk(await sb.from('app_lists').update({value:S.places||{}}).eq('key','places'));S._places=JSON.stringify(S.places||{})}
-  if(S.casesOK&&JSON.stringify(S.cases||[])!==S._cases){chk(await sb.from('app_lists').update({value:S.cases||[]}).eq('key','cases'));S._cases=JSON.stringify(S.cases||[])}
-  if(JSON.stringify(S.colList)!==S._cols){chk(await sb.from('app_lists').update({value:S.colList}).eq('key','colList'));S._cols=JSON.stringify(S.colList)}
+  SYNC.step='个人设置';const pr=prefsOf();if(pr!==S._prefs){chk(await sb.from('user_prefs').upsert({id:ME0.id,data:JSON.parse(pr),updated_at:new Date().toISOString()}));S._prefs=pr}
+  SYNC.step='地点名单';if(S.placesOK&&JSON.stringify(S.places||{})!==S._places){chk(await sb.from('app_lists').update({value:S.places||{}}).eq('key','places'));S._places=JSON.stringify(S.places||{})}
+  SYNC.step='案件名单';if(S.casesOK&&JSON.stringify(S.cases||[])!==S._cases){chk(await sb.from('app_lists').update({value:S.cases||[]}).eq('key','cases'));S._cases=JSON.stringify(S.cases||[])}
+  SYNC.step='专栏名单';if(JSON.stringify(S.colList)!==S._cols){chk(await sb.from('app_lists').update({value:S.colList}).eq('key','colList'));S._cols=JSON.stringify(S.colList)}
 }
 async function insertItem(n){
   const r=await insOne('items',{...rowOf(n),author:ME.id},n,'*');chk(r);
@@ -235,8 +240,10 @@ async function adminSheet(){
   $('shB').onchange=async e=>{const id=e.target.dataset.adm;if(!id)return;const r=await sb.rpc('set_admin',{uid:id,flag:e.target.checked});if(r.error){toast(r.error.message);e.target.checked=!e.target.checked}else toast('改好了')};
 }
 async function setSession(s){
-  SESSION=s;ME=null;
-  if(s){const {data,error}=await sb.from('profiles').select('*').eq('id',s.user.id).maybeSingle();ME=data||(error&&isNetErr(error)?(RAW&&(RAW.profiles||[]).find(p=>p.id===s.user.id))||{id:s.user.id,name:''}:null)}
+  /* 先查好再一次换上：查的时候不把 ME 清空，免得这时正在保存的代码读到空的（以前会弹“有改动没存上：Cannot read properties of null”） */
+  SESSION=s;let me=null;
+  if(s){const {data,error}=await sb.from('profiles').select('*').eq('id',s.user.id).maybeSingle();me=data||(error&&isNetErr(error)?(RAW&&(RAW.profiles||[]).find(p=>p.id===s.user.id))||{id:s.user.id,name:''}:null)}
+  ME=me;
   S.me=ME?ME.id:'guest';
 }
 let RT=null;

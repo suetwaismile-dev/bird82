@@ -32,7 +32,7 @@ async function saveItem(it,row,base,ch){
   throw new Error('同一条资料改动太频繁，稍后再试')}
 /* ===== 网断了：改动先存在这台设备上，连上网自动补存 ===== */
 const NET={fail:false,t:null};
-const isNetErr=e=>{const m=String(e&&(e.message||e)||'');return (typeof navigator!=='undefined'&&navigator.onLine===false)||/Failed to fetch|NetworkError|Load failed|network|fetch failed|ERR_|timeout|超时/i.test(m)};
+const isNetErr=e=>{const m=String(e&&(e.message||e)||'');return (typeof navigator!=='undefined'&&navigator.onLine===false)||/Failed to fetch|NetworkError|Load failed|network|fetch failed|ERR_|timeout|超时|network connection|connection was lost|Network request|aborted|offline|ECONN/i.test(m)};
 const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
 function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
   const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));

@@ -2,6 +2,8 @@
 /* 每条新留言、划线、修改记录、附件、资料、线索板在第一次上传前都拿一个“编号”（cid）。
    网断在半路、不知道上一次到底存没存上时，再传一次会被数据库认出来（编号重复），直接用已经存上的那条，不会多出一份。
    数据库还没加 cid 这一列时（SQL 第 9 段没跑），自动退回原来的做法。 */
+/* 删除和改“谁能看”：只有发布人和管理员；内容大家都能改 */
+const canMng=it=>member()&&(!it||!(it.id>0)||it.by===S.me||ADMIN.includes(S.me));
 const CACHE_DAYS=30;
 let NOCID=false;
 const newCid=()=>{try{if(typeof crypto!=='undefined'&&crypto.randomUUID)return crypto.randomUUID()}catch(e){}

@@ -33,7 +33,7 @@ document.addEventListener('click',e=>{
   const pn=e.target.closest('[data-pin]');
   if(pn&&!e.target.closest('button')&&S.page==='board'&&S.bmode==='link'&&member()){const id=+pn.dataset.pin;if(!S.bpick){S.bpick=id;render()}else if(S.bpick===id){S.bpick=0;render()}else{bLinkPair(S.bpick,id);S.bpick=0;render()}return}
   const t=e.target.closest('button');if(!t)return;
-  if(t.dataset.del){const it=find(t.dataset.del);sheet('删除这条？',`<p style="margin:0">《${esc(it.title)}》会放进回收站，30 天内你（如果是你发的）和管理员都能恢复。</p>`,'<button class="btn ghost" id="dNo">取消</button><button class="btn acc" id="dYes">移到回收站</button>');$('dNo').onclick=close;$('dYes').onclick=()=>{const at=nowStr();it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'移到回收站'});delete S.sel[it.id];close();render();toast('已送进证物暂存室，30 天内能捞回来')};return}
+  if(t.dataset.del){const it=find(t.dataset.del);if(!canMng(it)){toast('只有发布人和管理员能删除这条');return}sheet('删除这条？',`<p style="margin:0">《${esc(it.title)}》会放进回收站，30 天内你（如果是你发的）和管理员都能恢复。</p>`,'<button class="btn ghost" id="dNo">取消</button><button class="btn acc" id="dYes">移到回收站</button>');$('dNo').onclick=close;$('dYes').onclick=()=>{const at=nowStr();it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'移到回收站'});delete S.sel[it.id];close();render();toast('已送进证物暂存室，30 天内能捞回来')};return}
   if(t.dataset.undel){const it=find(t.dataset.undel);it.del=null;it.hist.push({by:S.me,at:nowStr(),w:'从回收站恢复'});render();toast('已恢复，回到「'+SEC[it.sec].n+'」了');return}
   if(t.dataset.purge){const it=find(t.dataset.purge);sheet('彻底删除？',`<p style="margin:0">《${esc(it.title)}》会从 app 里彻底删掉，不能在回收站恢复了。之前的每日备份里还留着。</p>`,'<button class="btn ghost" id="pNo">取消</button><button class="btn acc" id="pYes">彻底删除</button>');$('pNo').onclick=close;$('pYes').onclick=()=>{S._purge.push(it.id);S.items=S.items.filter(i=>i!==it);close();render();save();toast('已彻底删除')};return}
   if(t.dataset.tview){const it=find(t.dataset.tview);sheet('回收站里的内容',`<p style="margin:0"><b>${esc(it.title)}</b></p><div class="small">${esc(SEC[it.sec].n)} · ${esc(author(it))} 添加于 ${esc(it.at)}</div>${it.sum?`<p style="margin:0">${esc(it.sum)}</p>`:''}${it.body?`<div class="txt note">${esc(it.body)}</div>`:''}${it.files.length?`<div class="small">附件：${it.files.map(f=>esc(f.name)).join('、')}</div>`:''}`,`<button class="btn ghost" id="tvX">关闭</button><button class="btn acc" data-undel="${it.id}" id="tvR">恢复</button>`);$('tvX').onclick=close;$('tvR').onclick=()=>close();return}
@@ -79,7 +79,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.mem){const k=t.dataset.mem,i=S.mem.indexOf(k);i<0?S.mem.push(k):S.mem.splice(i,1);render();return}
   if(t.dataset.act){const k=t.dataset.act,i=S.act.indexOf(k);i<0?S.act.push(k):S.act.splice(i,1);render();return}
   if(t.dataset.topic!==undefined){S.topic=t.dataset.topic;render();return}
-  if(t.dataset.clear){S.mem=[];S.act=[];S.place='';S.from='';S.to='';S.topic='';render();return}
+  if(t.dataset.clear){S.mem=[];S.act=[];S.stF=null;S.place='';S.from='';S.to='';S.topic='';render();return}
   if(t.dataset.col!==undefined){S.col=t.dataset.col;render();return}
   if(t.dataset.edit){const it=find(t.dataset.edit);form(it.sec,it);return}
   if(t.dataset.done){const it=find(t.dataset.done);it.ex.done=it.ex.done?'':'是';it.ed=nowStr();it.hist.push({by:S.me,at:it.ed,w:it.ex.done?'标记完成':'标为未完成'});render();toast(it.ex.done?'划掉一件，好耶':'已改回未完成');return}

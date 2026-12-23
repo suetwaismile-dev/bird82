@@ -1,0 +1,30 @@
+/* 返回、长正文折叠、跳到划线、附件预览、统计条筛选 */
+.backbtn{display:inline-flex;align-items:center;gap:2px;height:44px;padding:0 12px 0 6px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;cursor:pointer;flex:0 0 auto}
+.backbtn[hidden]{display:none}
+.backbtn svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:560px){.backbtn span{display:none}.backbtn{padding:0 9px}}
+.btxt.folded{position:relative;max-height:none}
+.btxt.folded::after{content:"……";color:var(--mut)}
+.bmore{margin-top:6px;font-weight:600;color:var(--acct,var(--acc))}
+.note q[data-jn]{cursor:pointer}
+.note q[data-jn]:hover{color:var(--ink)}
+.note q[data-jn]::after{content:" ↥ 跳到原文";font-size:12px;color:var(--acct,var(--acc));white-space:nowrap}
+.stats button.r{width:100%;background:none;border:0;padding:4px 6px;margin:0 -6px;border-radius:8px;color:inherit;font:inherit;font-size:14px;text-align:left;cursor:pointer;box-sizing:content-box}
+@media(max-width:600px){.stats button.r{font-size:13px}}
+.stats button.r:hover{background:var(--soft)}
+.stats button.r.on{background:var(--accs);outline:2px solid var(--acc)}
+.stfbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--accs);border:1px solid var(--acc);border-radius:10px;padding:8px 12px;margin:10px 0;font-size:14px;scroll-margin-top:80px}
+.stfbar span{flex:1 1 200px}
+.fname-b{background:none;border:0;padding:0;font:inherit;font-weight:500;color:var(--ink);text-decoration:underline;text-underline-offset:3px;cursor:pointer;text-align:left}
+.fbtns{display:inline-flex;gap:6px}
+.fbtns .btn{min-height:36px;font-size:13px;padding:0 12px}
+.vtabs{margin-bottom:6px}
+.vbox{margin-top:8px;min-height:120px;display:grid;gap:8px;justify-items:center}
+.vimg{max-width:100%;max-height:70vh;border-radius:8px;background:var(--soft)}
+.vvid{width:100%;max-height:70vh;border-radius:8px;background:#000}
+.vaud{width:100%}
+.vpdf{display:grid;gap:8px;width:100%;justify-items:center}
+.vpdf canvas{max-width:100%;height:auto;border:1px solid var(--line);background:#fff}
+.vtxt{width:100%;max-height:65vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6;margin:0;-webkit-user-select:text;user-select:text}
+.vnone{text-align:center;padding:24px 8px;display:grid;gap:6px}
+@media(max-width:600px){details.fold .fkids{margin-left:4px;padding:2px 0 6px 8px}details.fold>summary{padding:9px 6px}}

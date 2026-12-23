@@ -85,9 +85,9 @@ function statsBlock(){const tl=seen().filter(i=>i.sec==='timeline'),by=S.stBy||'
   const tabs=[['sp','物种'],['site','地点'],['who','谁放的'],['from','动物从哪来'],['year','年份']];
   return `<div class="rank stats"><div class="sec">放生统计</div><div class="chips">${tabs.map(([k,n])=>`<button data-stby="${k}" aria-pressed="${by===k}">${n}</button>`).join('')}</div>
   <div class="small">${tl.length} 次放生记录，其中 ${kn} 次有数量，已知一共约 ${tot.toLocaleString()} 只/尾。${cnt?'下面按记录次数排。':'条长按已知数量算，右边是数量和次数。'}</div>
-  ${(S.stAll?rows:rows.slice(0,12)).map(k=>{const g=k==='不明';const v=val(k);return `<div class="r${g?' unk':''}"><span title="${esc(k)}">${esc(k)}</span><div class="bar" style="width:${g?100:Math.max(2,v/mx*100).toFixed(0)}%"></div><span>${cnt?N[k]+' 次':(B[k]?B[k].toLocaleString():'数量不明')+(N[k]>1||!B[k]?' · '+N[k]+' 次':'')}</span></div>`}).join('')}
+  ${(S.stAll?rows:rows.slice(0,12)).map(k=>{const g=k==='不明';const v=val(k),on=S.stF&&S.stF.by===by&&S.stF.k===k;return `<button type="button" class="r${g?' unk':''}${on?' on':''}" data-stf="${esc(k)}" aria-pressed="${!!on}" title="点一下，下面只看这一项的放生记录"><span title="${esc(k)}">${esc(k)}</span><div class="bar" style="width:${g?100:Math.max(2,v/mx*100).toFixed(0)}%"></div><span>${cnt?N[k]+' 次':(B[k]?B[k].toLocaleString():'数量不明')+(N[k]>1||!B[k]?' · '+N[k]+' 次':'')}</span></button>`}).join('')}
   ${rows.length>12?`<button class="btn ghost" data-stall="1">${S.stAll?'收起':'看全部 '+rows.length+' 项'}</button>`:''}
-  <div class="small">“不明”是还没查到或没填的，灰色单独列出来。</div></div>`}
+  <div class="small">“不明”是还没查到或没填的，灰色单独列出来。点任何一条，下面只列出相关的放生记录。</div></div>`}
 function spEditor(d){const rows=spRows({ex:d.ex||{}});if(!rows.length)rows.push({n:'',c:null,u:'只',note:''});
   const names=[...new Set([...seen().filter(i=>i.sec==='species').map(i=>i.title),...seen().filter(i=>i.sec==='timeline').flatMap(i=>spRows(i).map(x=>x.n))].filter(Boolean))];
   const opt=(v,arr,o)=>`<option value="">${o}</option>`+arr.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')+(v&&!arr.includes(v)&&v!=='不明'?`<option selected value="__o">其他：${esc(v)}（可在下面改）</option>`:'<option value="__o">其他（自己写）</option>');
@@ -108,6 +108,7 @@ function secPage(sec){
   <select id="sort" aria-label="排序"><option value="pnew">${sec==='calendar'?'按日期（从近到远）':'最新发布'}</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
 </div>
   ${filtersHTML(sec)}${extra}
+  ${sec==='timeline'&&S.stF?`<div class="stfbar" id="stHit"><span>只看${ST_N[S.stF.by]||''}「${esc(S.stF.k)}」的放生记录</span><button type="button" class="btn ghost" data-stfx="1">清除</button></div>`:''}
   <div class="selbar"><span>${list.length} 条</span><button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
@@ -116,8 +117,8 @@ const logRow=a=>`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT
 function homePage(){
   const ps=seen(),recent=ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
   const lv=S.last[S.me]||'',neu=member()?ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
-  const atme=member()?ps.flatMap(i=>[...i.cmts.map(c=>({...c,it:i})),...i.notes.flatMap(n=>[{...n,it:i},...n.rep.map(r=>({...r,it:i}))])]).filter(c=>c.t.includes('@'+nm(S.me))).sort((a,b)=>b.at.localeCompare(a.at)):[];
-  const box=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>有人 @ 你（${atme.length}）</h2>${atme.length?`<ul>${atme.map(c=>`<li><button data-goto="${c.it.id}">${esc(anm(c.by,c.it))}：${esc(c.t.slice(0,40))}</button> <span class="small">${esc(c.at.slice(5,16))}</span></li>`).join('')}</ul>`:'<div class="small">暂时没有</div>'}</div>
+  const atme=member()?ps.flatMap(i=>[...i.cmts.map(c=>({...c,it:i})),...i.notes.flatMap(n=>[{...n,it:i,_n:n.id},...n.rep.map(r=>({...r,it:i,_n:n.id}))])]).filter(c=>c.t.includes('@'+nm(S.me))).sort((a,b)=>b.at.localeCompare(a.at)):[];
+  const box=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>有人 @ 你（${atme.length}）</h2>${atme.length?`<ul>${atme.map(c=>`<li><button ${c._n?`data-jn="${c.it.id}:${c._n}"`:`data-goto="${c.it.id}"`}>${esc(anm(c.by,c.it))}：${esc(c.t.slice(0,40))}</button> <span class="small">${esc(c.at.slice(5,16))}</span></li>`).join('')}</ul>`:'<div class="small">暂时没有</div>'}</div>
   <div class="place"><h2>你上次来之后（${esc(lv.slice(5,10))} 以后）有 ${neu.length} 条新动态</h2>${neu.length?`<ul>${neu.slice(0,6).map(a=>`<li><button data-goto="${a.it.id}">${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</button></li>`).join('')}</ul>`:'<div class="small">没有新内容</div>'}</div></div>`:'';
   const pins=(S.pins[S.me]||[]).filter(x=>SEC[x]),stars=(S.stars[S.me]||[]).map(find).filter(x=>x&&!x.del&&(member()||x.vis==='public'));
   const mine=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>我置顶的栏目</h2>${pins.length?`<div class="chips">${pins.map(x=>`<button data-p="${x}">${esc(SEC[x].n)} <span class="small">${seen().filter(i=>i.sec===x).length}</span></button>`).join('')}</div>`:'<div class="small">在任何栏目页点“置顶到首页”，常用的就会出现在这里。</div>'}</div><div class="place"><h2>我收藏的（${stars.length}）</h2>${stars.length?`<ul>${stars.map(x=>`<li><button data-goto="${x.id}">${esc(x.title)}</button> <span class="small">${esc(SEC[x.sec].n)}</span></li>`).join('')}</ul>`:'<div class="small">在任何条目上点“☆ 收藏”，就会出现在这里。</div>'}</div></div>`:'';
@@ -233,7 +234,7 @@ let tt;function toast(x){const t=$('toast');$('toastT').textContent=x;t.classLis
 function sheet(title,body,foot){$('shB').onclick=null;$('shB').onchange=null;$('shB').oninput=null;$('shT').textContent=title;$('shB').innerHTML=body;$('shF').innerHTML=foot;$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('shB').querySelector('textarea,input,button')?.focus(),60)}
 function close(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic=''}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
@@ -260,7 +261,7 @@ function form(sec,it){
   ${f('fP','地点',d.place)}
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px">${f('fD1','开始日期',d.d1,'date')}${f('fD2','结束日期（可不填）',d.d2,'date')}</div>
   ${f('fG','标签（逗号或空格分开）',d.tags.join('，'))}
-  <label>谁能看<select id="fV"><option value="group"${d.vis==='group'?' selected':''}>只给组内</option><option value="public"${d.vis==='public'?' selected':''}>公开</option></select></label>
+  <label>谁能看${canMng(it)?'':'<span class="small">（只有发布人和管理员能改）</span>'}<select id="fV"${canMng(it)?'':' disabled'}><option value="group"${d.vis==='group'?' selected':''}>只给组内</option><option value="public"${d.vis==='public'?' selected':''}>公开</option></select></label>
   <label class="chk"><input type="checkbox" id="fA"${d.anon?' checked':''}>匿名发布（不显示你的名字）</label>
   <p class="small" style="margin:0">${it?'保存后会记下修改日期，原始添加日期不变。':'会自动标上你的名字和今天的日期。'}</p>`,
   `<button class="btn ghost" id="fCancel">取消</button><button class="btn acc" id="fOk">${it?'保存修改':'添加'}</button>`);
