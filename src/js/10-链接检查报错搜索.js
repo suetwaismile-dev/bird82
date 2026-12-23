@@ -4,7 +4,7 @@ HOOK.backup.push(()=>{const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id]
   const last=Object.values(L).map(l=>l.at).sort().pop();
   const row=i=>`<li><button class="clt" data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(L[i.id].note)}${i.snap?' · 有网页存档':''}</span></li>`;
   return `<section class="place" style="margin-top:16px"><h2 style="margin:0">网页链接检查</h2>
-  ${S.linkOK===false?'<div class="small">要先在 Supabase 跑「SQL_要跑的全部」第 8 段，并换上新的 files 函数，才能每周自动检查。</div>':`<div class="small">每周一凌晨自动把所有资料的“原始来源”链接打开一遍，看还在不在。${last?'上次检查：'+esc(last)+'。':'还没检查过。'}${its.length?` 能打开 ${ok.length} 个，可能失效 ${dead.length} 个，没打开 ${uns.length} 个。`:''}</div>
+  ${S.linkOK===false?'<div class="small">每周自动检查暂时没开，请告诉管理员。</div>':`<div class="small">每周一凌晨自动把所有资料的“原始来源”链接打开一遍，看还在不在。${last?'上次检查：'+esc(last)+'。':'还没检查过。'}${its.length?` 能打开 ${ok.length} 个，可能失效 ${dead.length} 个，没打开 ${uns.length} 个。`:''}</div>
   ${dead.length?`<div class="sec" style="margin-top:8px">可能失效的（${dead.length}）</div><ul style="margin:0;padding-left:18px">${dead.map(row).join('')}</ul>`:''}
   ${uns.length?`<details class="fold"><summary>自动检查没打开的（${uns.length}）：网站不让程序看，或者在国外打不开，不一定是失效了</summary><ul style="margin:0;padding-left:18px">${uns.map(row).join('')}</ul></details>`:''}
   ${ADMIN.includes(S.me)?'<div><button class="btn lineb" type="button" id="linkGo">现在检查一遍</button></div>':''}`}</section>`});
@@ -17,7 +17,7 @@ const ERR_ZH=[
   [/row-level security|permission denied|insufficient_privilege|42501/i,'没有权限做这件事：一般只有发布人或管理员能改、能删'],
   [/duplicate key|23505/i,'这条已经有了，不用重复添加'],
   [/Requested function was not found|Function not found/i,'后台的 files 函数还没部署：请管理员在 Supabase 换上最新版并点 Deploy'],
-  [/Could not find the (table|function|column)|does not exist|PGRST20[2-5]|42P01|42883|42703|schema cache/i,'数据库还缺一段设置：请管理员在 Supabase 重跑「SQL_要跑的全部」'],
+  [/Could not find the (table|function|column)|does not exist|PGRST20[2-5]|42P01|42883|42703|schema cache/i,'数据库还缺一点设置，请告诉管理员'],
   [/Payload Too Large|too large|exceeds the maximum/i,'文件太大了：单个文件不能超过 2 GB，视频可以先压缩或剪短'],
   [/WORKER_LIMIT|wall ?clock|CPU time|timed? ?out|statement timeout|57014|Gateway Timeout/i,'服务器处理太久没回应：大文件可以拆小一点，或者过一会儿再试'],
   [/Email not confirmed/i,'邮箱还没确认：去邮箱点一下确认链接，再回来登录'],

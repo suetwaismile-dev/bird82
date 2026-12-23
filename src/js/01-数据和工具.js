@@ -26,14 +26,16 @@ const today=()=>nowStr().slice(0,10);
 
 const PEOPLE0={smile:'Smile',lin:'小林',jie:'阿杰',mia:'Mia'};
 let PCOL={};
-const pc=k=>PCOL[k]||'#64748b';
+/* 组员颜色只认 #开头的色号，别的一律用灰色（防止有人往颜色里塞别的东西） */
+const okHex=v=>/^#[0-9a-f]{3,8}$/i.test(String(v||''));
+const pc=k=>okHex(PCOL[k])?PCOL[k]:'#64748b';
 /* 匿名发布的资料：发布人自己的修改、留言、划线也不显示名字和颜色 */
 const isAnonBy=(by,it)=>!!(it&&it.anon&&by===it.by);
 const anm=(by,it)=>isAnonBy(by,it)?'匿名发布人':nm(by);
 const adot=(k,it)=>isAnonBy(k,it)?dot(''):dot(k);
 const dot=k=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${pc(k)};margin-right:5px" aria-hidden="true"></span>`;
 let uid=100;
-const I=(sec,o)=>({id:uid++,sec,cols:[],links:[],snap:null,del:null,lang:'zh',tr:'',title:'',sum:'',body:'',src:'',place:'',d1:'',d2:'',topic:'',tags:[],vis:'group',anon:false,by:'smile',at:'',ed:'',ex:{},files:[],cmts:[],notes:[],hist:[],...o});
+const I=(sec,o)=>({id:uid++,sec,cols:[],links:[],snap:null,del:null,lang:'zh',tr:'',title:'',sum:'',body:'',src:'',place:'',d1:'',d2:'',topic:'',tags:[],vis:'group',anon:false,by:'',at:'',ed:'',ex:{},files:[],cmts:[],notes:[],hist:[],...o});
 const FV=(name,vers)=>({name,vers:vers.map(([s,at,by])=>({s,at,by}))});
 const NT=(body,q,o)=>{const s=body.indexOf(q);return {id:uid++,s,e:s+q.length,q,rep:[],...o}};
 const FIELD='上午 9 点到 11 点在东侧湖边观察。\n看到两拨人放生，共约 40 只麻雀和 6 只八哥，笼子都是统一的竹笼。\n放出后大约一半的麻雀飞不远，落在旁边灌木里。\n有人在旁边收空笼，可能和卖鸟的是一伙的，下次重点看。';
@@ -83,7 +85,7 @@ function custTheme(c){
 }
 
 function custBtn(){const c=Object.assign({},CUST0,S.cust&&S.cust[S.me]),on=(S.th&&S.th[S.me])==='custom',T=custTheme(c);return `<button class="tp" data-theme="custom" aria-pressed="${on}"><span class="tsw"><i style="background:${T.l.sea}"></i><i style="background:${T.l.bg}"></i><i style="background:${T.l.acc}"></i><i style="background:${T.l.on}"></i><i style="background:${T.d.bg}"></i></span><b>自定义 · 调色盘</b><span>挑三个颜色，其余和夜间版自动配好</span></button>`}
-function custPanel(){if((S.th&&S.th[S.me])!=='custom')return '';const c=Object.assign({},CUST0,S.cust&&S.cust[S.me]),T=custTheme(c);
+function custPanel(){if((S.th&&S.th[S.me])!=='custom')return '';const c=Object.assign({},CUST0,S.cust&&S.cust[S.me]);for(const k in CUST0)if(!/^#[0-9a-f]{6}$/i.test(String(c[k]||'')))c[k]=CUST0[k];const T=custTheme(c);
 return `<div class="cpan"><div class="cpk">${[['side','侧栏和顶栏'],['acc','强调色（按钮、当前栏目）'],['bg','底色']].map(([k,n])=>`<label class="cpi"><input type="color" data-cc="${k}" value="${c[k]}"><span>${n}<small>${c[k]}</small></span></label>`).join('')}</div>
 <div class="small" id="cadj">${T.adj.length?'为了字看得清，我自动调了：'+T.adj.map(esc).join('；')+'。':'这组颜色字都看得清，没有改动。'}</div>
 <div class="row"><button class="btn" data-ccreset="1">恢复默认颜色</button><span class="small">只改你自己看到的样子；白天和夜间都会跟着变。</span></div></div>`}
@@ -101,7 +103,7 @@ const starred=id=>(S.stars[S.me]||[]).includes(id);
 const pinned=sec=>(S.pins[S.me]||[]).includes(sec);
 const edits=it=>it.hist.filter((h,i)=>!(i===0&&h.w==='添加'));
 const seen=()=>S.items.filter(i=>!i.del&&(member()||i.vis==='public'));
-const actions=it=>[{t:'add',by:it.by,at:it.at,w:'添加'},...it.hist.slice(1).map(h=>({t:'edit',by:h.by,at:h.at,w:h.w})),...it.cmts.map(c=>({t:'cmt',by:c.by,at:c.at,w:'留言：'+c.t})),...it.notes.flatMap(n=>[{t:'cmt',by:n.by,at:n.at,w:'划线'+n.k+'：'+n.t},...n.rep.map(r=>({t:'cmt',by:r.by,at:r.at,w:'回复划线：'+r.t}))])];
+const actions=it=>[{t:'add',by:it.by,at:it.at,w:'添加'},...edits(it).map(h=>({t:'edit',by:h.by,at:h.at,w:h.w})),...it.cmts.map(c=>({t:'cmt',by:c.by,at:c.at,w:'留言：'+c.t})),...it.notes.flatMap(n=>[{t:'cmt',by:n.by,at:n.at,w:'划线'+n.k+'：'+n.t},...n.rep.map(r=>({t:'cmt',by:r.by,at:r.at,w:'回复划线：'+r.t}))])];
 const ACT={add:'添加',edit:'修改',cmt:'留言'};
 const lastEd=it=>it.ed||it.at;
 /* 自动摘要：在浏览器里从正文挑最有代表性的一两句，不联网、不花钱 */
@@ -144,7 +146,7 @@ function filtered(sec){
   if(S.from)a=a.filter(i=>(i.d2||i.d1||i.at.slice(0,10))>=S.from);
   if(S.to)a=a.filter(i=>(i.d1||i.at.slice(0,10))<=S.to);
   if(S.mem.length||S.act.length)a=a.filter(i=>actions(i).some(x=>(!S.mem.length||S.mem.includes(x.by))&&(!S.act.length||S.act.includes(x.t))&&!(S.mem.length&&isAnonBy(x.by,i))));
-  const f={pnew:(x,y)=>y.at.localeCompare(x.at),pold:(x,y)=>x.at.localeCompare(y.at),enew:(x,y)=>lastEd(y).localeCompare(lastEd(x)),eold:(x,y)=>lastEd(x).localeCompare(lastEd(y)),dnew:(x,y)=>(y.d1||'').localeCompare(x.d1||'')}[S.sort];
+  const f={pnew:(x,y)=>y.at.localeCompare(x.at),pold:(x,y)=>x.at.localeCompare(y.at),enew:(x,y)=>lastEd(y).localeCompare(lastEd(x)),eold:(x,y)=>lastEd(x).localeCompare(lastEd(y)),dnew:(x,y)=>(y.d1||'').localeCompare(x.d1||'')}[S.sort]||((x,y)=>y.at.localeCompare(x.at));
   if(sec==='calendar'&&S.sort==='pnew')return a.sort((x,y)=>(x.d1||'').localeCompare(y.d1||''));
   return a.sort(f);
 }

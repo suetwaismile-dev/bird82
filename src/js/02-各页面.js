@@ -19,7 +19,7 @@ const itDate=it=>it.d1||(it.at||'').slice(0,10);
 function casesPage(){
   const cs=S.cases||[],c=cs.find(x=>x.id===S.caseId);
   if(!c)return `<div class="ph"><h1>案件</h1><p class="desc">每个寺庙或事件一页，自动把相关的放生记录、人物、法条、待办等收在一起，按时间排成一条线。</p></div>
-  ${member()&&S.casesOK===false?'<div class="empty">案件名单要先在 Supabase 跑一段 SQL（「SQL_要跑的全部」第 6 段）才能保存。</div>':''}
+  ${member()&&S.casesOK===false?'<div class="empty">案件名单暂时存不了，请告诉管理员。</div>':''}
   ${member()&&S.casesOK!==false?`<div class="tools"><button class="btn acc" id="caseNew">+ 新建案件</button><span class="small">案件名单全组共用；每个案件可以加几个别名（比如“龙华古寺”），写成别名的资料也会算进来。</span></div>`:''}
   ${cs.length?`<div class="places">${cs.map(c=>{const n=caseItems(c).length;return `<button class="place" style="text-align:left;cursor:pointer" data-case="${c.id}"><h2 style="margin:0">${esc(c.n)}</h2><div class="small">${n} 条资料${(c.al||[]).length?' · 也叫：'+c.al.map(esc).join('、'):''}</div></button>`}).join('')}</div>`:'<div class="empty"><b>还没有案件。</b><br>点“新建案件”，比如“龙华寺”。</div>'}`;
   const hits=caseItems(c),byS={};hits.forEach(([it])=>(byS[it.sec]=byS[it.sec]||[]).push(it));
@@ -29,7 +29,7 @@ function casesPage(){
   <div class="chips" style="margin:6px 0 14px">${SECS.filter(s=>byS[s.id]).map(s=>`<button data-casesec="${s.id}" aria-pressed="${S.caseSec===s.id}">${s.n} ${byS[s.id].length}</button>`).join('')}${S.caseSec?'<button data-casesec="">全部</button>':''}</div>
   <h2 style="margin:0 0 8px">时间线</h2>
   <div class="caseline">${tl.filter(([it])=>!S.caseSec||it.sec===S.caseSec).map(([it,h])=>`<div class="cl"><span class="cld">${esc(itDate(it))}</span><div class="clb"><button class="clt" data-goto="${it.id}">${esc(it.title)}</button><span class="small">${esc(SEC[it.sec].n)}${h==='auto'?' · 写到了名字，自动算进来':''}</span></div></div>`).join('')||'<div class="empty">还没有相关资料。</div>'}</div>`}
-function caseEdit(c){const isNew=!c;c=c||{id:Math.max(0,...(S.cases||[]).map(x=>x.id))+1,n:'',al:[]};
+function caseEdit(c){const isNew=!c;c=c||{id:Math.max(0,...(S.cases||[]).map(x=>x.id),...S.items.flatMap(i=>(i.ex&&i.ex.cases)||[]).filter(Number.isFinite))+1,n:'',al:[]};
   sheet(isNew?'新建案件':'改「'+c.n+'」',`<label>名字<input type="text" id="cN" value="${esc(c.n)}" placeholder="比如：龙华寺"></label><label>别名（用顿号或逗号分开，可不填）<input type="text" id="cA" value="${esc((c.al||[]).join('、'))}" placeholder="比如：龙华古寺、龙华禅寺"></label><div class="small">资料里写到名字或任何一个别名，就会自动算进这个案件；也可以在资料的“修改”里手动选。</div>`,`${isNew?'':'<button class="btn ghost" id="cDel">删除这个案件</button>'}<button class="btn acc" id="cOk">保存</button>`);
   $('cOk').onclick=()=>{const n=$('cN').value.trim();if(!n){toast('名字要填');return}const al=$('cA').value.split(/[、，,;；\n]+/).map(x=>x.trim()).filter(x=>x&&x!==n);
     for(const w of [n,...al]){const dup=(S.cases||[]).find(x=>x.id!==c.id&&caseNames(x).includes(w));if(dup){toast('「'+w+'」已经是案件「'+dup.n+'」的名字或别名了');return}}
@@ -103,7 +103,7 @@ function secPage(sec){
   if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">法律缺口对照表</div><div class="small" style="margin-bottom:6px">每个缺口对上相关法条、条款和修改意见，一张表看完，可以导出 Excel 或 Word。</div><button class="btn lineb" data-p="gaptable">打开对照表</button></div><div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
   if(sec==='contacts')extra=ctTabs();
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
-  if(sec==='calendar'){const up=seen().filter(i=>i.sec==='calendar'&&i.d1>=today()).sort((a,b)=>a.d1.localeCompare(b.d1));extra=up.length?`<div class="rank"><div class="sec">接下来最近的一场</div><div><b>${esc(up[0].title)}</b>，${esc(up[0].d1)}，<span class="days">${(()=>{const d=Math.ceil((new Date(up[0].d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d?'还有 '+d+' 天':'就是今天'})()}</span></div></div>`:''}
+  if(sec==='calendar')extra=(typeof calView==='function'?calNext()+calView():'');
   return `<div class="ph"><h1>${s.n}</h1><p class="desc">${s.d}</p><div class="zz">${s.z}</div>${member()?`<div style="margin-top:10px"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div>
   <div class="tools"><input class="grow" type="search" id="pq" placeholder="在「${s.n}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">${sec==='calendar'?'按日期（从近到远）':'最新发布'}</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
@@ -206,7 +206,7 @@ function backupPage(){
   return `<div class="ph"><h1>导入与备份</h1><p class="desc">资料一次导进来，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
   <div class="places">
   ${ADMIN.includes(S.me)?`<div class="place"><h2>导入资料</h2><div class="small">用整理好的导入表，把资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。</div><div><button class="btn ghost" id="impBtn">导入资料</button></div></div>`:''}
-  ${ADMIN.includes(S.me)?`<div class="place"><h2>从备份恢复一条</h2><div class="small">误删、彻底删除了也能找回来：在备份仓库里下载那条资料的备份文件（或者每天的完整备份），放进来选一条就行。步骤在“备份恢复步骤”那份说明里。</div><div><button class="btn ghost" id="rstBtn">选备份文件</button></div></div>`:''}
+  ${ADMIN.includes(S.me)?`<div class="place"><h2>从备份恢复一条</h2><div class="small">误删、彻底删除了也能找回来：在备份仓库里打开那条资料的备份，复制粘贴进来，或者下载文件再选进来，都行。步骤在“备份恢复步骤”那份说明里。</div><div><button class="btn ghost" id="rstBtn">粘贴或选备份</button></div></div>`:''}
   <div class="place"><h2>备份</h2><div class="small">每次有人发帖、留言、划线或修改，都会马上同步一份到私密仓库；每天凌晨 3 点再完整导出一次。每条内容只有一个备份文件，更新时覆盖，仓库会记下每次改了什么。文件本来就在私密仓库里。</div></div>
   <div class="place"><h2>保持在线</h2><div>每天自动访问一次</div><div class="small">免费的 Supabase 项目一周没人用会暂停。自动访问能避免这种情况；万一暂停了，在 Supabase 后台点一下就能恢复，一年内都可以。</div></div>
   <div class="place"><h2>导出</h2><div class="small">每个栏目页右上角的“导出”能把这一栏下载成 Word、PDF、Markdown、Excel 或 CSV；附件在每条资料里下载。</div></div>

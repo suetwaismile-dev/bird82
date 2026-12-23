@@ -59,9 +59,17 @@ async function savePriv(it,pv){
 /* ===== 从备份恢复一条（管理员）：放进备份仓库里的 data/items/编号.json，或者每天的 full-export.json ===== */
 function restoreSheet(){
   sheet('从备份恢复一条',`<p class="small" style="margin:0">放进一条资料的备份文件（data/items/编号.json），或者每天的完整备份（full-export.json）。还在回收站的会直接拿回来；彻底删除了的会按原来的编号，连留言、划线、修改记录和附件一起放回去。</p>
+  <div class="sec" style="margin-top:4px">方法一：直接粘贴</div>
+  <p class="small" style="margin:0">在 GitHub 上打开那条的 .json，点右上角的“Copy raw file”（两个方块的图标），回来粘在下面。</p>
+  <textarea id="rstT" rows="5" placeholder="把复制的内容粘在这里" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea>
+  <button class="btn acc" type="button" id="rstP">读取粘贴的内容</button>
+  <div class="sec" style="margin-top:10px">方法二：选下载好的文件</div>
   <label class="btn ghost" style="display:grid;place-items:center;min-height:56px">选备份文件<input type="file" id="rstF" accept=".json,application/json" hidden></label><div id="rstOut"></div>`,'<button class="btn ghost" id="rstNo">关闭</button>');
   $('rstNo').onclick=close;
-  $('rstF').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(err){$('rstOut').innerHTML='<p class="small">这个文件读不出来，不是备份文件。</p>';return}
+  $('rstF').onchange=async e=>{const f=e.target.files[0];if(!f)return;rstRead(await f.text(),'文件')};
+  $('rstP').onclick=()=>{const t=$('rstT').value.trim();if(!t){toast('先把复制的内容粘进框里');$('rstT').focus();return}rstRead(t,'粘贴的内容')};
+  /* 粘贴时偶尔会多出前后的空白或别的字：只取第一个 { 到最后一个 } 之间 */
+  const rstRead=(txt,what)=>{let j;const a=txt.indexOf('{'),z=txt.lastIndexOf('}');try{j=JSON.parse(a>=0&&z>a?txt.slice(a,z+1):txt)}catch(err){$('rstOut').innerHTML=`<p class="small">${what}读不出来，不是备份。粘贴的话，要从第一个 { 一直复制到最后一个 }。</p>`;return}
     let docs=[];
     if(Array.isArray(j.items)){const by=(t,k='item_id')=>{const m={};(j[t]||[]).forEach(x=>(m[x[k]]=m[x[k]]||[]).push(x));return m};const C=by('comments'),N=by('notes'),H=by('history'),F=by('files'),P=Object.fromEntries((j.item_private||[]).map(x=>[x.item_id,x.data||{}]));
       docs=j.items.map(i=>({...i,private:P[i.id]||{},comments:C[i.id]||[],notes:N[i.id]||[],history:H[i.id]||[],files:F[i.id]||[]}))}
@@ -75,15 +83,15 @@ function restoreSheet(){
     $('rstOut').onclick=async ev=>{const b=ev.target.closest('[data-rst]');if(!b)return;const d=docs.find(x=>String(x.id)===b.dataset.rst);if(!d)return;
       b.disabled=true;b.querySelector('span').textContent='正在恢复……';
       const r=await sb.rpc('restore_item',{doc:d});
-      if(r.error){b.disabled=false;const m=String(r.error.message||r.error);b.querySelector('span').textContent=(r.error.code==='PGRST202'||/restore_item/.test(m))?'要先在 Supabase 跑 SQL 第 12 段，这个功能才能用':'没恢复成：'+zhErr(m);return}
+      if(r.error){b.disabled=false;const m=String(r.error.message||r.error);b.querySelector('span').textContent=(r.error.code==='PGRST202'||/restore_item/.test(m))?'这个功能暂时用不了，请告诉管理员':'没恢复成：'+zhErr(m);return}
       close();toast('《'+d.title+'》已经恢复');await load();render();go(d.sec);const it=find(d.id);if(it){revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}}}}
 /* ===== 旧版本和一键退回：每次改内容前，数据库先存一份旧的（SQL 第 13 段，最多留 20 版，只有组员看得到） ===== */
 async function versSheet(it){
   if(!it)return;sheet('旧版本','<p class="small">正在读……</p>','<button class="btn ghost" id="vsNo">关闭</button>');$('vsNo').onclick=close;
   const r=await sb.from('item_versions').select('id,data,replaced_at,replaced_by').eq('item_id',it.id).order('id',{ascending:false}).limit(20);
   const put=h=>{if($('shT').textContent==='旧版本')$('shB').innerHTML=`<div class="small" style="margin-bottom:6px">《${esc(it.title)}》</div>`+h};
-  if(r.error){put(/item_versions|42P01|PGRST20/.test(String(r.error.code)+String(r.error.message))?'<p>要先在 Supabase 跑 SQL 第 13 段，之后每次有人改内容，改之前的样子都会留一份，就能在这里退回。</p>':'<p>没读到：'+esc(zhErr(r.error.message||r.error))+'</p>');return}
-  const vs=r.data||[];if(!vs.length){put('<p>还没有旧版本。从跑完 SQL 第 13 段以后，每次有人改内容就会留一份。</p>');return}
+  if(r.error){put(/item_versions|42P01|PGRST20/.test(String(r.error.code)+String(r.error.message))?'<p>旧版本暂时看不到，请告诉管理员。</p>':'<p>没读到：'+esc(zhErr(r.error.message||r.error))+'</p>');return}
+  const vs=r.data||[];if(!vs.length){put('<p>还没有旧版本。以后每次有人改内容，改之前的样子都会留一份。</p>');return}
   const cur=rowOf(it),lbl=k=>FLBL0[k]||(k==='ex'?'字段':k);
   const diffK=o=>Object.keys(cur).filter(k=>k!=='snap'&&JSON.stringify(cur[k])!==JSON.stringify(o[k])).map(lbl);
   put(`<p class="small" style="margin:0">最近 ${vs.length} 版，最新的在上面。退回以后，现在的样子也会留一份，随时可以再退回来。</p>${vs.map((v,i)=>{const o=srvRow(v.data),d=diffK(o);return `<div class="place" style="margin-top:8px"><div class="small">${esc(fmt(v.replaced_at))} 被 ${esc(anm(v.replaced_by,it)||'有人')} 改掉之前的样子</div><div><b>${esc(o.title)}</b></div><div class="small">${esc(String(o.body||o.summary||'').slice(0,80))}${String(o.body||'').length>80?'……':''}</div><div class="small">和现在不一样的地方：${d.length?esc(d.join('、')):'没有（和现在一样）'}</div>

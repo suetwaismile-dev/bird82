@@ -37,16 +37,16 @@ const isNetErr=e=>{const m=String(e&&(e.message||e)||'');return (typeof navigato
 const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
 function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
   const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
-  if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,priv:privOf(it),cm,no,hi})}return out}
+  if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,bdel:!!it._del,priv:privOf(it),cm,no,hi})}return out}
 /* 打开网页时，要先把上次没存上的改动读回来，才能再写这份记录；不然一开始的保存会把它清空 */
 let PEND_READY=false;
-function savePending(){try{if(typeof localStorage==='undefined'||!PEND_READY)return;const p=localChanges(),d={},x=extraPending();DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length||x)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d,x}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
+function savePending(){try{if(typeof localStorage==='undefined'||!PEND_READY)return;const p=localChanges(),d={},x=extraPending();DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length||x)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d,x}));else localStorage.removeItem(pendKey())}catch(e){console.error(e);if(/quota/i.test(String(e&&(e.name+e.message)))&&!savePending.warned){savePending.warned=1;toast('这台设备的存储空间满了，没网时的改动可能存不住：清一下浏览器缓存，或者先联网')}}}
 function applyPending(){try{applyPending0()}finally{PEND_READY=true}}
 function applyPending0(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j)return;let n=0;
   const d=j.d||{};let nd=0;DQ.forEach(k=>{(d[k]||[]).forEach(id=>{const q=S[k]||(S[k]=[]);if(!q.includes(id)){q.push(id);nd++}})});if(nd){hideDeleted();n+=nd}
   const nx=applyExtra(j.x);
   if(!j.p||!j.p.length){if(nd||nx){toast(nx?'上次没存上的改动，正在补存':'上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
-  for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};it.ex={...it.ex,...(p.priv||{})};
+  for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};else if(!p.del&&p.bdel&&it.del)it.del=null;/* 没网时从回收站恢复的，也要补上 */it.ex={...it.ex,...(p.priv||{})};
     const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{if(!has(it.notes,x.cid))it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[],_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});n++}
   if(n){toast('上次没存上的 '+n+' 条改动，正在补存');queueSync();render()}}catch(e){console.error(e)}}
 function netUI(){if(typeof document==='undefined')return;let b=document.getElementById('netbar');const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||NET.fail;

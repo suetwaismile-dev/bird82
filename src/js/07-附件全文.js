@@ -58,7 +58,7 @@ function usageWarn(){if(!USAGE||!ME||!ADMIN.includes(ME.id))return [];const w=[]
   return w}
 const uBar=(v,max)=>{const p=Math.min(100,Math.round(v/max*100));return `<div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0"><div style="height:100%;width:${p}%;background:${p>=80?'var(--acc)':'var(--mut)'}"></div></div>`};
 HOOK.settings.push(()=>{const isA=ME&&ADMIN.includes(ME.id);if(!isA)return '';const U=USAGE;
-  const dbRow=U&&U.db?`<div><b>数据库</b>（文字、留言、划线、修改记录）：${fmtB(U.db.db)} / 500 MB${uBar(U.db.db,LIM.db)}<span class="small">${U.db.items} 条资料、${U.db.files} 个附件记录、${U.db.members} 个组员</span></div>`:U&&U.dbErr==='sql'?'<div class="small">数据库用量：要先在 Supabase 跑「SQL_要跑的全部」第 7 段。</div>':'';
+  const dbRow=U&&U.db?`<div><b>数据库</b>（文字、留言、划线、修改记录）：${fmtB(U.db.db)} / 500 MB${uBar(U.db.db,LIM.db)}<span class="small">${U.db.items} 条资料、${U.db.files} 个附件记录、${U.db.members} 个组员</span></div>`:U&&U.dbErr==='sql'?'<div class="small">数据库用量暂时看不到。</div>':'';
   const g=U&&U.gh;const ghRow=g?`<div style="margin-top:10px"><b>附件</b>（存在私密仓库的 Release 里）：${g.files} 个文件，共 ${fmtB(g.bytes)}${g.snaps?`，其中网页存档 ${g.snaps} 份`:''}<div class="small">总量不限，单个文件不能超过 2 GB。GitHub 规定每批最多 1000 个文件，这一批已有 ${g.lastRelease} 个，满了会自动开下一批（现在共 ${g.releases} 批）。</div></div>
     <div style="margin-top:10px"><b>备份仓库本身</b>（每天的备份）：${fmtB((g.repoKB||0)*1024)} / 建议 1 GB 以内${uBar((g.repoKB||0)*1024,LIM.repo)}</div>`:U&&U.ghErr?'<div class="small" style="margin-top:10px">附件用量：要先把 files 函数换成最新版并 Deploy。</div>':'';
   return `<section class="place" style="margin-top:16px"><h2 style="margin:0">用量（只有管理员看得到）</h2>

@@ -13,7 +13,7 @@ const foldLines=b=>{const cpl=foldCPL();return String(b||'').split('\n').reduce(
 function foldCut(b,lim){/* 尽量停在句号、问号、换行这些地方，读起来不会断在半句 */
   const end=foldAt(b,lim),lo=Math.floor(end*.75);let best=-1;
   for(let i=lo;i<end;i++)if(/[。！？!?；;\n]/.test(b[i]))best=i+1;
-  const cut=best>0?best:end;return b.slice(0,cut).replace(/\s+$/,'').length||cut}
+  let cut=best>0?best:end;if(cut>0&&/[\uD800-\uDBFF]/.test(b[cut-1]||''))cut--;return b.slice(0,cut).replace(/\s+$/,'').length||cut}
 const needFold=b=>foldLines(b)>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */

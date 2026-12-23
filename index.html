@@ -11,7 +11,7 @@
 
 <style>@media (prefers-color-scheme:dark){#boot{background:#000!important;color:#ededed!important}}</style>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbf2e2,#170d07);--card:light-dark(#fffaf2,#22130a);--ink:light-dark(#2b170b,#efe1cb);--mut:light-dark(#6b513c,#c8a888);--line:light-dark(#efdec2,#3b2517);--soft:light-dark(#f7e9d3,#2c190d);--sea:light-dark(#23130a,#120904);--sideink:light-dark(#f6e6cc,#f6e6cc);--sidemut:light-dark(#c9a27a,#b8946c);--sideblk:light-dark(#e0a85c,#e0a85c);--on:light-dark(#f6b93b,#f6b93b);--onink:light-dark(#23130a,#23130a);--acc:light-dark(#b8530a,#f28a24);--accink:light-dark(#ffffff,#1f1109);--accs:light-dark(#fdebd6,#3a2210);--lock:light-dark(#9a4a0c,#ffbe7a);--pub:light-dark(#4f7a1f,#a6d46a);--pubbg:light-dark(#eef5e0,#22301a);--hl:light-dark(#ffd98c,#5e3a12);--bar:light-dark(#f6b93b,#f6b93b);--acct:light-dark(#b8530a,#f28a24);--onbar:light-dark(transparent,transparent)}
+:root{color-scheme:light dark;--pop:light-dark(#fffaf2,#22130a);--bg:light-dark(#fbf2e2,#170d07);--card:light-dark(#fffaf2,#22130a);--ink:light-dark(#2b170b,#efe1cb);--mut:light-dark(#6b513c,#c8a888);--line:light-dark(#efdec2,#3b2517);--soft:light-dark(#f7e9d3,#2c190d);--sea:light-dark(#23130a,#120904);--sideink:light-dark(#f6e6cc,#f6e6cc);--sidemut:light-dark(#c9a27a,#b8946c);--sideblk:light-dark(#e0a85c,#e0a85c);--on:light-dark(#f6b93b,#f6b93b);--onink:light-dark(#23130a,#23130a);--acc:light-dark(#b8530a,#f28a24);--accink:light-dark(#ffffff,#1f1109);--accs:light-dark(#fdebd6,#3a2210);--lock:light-dark(#9a4a0c,#ffbe7a);--pub:light-dark(#4f7a1f,#a6d46a);--pubbg:light-dark(#eef5e0,#22301a);--hl:light-dark(#ffd98c,#5e3a12);--bar:light-dark(#f6b93b,#f6b93b);--acct:light-dark(#b8530a,#f28a24);--onbar:light-dark(transparent,transparent)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
@@ -384,6 +384,20 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 #main .fsel{margin-left:auto;white-space:nowrap}
 #lmap{position:relative;z-index:0;isolation:isolate}
 .plundo{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* 放生日历 */
+.calbox{margin:0 0 12px}.calbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.calbar b{font-size:1.05rem}
+.cgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}.cw{text-align:center;font-size:.8rem;color:var(--mut);padding:2px 0}
+.cd{display:flex;flex-direction:column;align-items:stretch;gap:1px;min-height:86px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font:inherit;text-align:left;cursor:pointer;overflow:hidden}
+.cd:hover{border-color:var(--acc)}.cd.out{opacity:.45}.cd.today{outline:2px solid var(--acc);outline-offset:-2px}
+.cdn{font-weight:700;font-size:.95rem;line-height:1.1}.cdl{font-size:.72rem;color:var(--mut);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.cd.fest .cdl{color:var(--acc);font-weight:700}
+.cly{font-size:.68rem;color:var(--mut);border:1px dashed var(--line);border-radius:6px;padding:0 3px;align-self:flex-start}
+.cde{display:flex;flex-direction:column;gap:2px;margin-top:2px}.ev{font-style:normal;font-size:.72rem;line-height:1.25;padding:1px 4px;border-radius:5px;border:1px solid transparent;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ev-cal{background:color-mix(in srgb,var(--acc) 18%,transparent);border-color:color-mix(in srgb,var(--acc) 45%,transparent)}.ev.calc{background:transparent;border-style:dashed}
+.ev-tl{background:color-mix(in srgb,var(--mut) 16%,transparent);color:var(--mut)}.ev-todo{background:color-mix(in srgb,#c0392b 14%,transparent);border-color:color-mix(in srgb,#c0392b 40%,transparent)}.ev-field{background:color-mix(in srgb,#2f7fa8 15%,transparent);border-color:color-mix(in srgb,#2f7fa8 40%,transparent)}.ev.more{color:var(--mut)}
+.dotl{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;vertical-align:middle;border:1px solid var(--line)}.dotl.ev-cal{background:color-mix(in srgb,var(--acc) 40%,transparent)}
+.cweek{display:flex;flex-direction:column;gap:4px}.cwrow{display:grid;grid-template-columns:54px 1fr;gap:6px;align-items:stretch}.cwd{display:flex;flex-direction:column;justify-content:center;font-size:.8rem;color:var(--mut)}.cwd b{color:var(--ink);font-size:.95rem}.cweek .cd{min-height:54px}.cweek .ev{white-space:normal}
+@media (max-width:600px){.cd{min-height:64px;padding:3px}.cgrid .ev{font-size:.62rem;padding:0 2px}.cgrid .cdl{font-size:.62rem}}
+.cweek .cdn{display:none}
 </style>
 </head>
 <body>
@@ -438,14 +452,16 @@ const today=()=>nowStr().slice(0,10);
 
 const PEOPLE0={smile:'Smile',lin:'小林',jie:'阿杰',mia:'Mia'};
 let PCOL={};
-const pc=k=>PCOL[k]||'#64748b';
+/* 组员颜色只认 #开头的色号，别的一律用灰色（防止有人往颜色里塞别的东西） */
+const okHex=v=>/^#[0-9a-f]{3,8}$/i.test(String(v||''));
+const pc=k=>okHex(PCOL[k])?PCOL[k]:'#64748b';
 /* 匿名发布的资料：发布人自己的修改、留言、划线也不显示名字和颜色 */
 const isAnonBy=(by,it)=>!!(it&&it.anon&&by===it.by);
 const anm=(by,it)=>isAnonBy(by,it)?'匿名发布人':nm(by);
 const adot=(k,it)=>isAnonBy(k,it)?dot(''):dot(k);
 const dot=k=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${pc(k)};margin-right:5px" aria-hidden="true"></span>`;
 let uid=100;
-const I=(sec,o)=>({id:uid++,sec,cols:[],links:[],snap:null,del:null,lang:'zh',tr:'',title:'',sum:'',body:'',src:'',place:'',d1:'',d2:'',topic:'',tags:[],vis:'group',anon:false,by:'smile',at:'',ed:'',ex:{},files:[],cmts:[],notes:[],hist:[],...o});
+const I=(sec,o)=>({id:uid++,sec,cols:[],links:[],snap:null,del:null,lang:'zh',tr:'',title:'',sum:'',body:'',src:'',place:'',d1:'',d2:'',topic:'',tags:[],vis:'group',anon:false,by:'',at:'',ed:'',ex:{},files:[],cmts:[],notes:[],hist:[],...o});
 const FV=(name,vers)=>({name,vers:vers.map(([s,at,by])=>({s,at,by}))});
 const NT=(body,q,o)=>{const s=body.indexOf(q);return {id:uid++,s,e:s+q.length,q,rep:[],...o}};
 const FIELD='上午 9 点到 11 点在东侧湖边观察。\n看到两拨人放生，共约 40 只麻雀和 6 只八哥，笼子都是统一的竹笼。\n放出后大约一半的麻雀飞不远，落在旁边灌木里。\n有人在旁边收空笼，可能和卖鸟的是一伙的，下次重点看。';
@@ -495,7 +511,7 @@ function custTheme(c){
 }
 
 function custBtn(){const c=Object.assign({},CUST0,S.cust&&S.cust[S.me]),on=(S.th&&S.th[S.me])==='custom',T=custTheme(c);return `<button class="tp" data-theme="custom" aria-pressed="${on}"><span class="tsw"><i style="background:${T.l.sea}"></i><i style="background:${T.l.bg}"></i><i style="background:${T.l.acc}"></i><i style="background:${T.l.on}"></i><i style="background:${T.d.bg}"></i></span><b>自定义 · 调色盘</b><span>挑三个颜色，其余和夜间版自动配好</span></button>`}
-function custPanel(){if((S.th&&S.th[S.me])!=='custom')return '';const c=Object.assign({},CUST0,S.cust&&S.cust[S.me]),T=custTheme(c);
+function custPanel(){if((S.th&&S.th[S.me])!=='custom')return '';const c=Object.assign({},CUST0,S.cust&&S.cust[S.me]);for(const k in CUST0)if(!/^#[0-9a-f]{6}$/i.test(String(c[k]||'')))c[k]=CUST0[k];const T=custTheme(c);
 return `<div class="cpan"><div class="cpk">${[['side','侧栏和顶栏'],['acc','强调色（按钮、当前栏目）'],['bg','底色']].map(([k,n])=>`<label class="cpi"><input type="color" data-cc="${k}" value="${c[k]}"><span>${n}<small>${c[k]}</small></span></label>`).join('')}</div>
 <div class="small" id="cadj">${T.adj.length?'为了字看得清，我自动调了：'+T.adj.map(esc).join('；')+'。':'这组颜色字都看得清，没有改动。'}</div>
 <div class="row"><button class="btn" data-ccreset="1">恢复默认颜色</button><span class="small">只改你自己看到的样子；白天和夜间都会跟着变。</span></div></div>`}
@@ -513,7 +529,7 @@ const starred=id=>(S.stars[S.me]||[]).includes(id);
 const pinned=sec=>(S.pins[S.me]||[]).includes(sec);
 const edits=it=>it.hist.filter((h,i)=>!(i===0&&h.w==='添加'));
 const seen=()=>S.items.filter(i=>!i.del&&(member()||i.vis==='public'));
-const actions=it=>[{t:'add',by:it.by,at:it.at,w:'添加'},...it.hist.slice(1).map(h=>({t:'edit',by:h.by,at:h.at,w:h.w})),...it.cmts.map(c=>({t:'cmt',by:c.by,at:c.at,w:'留言：'+c.t})),...it.notes.flatMap(n=>[{t:'cmt',by:n.by,at:n.at,w:'划线'+n.k+'：'+n.t},...n.rep.map(r=>({t:'cmt',by:r.by,at:r.at,w:'回复划线：'+r.t}))])];
+const actions=it=>[{t:'add',by:it.by,at:it.at,w:'添加'},...edits(it).map(h=>({t:'edit',by:h.by,at:h.at,w:h.w})),...it.cmts.map(c=>({t:'cmt',by:c.by,at:c.at,w:'留言：'+c.t})),...it.notes.flatMap(n=>[{t:'cmt',by:n.by,at:n.at,w:'划线'+n.k+'：'+n.t},...n.rep.map(r=>({t:'cmt',by:r.by,at:r.at,w:'回复划线：'+r.t}))])];
 const ACT={add:'添加',edit:'修改',cmt:'留言'};
 const lastEd=it=>it.ed||it.at;
 /* 自动摘要：在浏览器里从正文挑最有代表性的一两句，不联网、不花钱 */
@@ -556,7 +572,7 @@ function filtered(sec){
   if(S.from)a=a.filter(i=>(i.d2||i.d1||i.at.slice(0,10))>=S.from);
   if(S.to)a=a.filter(i=>(i.d1||i.at.slice(0,10))<=S.to);
   if(S.mem.length||S.act.length)a=a.filter(i=>actions(i).some(x=>(!S.mem.length||S.mem.includes(x.by))&&(!S.act.length||S.act.includes(x.t))&&!(S.mem.length&&isAnonBy(x.by,i))));
-  const f={pnew:(x,y)=>y.at.localeCompare(x.at),pold:(x,y)=>x.at.localeCompare(y.at),enew:(x,y)=>lastEd(y).localeCompare(lastEd(x)),eold:(x,y)=>lastEd(x).localeCompare(lastEd(y)),dnew:(x,y)=>(y.d1||'').localeCompare(x.d1||'')}[S.sort];
+  const f={pnew:(x,y)=>y.at.localeCompare(x.at),pold:(x,y)=>x.at.localeCompare(y.at),enew:(x,y)=>lastEd(y).localeCompare(lastEd(x)),eold:(x,y)=>lastEd(x).localeCompare(lastEd(y)),dnew:(x,y)=>(y.d1||'').localeCompare(x.d1||'')}[S.sort]||((x,y)=>y.at.localeCompare(x.at));
   if(sec==='calendar'&&S.sort==='pnew')return a.sort((x,y)=>(x.d1||'').localeCompare(y.d1||''));
   return a.sort(f);
 }
@@ -670,7 +686,7 @@ const itDate=it=>it.d1||(it.at||'').slice(0,10);
 function casesPage(){
   const cs=S.cases||[],c=cs.find(x=>x.id===S.caseId);
   if(!c)return `<div class="ph"><h1>案件</h1><p class="desc">每个寺庙或事件一页，自动把相关的放生记录、人物、法条、待办等收在一起，按时间排成一条线。</p></div>
-  ${member()&&S.casesOK===false?'<div class="empty">案件名单要先在 Supabase 跑一段 SQL（「SQL_要跑的全部」第 6 段）才能保存。</div>':''}
+  ${member()&&S.casesOK===false?'<div class="empty">案件名单暂时存不了，请告诉管理员。</div>':''}
   ${member()&&S.casesOK!==false?`<div class="tools"><button class="btn acc" id="caseNew">+ 新建案件</button><span class="small">案件名单全组共用；每个案件可以加几个别名（比如“龙华古寺”），写成别名的资料也会算进来。</span></div>`:''}
   ${cs.length?`<div class="places">${cs.map(c=>{const n=caseItems(c).length;return `<button class="place" style="text-align:left;cursor:pointer" data-case="${c.id}"><h2 style="margin:0">${esc(c.n)}</h2><div class="small">${n} 条资料${(c.al||[]).length?' · 也叫：'+c.al.map(esc).join('、'):''}</div></button>`}).join('')}</div>`:'<div class="empty"><b>还没有案件。</b><br>点“新建案件”，比如“龙华寺”。</div>'}`;
   const hits=caseItems(c),byS={};hits.forEach(([it])=>(byS[it.sec]=byS[it.sec]||[]).push(it));
@@ -680,7 +696,7 @@ function casesPage(){
   <div class="chips" style="margin:6px 0 14px">${SECS.filter(s=>byS[s.id]).map(s=>`<button data-casesec="${s.id}" aria-pressed="${S.caseSec===s.id}">${s.n} ${byS[s.id].length}</button>`).join('')}${S.caseSec?'<button data-casesec="">全部</button>':''}</div>
   <h2 style="margin:0 0 8px">时间线</h2>
   <div class="caseline">${tl.filter(([it])=>!S.caseSec||it.sec===S.caseSec).map(([it,h])=>`<div class="cl"><span class="cld">${esc(itDate(it))}</span><div class="clb"><button class="clt" data-goto="${it.id}">${esc(it.title)}</button><span class="small">${esc(SEC[it.sec].n)}${h==='auto'?' · 写到了名字，自动算进来':''}</span></div></div>`).join('')||'<div class="empty">还没有相关资料。</div>'}</div>`}
-function caseEdit(c){const isNew=!c;c=c||{id:Math.max(0,...(S.cases||[]).map(x=>x.id))+1,n:'',al:[]};
+function caseEdit(c){const isNew=!c;c=c||{id:Math.max(0,...(S.cases||[]).map(x=>x.id),...S.items.flatMap(i=>(i.ex&&i.ex.cases)||[]).filter(Number.isFinite))+1,n:'',al:[]};
   sheet(isNew?'新建案件':'改「'+c.n+'」',`<label>名字<input type="text" id="cN" value="${esc(c.n)}" placeholder="比如：龙华寺"></label><label>别名（用顿号或逗号分开，可不填）<input type="text" id="cA" value="${esc((c.al||[]).join('、'))}" placeholder="比如：龙华古寺、龙华禅寺"></label><div class="small">资料里写到名字或任何一个别名，就会自动算进这个案件；也可以在资料的“修改”里手动选。</div>`,`${isNew?'':'<button class="btn ghost" id="cDel">删除这个案件</button>'}<button class="btn acc" id="cOk">保存</button>`);
   $('cOk').onclick=()=>{const n=$('cN').value.trim();if(!n){toast('名字要填');return}const al=$('cA').value.split(/[、，,;；\n]+/).map(x=>x.trim()).filter(x=>x&&x!==n);
     for(const w of [n,...al]){const dup=(S.cases||[]).find(x=>x.id!==c.id&&caseNames(x).includes(w));if(dup){toast('「'+w+'」已经是案件「'+dup.n+'」的名字或别名了');return}}
@@ -754,7 +770,7 @@ function secPage(sec){
   if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">法律缺口对照表</div><div class="small" style="margin-bottom:6px">每个缺口对上相关法条、条款和修改意见，一张表看完，可以导出 Excel 或 Word。</div><button class="btn lineb" data-p="gaptable">打开对照表</button></div><div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
   if(sec==='contacts')extra=ctTabs();
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
-  if(sec==='calendar'){const up=seen().filter(i=>i.sec==='calendar'&&i.d1>=today()).sort((a,b)=>a.d1.localeCompare(b.d1));extra=up.length?`<div class="rank"><div class="sec">接下来最近的一场</div><div><b>${esc(up[0].title)}</b>，${esc(up[0].d1)}，<span class="days">${(()=>{const d=Math.ceil((new Date(up[0].d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d?'还有 '+d+' 天':'就是今天'})()}</span></div></div>`:''}
+  if(sec==='calendar')extra=(typeof calView==='function'?calNext()+calView():'');
   return `<div class="ph"><h1>${s.n}</h1><p class="desc">${s.d}</p><div class="zz">${s.z}</div>${member()?`<div style="margin-top:10px"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div>
   <div class="tools"><input class="grow" type="search" id="pq" placeholder="在「${s.n}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">${sec==='calendar'?'按日期（从近到远）':'最新发布'}</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
@@ -857,7 +873,7 @@ function backupPage(){
   return `<div class="ph"><h1>导入与备份</h1><p class="desc">资料一次导进来，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
   <div class="places">
   ${ADMIN.includes(S.me)?`<div class="place"><h2>导入资料</h2><div class="small">用整理好的导入表，把资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。</div><div><button class="btn ghost" id="impBtn">导入资料</button></div></div>`:''}
-  ${ADMIN.includes(S.me)?`<div class="place"><h2>从备份恢复一条</h2><div class="small">误删、彻底删除了也能找回来：在备份仓库里下载那条资料的备份文件（或者每天的完整备份），放进来选一条就行。步骤在“备份恢复步骤”那份说明里。</div><div><button class="btn ghost" id="rstBtn">选备份文件</button></div></div>`:''}
+  ${ADMIN.includes(S.me)?`<div class="place"><h2>从备份恢复一条</h2><div class="small">误删、彻底删除了也能找回来：在备份仓库里打开那条资料的备份，复制粘贴进来，或者下载文件再选进来，都行。步骤在“备份恢复步骤”那份说明里。</div><div><button class="btn ghost" id="rstBtn">粘贴或选备份</button></div></div>`:''}
   <div class="place"><h2>备份</h2><div class="small">每次有人发帖、留言、划线或修改，都会马上同步一份到私密仓库；每天凌晨 3 点再完整导出一次。每条内容只有一个备份文件，更新时覆盖，仓库会记下每次改了什么。文件本来就在私密仓库里。</div></div>
   <div class="place"><h2>保持在线</h2><div>每天自动访问一次</div><div class="small">免费的 Supabase 项目一周没人用会暂停。自动访问能避免这种情况；万一暂停了，在 Supabase 后台点一下就能恢复，一年内都可以。</div></div>
   <div class="place"><h2>导出</h2><div class="small">每个栏目页右上角的“导出”能把这一栏下载成 Word、PDF、Markdown、Excel 或 CSV；附件在每条资料里下载。</div></div>
@@ -1461,7 +1477,7 @@ mapPage=function(){
   ${S.mapPick?`<div class="note" style="margin:10px 0">在地图上点一下「${esc(S.mapPick)}」的位置，点完会先问你确认。 <button class="btn ghost" id="mpX">取消</button></div>`:''}
   ${ed&&no.length?`<div class="note" style="margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>还有 <b>${no.length}</b> 个地点没在地图上。</span><button class="btn acc" type="button" id="geoAll">一键自动找位置</button><span class="small">会一个个去 OpenStreetMap 找，找到的先列出来给你确认，不会直接标上。</span></div>`:''}
   <div id="lmap" style="height:min(60vh,560px);border-radius:14px;border:1px solid var(--line);margin-top:10px;background:var(--card)"><p class="small" style="padding:12px">地图加载中……</p></div>
-  <p class="small" style="margin:6px 0 0">底图来自 OpenStreetMap，免费、不用注册。在上海打不开底图的话，开 VPN 再刷新。${member()&&!S.placesOK?' 定位功能要先在 Supabase 跑一段 SQL 才能用。':''}</p>
+  <p class="small" style="margin:6px 0 0">底图来自 OpenStreetMap，免费、不用注册。在上海打不开底图的话，开 VPN 再刷新。${member()&&!S.placesOK?' 定位功能暂时用不了，请告诉管理员。':''}</p>
   ${sim.length?`<h2 style="margin-top:18px">可能是同一个地方（${sim.length} 组）</h2><p class="small" style="margin:0 0 8px">名字很像、或者在地图上离得很近。合并以后，别的名字会当成别名，资料里写的字不会改，只是在地图和这页上放在一起算。</p><div class="places">${sim.map((g,gi)=>`<div class="place"><div class="small">选一个当正式名字：</div>${g.map((n,k)=>`<label class="ck"><input type="radio" name="sim${gi}" value="${esc(n)}" ${k===0?'checked':''}>${esc(n)} <span class="small">${(plRaw()[n]||0)} 条${plCoord(n)?' · 已定位':''}</span></label>`).join('')}<div class="chips" style="margin-top:6px"><button type="button" data-msim="${gi}">合并成一个</button><button type="button" data-mnot="${gi}">不是同一个</button></div></div>`).join('')}</div>`:''}
   ${no.length?`<h2 style="margin-top:18px">还没定位的地点（${no.length}）</h2><div class="places">${no.map(row).join('')}</div>`:''}
   ${has.length?`<h2 style="margin-top:18px">已经在地图上的地点（${has.length}）</h2><div class="places">${has.map(row).join('')}</div>`:''}
@@ -1638,16 +1654,16 @@ const isNetErr=e=>{const m=String(e&&(e.message||e)||'');return (typeof navigato
 const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
 function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
   const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
-  if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,priv:privOf(it),cm,no,hi})}return out}
+  if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,bdel:!!it._del,priv:privOf(it),cm,no,hi})}return out}
 /* 打开网页时，要先把上次没存上的改动读回来，才能再写这份记录；不然一开始的保存会把它清空 */
 let PEND_READY=false;
-function savePending(){try{if(typeof localStorage==='undefined'||!PEND_READY)return;const p=localChanges(),d={},x=extraPending();DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length||x)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d,x}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
+function savePending(){try{if(typeof localStorage==='undefined'||!PEND_READY)return;const p=localChanges(),d={},x=extraPending();DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length||x)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d,x}));else localStorage.removeItem(pendKey())}catch(e){console.error(e);if(/quota/i.test(String(e&&(e.name+e.message)))&&!savePending.warned){savePending.warned=1;toast('这台设备的存储空间满了，没网时的改动可能存不住：清一下浏览器缓存，或者先联网')}}}
 function applyPending(){try{applyPending0()}finally{PEND_READY=true}}
 function applyPending0(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j)return;let n=0;
   const d=j.d||{};let nd=0;DQ.forEach(k=>{(d[k]||[]).forEach(id=>{const q=S[k]||(S[k]=[]);if(!q.includes(id)){q.push(id);nd++}})});if(nd){hideDeleted();n+=nd}
   const nx=applyExtra(j.x);
   if(!j.p||!j.p.length){if(nd||nx){toast(nx?'上次没存上的改动，正在补存':'上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
-  for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};it.ex={...it.ex,...(p.priv||{})};
+  for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};else if(!p.del&&p.bdel&&it.del)it.del=null;/* 没网时从回收站恢复的，也要补上 */it.ex={...it.ex,...(p.priv||{})};
     const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{if(!has(it.notes,x.cid))it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[],_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});n++}
   if(n){toast('上次没存上的 '+n+' 条改动，正在补存');queueSync();render()}}catch(e){console.error(e)}}
 function netUI(){if(typeof document==='undefined')return;let b=document.getElementById('netbar');const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||NET.fail;
@@ -1744,7 +1760,7 @@ function usageWarn(){if(!USAGE||!ME||!ADMIN.includes(ME.id))return [];const w=[]
   return w}
 const uBar=(v,max)=>{const p=Math.min(100,Math.round(v/max*100));return `<div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0"><div style="height:100%;width:${p}%;background:${p>=80?'var(--acc)':'var(--mut)'}"></div></div>`};
 HOOK.settings.push(()=>{const isA=ME&&ADMIN.includes(ME.id);if(!isA)return '';const U=USAGE;
-  const dbRow=U&&U.db?`<div><b>数据库</b>（文字、留言、划线、修改记录）：${fmtB(U.db.db)} / 500 MB${uBar(U.db.db,LIM.db)}<span class="small">${U.db.items} 条资料、${U.db.files} 个附件记录、${U.db.members} 个组员</span></div>`:U&&U.dbErr==='sql'?'<div class="small">数据库用量：要先在 Supabase 跑「SQL_要跑的全部」第 7 段。</div>':'';
+  const dbRow=U&&U.db?`<div><b>数据库</b>（文字、留言、划线、修改记录）：${fmtB(U.db.db)} / 500 MB${uBar(U.db.db,LIM.db)}<span class="small">${U.db.items} 条资料、${U.db.files} 个附件记录、${U.db.members} 个组员</span></div>`:U&&U.dbErr==='sql'?'<div class="small">数据库用量暂时看不到。</div>':'';
   const g=U&&U.gh;const ghRow=g?`<div style="margin-top:10px"><b>附件</b>（存在私密仓库的 Release 里）：${g.files} 个文件，共 ${fmtB(g.bytes)}${g.snaps?`，其中网页存档 ${g.snaps} 份`:''}<div class="small">总量不限，单个文件不能超过 2 GB。GitHub 规定每批最多 1000 个文件，这一批已有 ${g.lastRelease} 个，满了会自动开下一批（现在共 ${g.releases} 批）。</div></div>
     <div style="margin-top:10px"><b>备份仓库本身</b>（每天的备份）：${fmtB((g.repoKB||0)*1024)} / 建议 1 GB 以内${uBar((g.repoKB||0)*1024,LIM.repo)}</div>`:U&&U.ghErr?'<div class="small" style="margin-top:10px">附件用量：要先把 files 函数换成最新版并 Deploy。</div>':'';
   return `<section class="place" style="margin-top:16px"><h2 style="margin:0">用量（只有管理员看得到）</h2>
@@ -1850,7 +1866,7 @@ HOOK.backup.push(()=>{const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id]
   const last=Object.values(L).map(l=>l.at).sort().pop();
   const row=i=>`<li><button class="clt" data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(L[i.id].note)}${i.snap?' · 有网页存档':''}</span></li>`;
   return `<section class="place" style="margin-top:16px"><h2 style="margin:0">网页链接检查</h2>
-  ${S.linkOK===false?'<div class="small">要先在 Supabase 跑「SQL_要跑的全部」第 8 段，并换上新的 files 函数，才能每周自动检查。</div>':`<div class="small">每周一凌晨自动把所有资料的“原始来源”链接打开一遍，看还在不在。${last?'上次检查：'+esc(last)+'。':'还没检查过。'}${its.length?` 能打开 ${ok.length} 个，可能失效 ${dead.length} 个，没打开 ${uns.length} 个。`:''}</div>
+  ${S.linkOK===false?'<div class="small">每周自动检查暂时没开，请告诉管理员。</div>':`<div class="small">每周一凌晨自动把所有资料的“原始来源”链接打开一遍，看还在不在。${last?'上次检查：'+esc(last)+'。':'还没检查过。'}${its.length?` 能打开 ${ok.length} 个，可能失效 ${dead.length} 个，没打开 ${uns.length} 个。`:''}</div>
   ${dead.length?`<div class="sec" style="margin-top:8px">可能失效的（${dead.length}）</div><ul style="margin:0;padding-left:18px">${dead.map(row).join('')}</ul>`:''}
   ${uns.length?`<details class="fold"><summary>自动检查没打开的（${uns.length}）：网站不让程序看，或者在国外打不开，不一定是失效了</summary><ul style="margin:0;padding-left:18px">${uns.map(row).join('')}</ul></details>`:''}
   ${ADMIN.includes(S.me)?'<div><button class="btn lineb" type="button" id="linkGo">现在检查一遍</button></div>':''}`}</section>`});
@@ -1863,7 +1879,7 @@ const ERR_ZH=[
   [/row-level security|permission denied|insufficient_privilege|42501/i,'没有权限做这件事：一般只有发布人或管理员能改、能删'],
   [/duplicate key|23505/i,'这条已经有了，不用重复添加'],
   [/Requested function was not found|Function not found/i,'后台的 files 函数还没部署：请管理员在 Supabase 换上最新版并点 Deploy'],
-  [/Could not find the (table|function|column)|does not exist|PGRST20[2-5]|42P01|42883|42703|schema cache/i,'数据库还缺一段设置：请管理员在 Supabase 重跑「SQL_要跑的全部」'],
+  [/Could not find the (table|function|column)|does not exist|PGRST20[2-5]|42P01|42883|42703|schema cache/i,'数据库还缺一点设置，请告诉管理员'],
   [/Payload Too Large|too large|exceeds the maximum/i,'文件太大了：单个文件不能超过 2 GB，视频可以先压缩或剪短'],
   [/WORKER_LIMIT|wall ?clock|CPU time|timed? ?out|statement timeout|57014|Gateway Timeout/i,'服务器处理太久没回应：大文件可以拆小一点，或者过一会儿再试'],
   [/Email not confirmed/i,'邮箱还没确认：去邮箱点一下确认链接，再回来登录'],
@@ -1895,7 +1911,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 19:07（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 20:37（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -1994,7 +2010,7 @@ async function runImport(xf,log,files,picks){
   const rows=await parseBook(xf);const M=buildMatch(rows,files||[],picks||{});
   const have=new Set(S.items.map(i=>i.sec+'\u0000'+i.title));
   const LANG={'英文':'en','日文':'ja','其他外文':'other'};
-  let caseMsg='';if(rows.caseList&&rows.caseList.length){if(!S.casesOK){caseMsg='案件名单页没导进去：数据库里还没有案件名单（要先跑 SQL 第 6 段）。'}else{const r=mergeCases(rows.caseList);progUI({phase:'正在合并案件名单……'});log('正在合并案件名单……');try{await listSave(LISTS.cases)}catch(e){caseMsg='案件名单没存上：'+zhErr(e.message||e)+'。'}if(!caseMsg)caseMsg=`案件名单：新建 ${r.add} 个案件，给已有的 ${r.upd} 个补了别名。`}}
+  let caseMsg='';if(rows.caseList&&rows.caseList.length){if(!S.casesOK){caseMsg='案件名单页没导进去：案件名单暂时存不了，请告诉管理员。'}else{const r=mergeCases(rows.caseList);progUI({phase:'正在合并案件名单……'});log('正在合并案件名单……');try{await listSave(LISTS.cases)}catch(e){caseMsg='案件名单没存上：'+zhErr(e.message||e)+'。'}if(!caseMsg)caseMsg=`案件名单：新建 ${r.add} 个案件，给已有的 ${r.upd} 个补了别名。`}}
   const caseUnknown=new Map();let caseFilled=0;
   let done=0,skip=0,added=0,stopped=false;const missing=[],big=[],failed=[],made=[];IMPORT.cancel=false;
   const P={phase:'',i:0,n:rows.length,fi:0,fn:[...M.map.values()].reduce((a,v)=>a+v.length,0),cur:'',pct:null};const upd=()=>progUI(P);
@@ -2162,7 +2178,7 @@ const foldLines=b=>{const cpl=foldCPL();return String(b||'').split('\n').reduce(
 function foldCut(b,lim){/* 尽量停在句号、问号、换行这些地方，读起来不会断在半句 */
   const end=foldAt(b,lim),lo=Math.floor(end*.75);let best=-1;
   for(let i=lo;i<end;i++)if(/[。！？!?；;\n]/.test(b[i]))best=i+1;
-  const cut=best>0?best:end;return b.slice(0,cut).replace(/\s+$/,'').length||cut}
+  let cut=best>0?best:end;if(cut>0&&/[\uD800-\uDBFF]/.test(b[cut-1]||''))cut--;return b.slice(0,cut).replace(/\s+$/,'').length||cut}
 const needFold=b=>foldLines(b)>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
@@ -2463,9 +2479,17 @@ async function savePriv(it,pv){
 /* ===== 从备份恢复一条（管理员）：放进备份仓库里的 data/items/编号.json，或者每天的 full-export.json ===== */
 function restoreSheet(){
   sheet('从备份恢复一条',`<p class="small" style="margin:0">放进一条资料的备份文件（data/items/编号.json），或者每天的完整备份（full-export.json）。还在回收站的会直接拿回来；彻底删除了的会按原来的编号，连留言、划线、修改记录和附件一起放回去。</p>
+  <div class="sec" style="margin-top:4px">方法一：直接粘贴</div>
+  <p class="small" style="margin:0">在 GitHub 上打开那条的 .json，点右上角的“Copy raw file”（两个方块的图标），回来粘在下面。</p>
+  <textarea id="rstT" rows="5" placeholder="把复制的内容粘在这里" style="width:100%;font-family:ui-monospace,Menlo,monospace;font-size:13px"></textarea>
+  <button class="btn acc" type="button" id="rstP">读取粘贴的内容</button>
+  <div class="sec" style="margin-top:10px">方法二：选下载好的文件</div>
   <label class="btn ghost" style="display:grid;place-items:center;min-height:56px">选备份文件<input type="file" id="rstF" accept=".json,application/json" hidden></label><div id="rstOut"></div>`,'<button class="btn ghost" id="rstNo">关闭</button>');
   $('rstNo').onclick=close;
-  $('rstF').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(err){$('rstOut').innerHTML='<p class="small">这个文件读不出来，不是备份文件。</p>';return}
+  $('rstF').onchange=async e=>{const f=e.target.files[0];if(!f)return;rstRead(await f.text(),'文件')};
+  $('rstP').onclick=()=>{const t=$('rstT').value.trim();if(!t){toast('先把复制的内容粘进框里');$('rstT').focus();return}rstRead(t,'粘贴的内容')};
+  /* 粘贴时偶尔会多出前后的空白或别的字：只取第一个 { 到最后一个 } 之间 */
+  const rstRead=(txt,what)=>{let j;const a=txt.indexOf('{'),z=txt.lastIndexOf('}');try{j=JSON.parse(a>=0&&z>a?txt.slice(a,z+1):txt)}catch(err){$('rstOut').innerHTML=`<p class="small">${what}读不出来，不是备份。粘贴的话，要从第一个 { 一直复制到最后一个 }。</p>`;return}
     let docs=[];
     if(Array.isArray(j.items)){const by=(t,k='item_id')=>{const m={};(j[t]||[]).forEach(x=>(m[x[k]]=m[x[k]]||[]).push(x));return m};const C=by('comments'),N=by('notes'),H=by('history'),F=by('files'),P=Object.fromEntries((j.item_private||[]).map(x=>[x.item_id,x.data||{}]));
       docs=j.items.map(i=>({...i,private:P[i.id]||{},comments:C[i.id]||[],notes:N[i.id]||[],history:H[i.id]||[],files:F[i.id]||[]}))}
@@ -2479,15 +2503,15 @@ function restoreSheet(){
     $('rstOut').onclick=async ev=>{const b=ev.target.closest('[data-rst]');if(!b)return;const d=docs.find(x=>String(x.id)===b.dataset.rst);if(!d)return;
       b.disabled=true;b.querySelector('span').textContent='正在恢复……';
       const r=await sb.rpc('restore_item',{doc:d});
-      if(r.error){b.disabled=false;const m=String(r.error.message||r.error);b.querySelector('span').textContent=(r.error.code==='PGRST202'||/restore_item/.test(m))?'要先在 Supabase 跑 SQL 第 12 段，这个功能才能用':'没恢复成：'+zhErr(m);return}
+      if(r.error){b.disabled=false;const m=String(r.error.message||r.error);b.querySelector('span').textContent=(r.error.code==='PGRST202'||/restore_item/.test(m))?'这个功能暂时用不了，请告诉管理员':'没恢复成：'+zhErr(m);return}
       close();toast('《'+d.title+'》已经恢复');await load();render();go(d.sec);const it=find(d.id);if(it){revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}}}}
 /* ===== 旧版本和一键退回：每次改内容前，数据库先存一份旧的（SQL 第 13 段，最多留 20 版，只有组员看得到） ===== */
 async function versSheet(it){
   if(!it)return;sheet('旧版本','<p class="small">正在读……</p>','<button class="btn ghost" id="vsNo">关闭</button>');$('vsNo').onclick=close;
   const r=await sb.from('item_versions').select('id,data,replaced_at,replaced_by').eq('item_id',it.id).order('id',{ascending:false}).limit(20);
   const put=h=>{if($('shT').textContent==='旧版本')$('shB').innerHTML=`<div class="small" style="margin-bottom:6px">《${esc(it.title)}》</div>`+h};
-  if(r.error){put(/item_versions|42P01|PGRST20/.test(String(r.error.code)+String(r.error.message))?'<p>要先在 Supabase 跑 SQL 第 13 段，之后每次有人改内容，改之前的样子都会留一份，就能在这里退回。</p>':'<p>没读到：'+esc(zhErr(r.error.message||r.error))+'</p>');return}
-  const vs=r.data||[];if(!vs.length){put('<p>还没有旧版本。从跑完 SQL 第 13 段以后，每次有人改内容就会留一份。</p>');return}
+  if(r.error){put(/item_versions|42P01|PGRST20/.test(String(r.error.code)+String(r.error.message))?'<p>旧版本暂时看不到，请告诉管理员。</p>':'<p>没读到：'+esc(zhErr(r.error.message||r.error))+'</p>');return}
+  const vs=r.data||[];if(!vs.length){put('<p>还没有旧版本。以后每次有人改内容，改之前的样子都会留一份。</p>');return}
   const cur=rowOf(it),lbl=k=>FLBL0[k]||(k==='ex'?'字段':k);
   const diffK=o=>Object.keys(cur).filter(k=>k!=='snap'&&JSON.stringify(cur[k])!==JSON.stringify(o[k])).map(lbl);
   put(`<p class="small" style="margin:0">最近 ${vs.length} 版，最新的在上面。退回以后，现在的样子也会留一份，随时可以再退回来。</p>${vs.map((v,i)=>{const o=srvRow(v.data),d=diffK(o);return `<div class="place" style="margin-top:8px"><div class="small">${esc(fmt(v.replaced_at))} 被 ${esc(anm(v.replaced_by,it)||'有人')} 改掉之前的样子</div><div><b>${esc(o.title)}</b></div><div class="small">${esc(String(o.body||o.summary||'').slice(0,80))}${String(o.body||'').length>80?'……':''}</div><div class="small">和现在不一样的地方：${d.length?esc(d.join('、')):'没有（和现在一样）'}</div>
@@ -2631,6 +2655,186 @@ async function repZip(btn){const {its}=report(),fs=repFiles(its),tot=fs.reduce((
     toast(`下载好了：Word 和 ${out.length-1-(bad.length?1:0)} 个附件`+(bad.length?`，${bad.length} 个没打包（zip 里有说明）`:''))}
   catch(err){console.error(err);toast('打包出错：'+(err.message||err))}
   finally{btn.disabled=false;btn.textContent=old}}
+/* ===== 放生日历：真正的月历（手机上按周看）、农历和常见放生日、重复规律自动算、图层、我去看看、去年同期、导出到手机日历 =====
+   农历用浏览器自带的中国农历（Intl 的 chinese 历法），不用联网，也不用另外的工具 */
+const CN_NUM='〇一二三四五六七八九十';
+const LMON={'正':1,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'冬':11,'十一':11,'腊':12,'十二':12};
+const LDAY=d=>d<=10?'初'+(d===10?'十':CN_NUM[d]):d<20?'十'+CN_NUM[d-10]:d===20?'二十':d<30?'廿'+CN_NUM[d-20]:'三十';
+const LMNAME=m=>['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'][m];
+let LFMT=null;try{LFMT=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Shanghai'})}catch(e){LFMT=null}
+const LCACHE={};
+/* 公历日期（2026-05-24）→ 农历 {m:4, d:8, leap:false} */
+function lunarOf(ds){if(LCACHE[ds])return LCACHE[ds];if(!LFMT)return null;
+  let p;try{p=LFMT.formatToParts(new Date(ds+'T12:00:00+08:00'))}catch(e){return null}
+  const mp=(p.find(x=>x.type==='month')||{}).value||'',dp=+((p.find(x=>x.type==='day')||{}).value||0);
+  const leap=/闰/.test(mp);let mm=mp.replace(/闰|月/g,'');let m=/^\d+$/.test(mm)?+mm:LMON[mm]||0;
+  const r={m,d:dp,leap};LCACHE[ds]=r;return r}
+const ymdOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addDays=(ds,n)=>{const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+n);return ymdOf(d)};
+/* 某一年里所有日期的农历，按“月-日”找公历日期（只认非闰月） */
+const LYEAR={};
+function lunarIndex(y){if(LYEAR[y])return LYEAR[y];const idx={};let ds=y+'-01-01';
+  for(let i=0;i<400;i++){const l=lunarOf(ds);if(l&&!l.leap){const k=l.m+'-'+l.d;(idx[k]||(idx[k]=[])).push(ds)}ds=addDays(ds,1);if(ds>(y+1)+'-01-31')break}
+  LYEAR[y]=idx;return idx}
+/* 农历某月最后一天（小月没有三十，就用廿九） */
+function lunarToSolar(y,m,d){const idx=lunarIndex(y);let r=idx[m+'-'+d]||[];if(!r.length&&d===30)r=idx[m+'-29']||[];return r.filter(x=>x.startsWith(String(y))||x.startsWith(String(y+1)))}
+/* 节气（清明、冬至、立春），按通用的寿星公式算，误差最多一天 */
+const TERM={'立春':[2,3.87],'清明':[4,4.81],'冬至':[12,21.94]};
+function termDate(y,n){const [m,C]=TERM[n],Y=y%100;const d=Math.floor(Y*0.2422+C)-Math.floor((Y-1)/4);return y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0')}
+
+/* 常见放生日（农历） */
+const FEST=[['观音圣诞',2,19,/观音(菩萨)?(圣诞|诞辰)|观音诞/],['观音成道',6,19,/观音(菩萨)?成道/],['观音出家',9,19,/观音(菩萨)?出家/],
+  ['佛诞',4,8,/佛诞|浴佛|释迦(牟尼佛)?圣诞/],['文殊圣诞',4,4,/文殊/],['普贤圣诞',2,21,/普贤/],['地藏圣诞',7,30,/地藏/],['药师圣诞',9,30,/药师/],
+  ['准提圣诞',3,16,/准提/],['盂兰盆',7,15,/盂兰盆|中元/],['腊八',12,8,/腊八|释迦成道|佛成道/],['弥勒圣诞',1,1,/弥勒/],['阿弥陀佛圣诞',11,17,/阿弥陀/],['大势至圣诞',7,13,/大势至/]];
+const FEST_SHOW=FEST.filter(f=>['观音圣诞','观音成道','观音出家','佛诞','文殊圣诞','普贤圣诞','地藏圣诞','药师圣诞','盂兰盆','腊八'].includes(f[0]));
+const cnNum=s=>{s=String(s).trim();if(/^\d+$/.test(s))return +s;if(s==='十')return 10;if(s.startsWith('廿'))return 20+(cnNum(s.slice(1))||0);if(s.startsWith('三十'))return 30;
+  if(s.startsWith('初'))return cnNum(s.slice(1));if(s.startsWith('十'))return 10+(CN_NUM.indexOf(s[1])||0);if(s.length===2&&s[1]==='十')return CN_NUM.indexOf(s[0])*10;
+  if(s.length===3&&s[1]==='十')return CN_NUM.indexOf(s[0])*10+CN_NUM.indexOf(s[2]);return CN_NUM.indexOf(s)>0?CN_NUM.indexOf(s):0};
+const DTOK='初[一二三四五六七八九十]|十[一二三四五六七八九]?|二十|廿[一二三四五六七八九]?|三十|\\d{1,2}';
+/* 把“重复规律”的文字读成能算的规则；读不懂的部分原样列出来 */
+function parseRepeat(t){t=String(t||'').trim();const rules=[],unknown=[];if(!t)return {rules,unknown};
+  const tmOf=x=>((x.match(/(\d{1,2}[:：]\d{2}(?:\s*[—–~～-]+\s*\d{1,2}[:：]\d{2})?)/)||[])[1]||'').replace(/\s+/g,'');
+  const parts=t.split(/[；;]/).map(x=>x.trim()).filter(Boolean);
+  for(const part of parts){const time=tmOf(part);
+    /* 每月……：初一、十五 / 农历初八 */
+    if(/每月/.test(part)){const ds=[...part.matchAll(new RegExp(DTOK,'g'))].map(m=>cnNum(m[0])).filter(d=>d>=1&&d<=30);
+      if(ds.length){rules.push({k:'mon',days:[...new Set(ds)],name:'每月农历'+ds.map(LDAY).join('、'),time});continue}
+      unknown.push(part);continue}
+    const frags=part.split(/[、，,\/]|暨|及/).map(x=>x.trim()).filter(Boolean);
+    let subj='';
+    for(let fr of frags){let hit=false;const time=tmOf(fr);
+      /* “观音圣诞、成道、出家”这种，后面省掉了“观音” */
+      const sm=fr.match(/(观音|文殊|普贤|地藏|药师|准提|弥勒|阿弥陀|大势至)/);if(sm)subj=sm[1];else if(subj&&/^(圣诞|成道|出家)/.test(fr))fr=subj+fr;
+      /* 括号里写了农历日子：（二月十九）（七月十五 8:00） */
+      const md=[...fr.matchAll(new RegExp('(正|[一二三四五六七八九十]{1,2}|冬|腊)月('+DTOK+')','g'))];
+      const named=FEST.filter(f=>f[3].test(fr));
+      if(md.length){md.forEach(m=>{const mm=LMON[m[1]]||cnNum(m[1]);const dd=cnNum(m[2]);if(mm&&dd){rules.push({k:'lun',m:mm,d:dd,name:(named[0]?named[0][0]:LMNAME(mm)+LDAY(dd)),time});hit=true}})}
+      else if(named.length){const ap=/法会|前后|最后一天|圆满/.test(fr)&&!/诞|成道|出家|盂兰盆|腊八/.test(fr)||/最后一天|圆满/.test(fr);named.forEach(f=>rules.push({k:'lun',m:f[1],d:f[2],name:f[0]+(ap?'（法会多在这天前后）':''),time,approx:ap}));hit=true}
+      const tm=Object.keys(TERM).find(n=>fr.includes(n));
+      if(tm&&!/水陆|法会期间|前后/.test(fr)){rules.push({k:'term',n:tm,name:tm,time});hit=true}
+      else if(tm&&/前后/.test(fr)){rules.push({k:'term',n:tm,name:tm+'前后',time,approx:true});hit=true}
+      if(!hit)unknown.push(fr.replace(/^[（(]|[)）]$/g,''))}}
+  /* 同一天只留一条 */
+  const seen2=new Set(),out=rules.filter(r=>{const k=r.k+(r.m||'')+'-'+(r.d||'')+(r.n||'')+(r.days||[]).join(',');if(seen2.has(k))return false;seen2.add(k);return true});
+  return {rules:out,unknown:[...new Set(unknown)].filter(x=>!/^[\s\d:：（）()—-]*$/.test(x))}}
+/* 某条日历在一个日期范围里的所有日子：写明的日期（实线）+ 按规律算出来的（虚线） */
+function calOcc(it,from,to){const out=[];
+  if(it.d1){let a=it.d1,b=it.d2&&it.d2>=it.d1?it.d2:it.d1,n=0;while(a<=b&&n++<60){if(a>=from&&a<=to)out.push({ds:a,it,src:'set'});a=addDays(a,1)}}
+  const {rules}=parseRepeat(it.ex&&it.ex.repeat);if(!rules.length)return out;
+  const y1=+from.slice(0,4),y2=+to.slice(0,4);
+  for(let y=y1-1;y<=y2;y++)for(const r of rules){let ds=[];
+    if(r.k==='lun')ds=lunarToSolar(y,r.m,r.d);
+    else if(r.k==='term')ds=y>=y1?[termDate(y,r.n)]:[];
+    else if(r.k==='mon')for(let m=1;m<=12;m++)r.days.forEach(d=>ds.push(...lunarToSolar(y,m,d)));
+    ds.filter(d=>d>=from&&d<=to&&!out.some(o=>o.ds===d)).forEach(d=>out.push({ds:d,it,src:'calc',rule:r}))}
+  return out}
+
+/* 图层：放生日历（默认开）、放生记录（过去的，灰色）、待办截止日、田野调查 */
+const CAL_L={cal:['放生日历','开'],tl:['放生记录（过去的）','灰'],todo:['待办截止日',''],field:['田野调查','']};
+const calOn=k=>{const L=S.calL||(S.calL={cal:true});return !!L[k]};
+function calEvents(from,to){const ev=[];const all=seen();
+  if(calOn('cal'))all.filter(i=>i.sec==='calendar').forEach(i=>ev.push(...calOcc(i,from,to).map(o=>({...o,L:'cal'}))));
+  if(calOn('tl'))all.filter(i=>i.sec==='timeline'&&i.d1).forEach(i=>{if(i.d1>=from&&i.d1<=to)ev.push({ds:i.d1,it:i,src:'set',L:'tl'})});
+  if(calOn('todo'))all.filter(i=>i.sec==='todo'&&i.ex&&i.ex.due).forEach(i=>{if(i.ex.due>=from&&i.ex.due<=to)ev.push({ds:i.ex.due,it:i,src:'set',L:'todo'})});
+  if(calOn('field'))all.filter(i=>i.sec==='field'&&i.d1).forEach(i=>{if(i.d1>=from&&i.d1<=to)ev.push({ds:i.d1,it:i,src:'set',L:'field'})});
+  return ev}
+/* 去年同期：去年这个农历日子（前后一天）有放生记录的 */
+function lastYearHits(ds){const l=lunarOf(ds);if(!l)return [];const cands=new Set();
+  /* 往回找大约一年前、农历月份相同、日子差一天以内的那几天（农历年和公历年不对齐，所以按天数找） */
+  for(let k=325;k<=395;k++){const d=addDays(ds,-k),x=lunarOf(d);if(x&&x.m===l.m&&!x.leap&&Math.abs(x.d-l.d)<=1)cands.add(d)}
+  return seen().filter(i=>i.sec==='timeline'&&i.d1&&cands.has(i.d1))}
+const festOf=ds=>{const l=lunarOf(ds);if(!l||l.leap)return '';const nx=lunarOf(addDays(ds,1));const endM=nx&&nx.d===1;
+  const f=FEST_SHOW.find(f=>f[1]===l.m&&(f[2]===l.d||(f[2]===30&&l.d===29&&endM)));
+  if(f)return f[0];if(l.d===1)return '初一';if(l.d===15)return '十五';return ''};
+
+/* 我去看看：认领（存在 cal_claims 表里；表还没建好时按钮会说明暂时用不了） */
+const CLAIM={rows:[],ok:null,at:0,busy:false};
+async function claimLoad(force){if(!member()||CLAIM.busy)return;if(!force&&Date.now()-CLAIM.at<60000)return;CLAIM.busy=true;
+  try{const r=await sb.from('cal_claims').select('*');if(r.error)throw r.error;CLAIM.rows=r.data||[];CLAIM.ok=true}catch(e){CLAIM.ok=false}
+  CLAIM.at=Date.now();CLAIM.busy=false;if(S.page==='calendar')render()}
+const claimsOf=(id,ds)=>CLAIM.rows.filter(r=>r.item_id===id&&r.day===ds);
+async function claimToggle(id,ds){if(!member())return;const mine=claimsOf(id,ds).find(r=>r.who===S.me);
+  if(CLAIM.ok===false){toast('认领功能还没开通，请告诉管理员');return}
+  try{if(mine){const r=await sb.from('cal_claims').delete().eq('id',mine.id);if(r.error)throw r.error;CLAIM.rows=CLAIM.rows.filter(x=>x.id!==mine.id);toast('取消了')}
+    else{const r=await sb.from('cal_claims').insert({item_id:id,day:ds,who:S.me}).select('*').single();if(r.error)throw r.error;CLAIM.rows.push(r.data);toast('好的，大家能看到你会去')}}
+  catch(e){toast('没存上：'+zhErr(e.message||String(e)))}
+  calDay(ds)}
+/* 去完以后：一键生成田野调查报告草稿，地点、日期、同去的人都填好 */
+function fieldDraft(id,ds){const it=find(id);if(!it)return;close();const site=(it.ex&&it.ex.site)||plc(it)||'';const who=claimsOf(id,ds).map(r=>nm(r.who));
+  form('field',null);setTimeout(()=>{const set=(k,v)=>{const el=document.getElementById(k);if(el&&!el.value)el.value=v};
+    set('fT',`${site||it.title}现场观察（${ds}）`);set('fP',site);set('fD1',ds);set('x-people',who.join('、'));
+    set('fB',`去看的活动：${it.title}\n时间：${ds}${(it.ex&&it.ex.repeat)?'（'+it.ex.repeat+'）':''}\n同去：${who.join('、')}\n\n看到的情况：\n\n放生的动物（种类、大概数量）：\n\n谁在放、动物从哪来：\n\n拍了什么（照片、视频放附件）：\n`);
+    toast('草稿填好了，补上看到的情况再保存')},60)}
+
+/* 接下来最近的一场（写明的和推算的都算） */
+function calNext(){const t=today(),ev=seen().filter(i=>i.sec==='calendar').flatMap(i=>calOcc(i,t,addDays(t,120))).sort((a,b)=>a.ds.localeCompare(b.ds));if(!ev.length)return '';const e=ev[0],d=Math.round((new Date(e.ds+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);
+  return `<div class="rank"><div class="sec">接下来最近的一场</div><div><button class="exp" data-cday="${e.ds}" style="font-size:inherit;text-align:left"><b>${esc(e.it.title)}</b>，${esc(e.ds)}${e.src==='calc'?'（推算）':''}</button>，<span class="days">${d?'还有 '+d+' 天':'就是今天'}</span></div></div>`}
+/* 一天的详情 */
+function calDay(ds){const ev=calEvents(ds,ds),l=lunarOf(ds),ly=lastYearHits(ds),f=festOf(ds);
+  const row=e=>{const it=e.it,L=e.L;const cl=L==='cal'?claimsOf(it.id,ds):[];const mine=cl.some(r=>r.who===S.me);
+    return `<div class="place" style="margin-top:8px"><div class="small">${esc(CAL_L[L][0])}${e.src==='calc'?` · 按“${esc(e.rule.name)}”推算${e.rule.approx?'（大概）':''}，去之前最好再确认`:''}${e.rule&&e.rule.time?' · '+esc(e.rule.time):''}</div>
+      <h2 style="margin:2px 0"><button class="exp" data-goto="${it.id}" style="font-size:inherit;text-align:left">${esc(it.title)}</button></h2>
+      ${(it.ex&&it.ex.site)||plc(it)?`<div class="small">地点：${esc((it.ex&&it.ex.site)||plc(it))}</div>`:''}
+      ${L==='cal'&&member()?`<div class="small" style="margin-top:4px">${cl.length?'要去的：'+cl.map(r=>esc(nm(r.who))).join('、'):'还没人认领'}</div><div class="chips" style="margin-top:6px"><button type="button" data-claim="${it.id}|${ds}" aria-pressed="${mine}">${mine?'✓ 我会去（点一下取消）':'我去看看'}</button>${mine||cl.length?`<button type="button" data-fdraft="${it.id}|${ds}">去完了，写田野调查</button>`:''}</div>`:''}</div>`};
+  sheet(`${+ds.slice(5,7)} 月 ${+ds.slice(8)} 日${l?' · 农历'+(l.leap?'闰':'')+LMNAME(l.m)+LDAY(l.d):''}`,
+    `${f?`<div class="note">${esc(f)}${['初一','十五'].includes(f)?'：很多寺庙这天有放生':'：常见的放生日'}</div>`:''}
+    ${ly.length?`<div class="note" style="margin-top:8px"><b>去年同期</b>：去年这个农历日子前后有 ${ly.length} 条放生记录${ly.slice(0,5).map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.d1)} ${esc(i.title)}</button></div>`).join('')}</div>`:''}
+    ${ev.length?ev.map(row).join(''):'<p class="small">这天没有安排。</p>'}
+    ${CLAIM.ok===false&&ev.some(e=>e.L==='cal')?'<p class="small">“我去看看”还没开通，请告诉管理员。</p>':''}`,
+    '<button class="btn ghost" id="cdNo">关闭</button>');$('cdNo').onclick=close}
+
+/* 日历本体：电脑上月视图，手机上默认按周看（也能切） */
+function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了农历，日历只能按列表看。换新一点的浏览器就好。</div>';
+  claimLoad();const mode=S.calMode||(isPhone()?'week':'month');const t=today();const base=S.calAt||t;
+  let from,to,title;
+  if(mode==='month'){const y=+base.slice(0,4),m=+base.slice(5,7);from=`${y}-${String(m).padStart(2,'0')}-01`;const last=new Date(y,m,0).getDate();to=`${y}-${String(m).padStart(2,'0')}-${last}`;title=`${y} 年 ${m} 月`}
+  else{const d=new Date(base+'T12:00:00'),wd=(d.getDay()+6)%7;from=addDays(base,-wd);to=addDays(from,6);title=`${+from.slice(5,7)}月${+from.slice(8)}日 — ${+to.slice(5,7)}月${+to.slice(8)}日`}
+  const ev=calEvents(mode==='month'?addDays(from,-7):from,mode==='month'?addDays(to,7):to),by={};ev.forEach(e=>(by[e.ds]||(by[e.ds]=[])).push(e));
+  const unk=seen().filter(i=>i.sec==='calendar'&&i.ex&&i.ex.repeat).map(i=>[i,parseRepeat(i.ex.repeat)]).filter(([i,p])=>p.unknown.length);
+  const cell=ds=>{const l=lunarOf(ds),f=festOf(ds),es=by[ds]||[],ly=calOn('ly')?lastYearHits(ds).length:0,out=ds.slice(0,7)!==from.slice(0,7)&&mode==='month';
+    const lab=l?(l.d===1?(l.leap?'闰':'')+LMNAME(l.m):LDAY(l.d)):'';
+    return `<button type="button" class="cd${ds===t?' today':''}${out?' out':''}${f?' fest':''}" data-cday="${ds}" aria-label="${ds}${es.length?'，'+es.length+' 项':''}">
+      <span class="cdn">${+ds.slice(8)}</span><span class="cdl">${esc(f||lab)}</span>${ly?`<span class="cly" title="去年同期有放生记录">去年 ${ly}</span>`:''}
+      <span class="cde">${es.slice(0,mode==='month'?3:20).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}${e.L==='cal'&&claimsOf(e.it.id,ds).length?' 👀'+claimsOf(e.it.id,ds).length:''}</i>`).join('')}${es.length>(mode==='month'?3:20)?`<i class="ev more">还有 ${es.length-3} 项</i>`:''}</span></button>`};
+  let grid='';
+  if(mode==='month'){const d0=new Date(from+'T12:00:00'),wd=(d0.getDay()+6)%7;let ds=addDays(from,-wd);const cells=[];do{cells.push(ds);ds=addDays(ds,1)}while(ds<=to||cells.length%7);grid=`<div class="cgrid">${['一','二','三','四','五','六','日'].map(w=>`<div class="cw">${w}</div>`).join('')}${cells.map(cell).join('')}</div>`}
+  else{const cells=[];for(let k=0;k<7;k++)cells.push(addDays(from,k));grid=`<div class="cweek">${cells.map(ds=>`<div class="cwrow"><div class="cwd">周${'一二三四五六日'[(new Date(ds+'T12:00:00').getDay()+6)%7]}<b>${+ds.slice(5,7)}/${+ds.slice(8)}</b></div>${cell(ds)}</div>`).join('')}</div>`}
+  return `<div class="calbox">
+    <div class="calbar"><button type="button" class="btn ghost" data-cnav="-1" aria-label="上一${mode==='month'?'个月':'周'}">‹</button><b>${title}</b><button type="button" class="btn ghost" data-cnav="1" aria-label="下一${mode==='month'?'个月':'周'}">›</button>
+      <button type="button" class="btn ghost" data-cnav="0">今天</button><span class="ac-sp"></span>
+      <div class="chips" style="margin:0"><button type="button" data-cmode="month" aria-pressed="${mode==='month'}">月</button><button type="button" data-cmode="week" aria-pressed="${mode==='week'}">周</button></div></div>
+    <div class="chips" style="margin:6px 0">${Object.entries(CAL_L).map(([k,[n]])=>`<button type="button" data-clay="${k}" aria-pressed="${calOn(k)}"><i class="dotl ev-${k}"></i>${n}</button>`).join('')}<button type="button" data-clay="ly" aria-pressed="${calOn('ly')}">去年同期</button></div>
+    ${grid}
+    <p class="small" style="margin:6px 0">实线是写明了日期的；虚线是按“重复规律”推算的，去之前最好再确认。每格下面是农历，常见放生日（初一、十五、佛诞、观音诞等）会标出来。点一天看详情、认领“我去看看”。</p>
+    <div class="chips" style="margin:0 0 10px"><button type="button" class="btn ghost" data-ics="1">导出到手机日历（.ics）</button></div>
+    ${unk.length?`<details class="fold"${S.calUnk?' open':''} id="calUnk"><summary>有 ${unk.length} 条的重复规律有一部分算不出日子（比如水陆法会、日期见公告），要手填</summary><div class="fkids">${unk.map(([i,p])=>`<div class="place"><b>${esc(i.title)}</b><div class="small">算不出来的部分：${p.unknown.map(esc).join('、')}${p.rules.length?`；算得出来的：${p.rules.map(r=>esc(r.name)).join('、')}`:''}</div><div class="chips" style="margin-top:4px"><button type="button" data-edit="${i.id}">填日期</button></div></div>`).join('')}</div></details>`:''}
+  </div>`}
+if(typeof document!=='undefined'){
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-cnav],[data-cmode],[data-clay],[data-cday],[data-claim],[data-fdraft],[data-ics]');if(!b)return;
+    if(b.dataset.cnav!==undefined){const n=+b.dataset.cnav,mode=S.calMode||(isPhone()?'week':'month');const base=S.calAt||today();
+      if(n===0)S.calAt=today();else if(mode==='month'){const d=new Date(base.slice(0,7)+'-01T12:00:00');d.setMonth(d.getMonth()+n);S.calAt=ymdOf(d)}else S.calAt=addDays(base,7*n);render();return}
+    if(b.dataset.cmode){S.calMode=b.dataset.cmode;render();return}
+    if(b.dataset.clay){const L=S.calL||(S.calL={cal:true});L[b.dataset.clay]=!L[b.dataset.clay];render();return}
+    if(b.dataset.cday){calDay(b.dataset.cday);return}
+    if(b.dataset.claim){const [id,ds]=b.dataset.claim.split('|');claimToggle(+id,ds);return}
+    if(b.dataset.fdraft){const [id,ds]=b.dataset.fdraft.split('|');fieldDraft(+id,ds);return}
+    if(b.dataset.ics){calICS();return}});
+  document.addEventListener('toggle',e=>{if(e.target.id==='calUnk')S.calUnk=e.target.open},true)}
+
+/* 导出 .ics：今天起一年内的放生日历（写明的和推算的），全天事件，提前一天提醒；活动改了要重新导一次 */
+function calICS(){const from=today(),to=addDays(from,365),ev=seen().filter(i=>i.sec==='calendar').flatMap(i=>calOcc(i,from,to));
+  if(!ev.length){toast('接下来一年里没有能导出的日子');return}
+  const esc2=s=>String(s||'').replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n');
+  const fold=l=>{const out=[];let s=l;while(new TextEncoder().encode(s).length>73){let k=Math.min(s.length,60);while(new TextEncoder().encode(s.slice(0,k)).length>73)k--;out.push(s.slice(0,k));s=' '+s.slice(k)}out.push(s);return out.join('\r\n')};
+  const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+  const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//xiaoniao//bird82//ZH','CALSCALE:GREGORIAN','X-WR-CALNAME:小鸟重案组 放生日历','X-WR-TIMEZONE:Asia/Shanghai'];
+  ev.forEach(e=>{const it=e.it,d=e.ds.replace(/-/g,''),d2=addDays(e.ds,1).replace(/-/g,''),site=(it.ex&&it.ex.site)||plc(it)||'';
+    L.push('BEGIN:VEVENT',`UID:bird82-${it.id}-${d}@xiaoniao`,`DTSTAMP:${st}`,`DTSTART;VALUE=DATE:${d}`,`DTEND;VALUE=DATE:${d2}`,
+      fold('SUMMARY:'+esc2((e.src==='calc'?'（推算）':'')+it.title)),...(site?[fold('LOCATION:'+esc2(site))]:[]),
+      fold('DESCRIPTION:'+esc2((e.src==='calc'?'按“'+e.rule.name+'”推算，去之前最好再确认。':'')+(it.ex&&it.ex.repeat?'重复规律：'+it.ex.repeat+'。':'')+(e.rule&&e.rule.time?'时间：'+e.rule.time+'。':''))),
+      'BEGIN:VALARM','ACTION:DISPLAY','TRIGGER:-PT12H',fold('DESCRIPTION:'+esc2('明天：'+it.title)),'END:VALARM','END:VEVENT')});
+  L.push('END:VCALENDAR');saveBlob(`小鸟重案组_放生日历_${today()}.ics`,new Blob([L.join('\r\n')+'\r\n'],{type:'text/calendar;charset=utf-8'}));
+  toast(`导出了 ${ev.length} 个日子。用手机打开这个文件就能加进日历；活动改了要重新导一次`)}
 
 boot();
 }
