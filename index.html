@@ -342,6 +342,8 @@ details.fold>summary:hover [data-fadd],details.fold>summary:focus-within [data-f
 .vtxt{width:100%;max-height:65vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6;margin:0;-webkit-user-select:text;user-select:text}
 .vnone{text-align:center;padding:24px 8px;display:grid;gap:6px}
 @media(max-width:600px){details.fold .fkids{margin-left:4px;padding:2px 0 6px 8px}details.fold>summary{padding:9px 6px}}
+.chips button.fxno{text-decoration:line-through;text-decoration-thickness:2px;color:var(--mut);border-style:dashed}
+.chips button[data-fx][aria-pressed="true"],.chips button[data-mem][aria-pressed="true"]{font-weight:600}
 </style>
 </head>
 <body>
@@ -508,6 +510,7 @@ function filtered(sec){
   if(q)a=a.filter(i=>text(i).includes(q));
   if(S.topic&&SEC[sec].b===0)a=a.filter(i=>i.topic===S.topic);
   if(S.place)a=a.filter(i=>plc(i)===S.place);
+  a=fxApply(a);
   if(sec==='timeline'&&S.stF)a=a.filter(i=>stMatch(i,S.stF));
   if(S.from)a=a.filter(i=>(i.d2||i.d1||i.at.slice(0,10))>=S.from);
   if(S.to)a=a.filter(i=>(i.d1||i.at.slice(0,10))<=S.to);
@@ -562,7 +565,7 @@ function itemHTML(it){
   const nc=it.cmts.filter(c=>memOK(c.by,it)).length,nn=it.notes.filter(n=>memOK(n.by,it)||(n.rep||[]).some(x=>memOK(x.by,it))).length;
   const cnt=[nc?'留言 '+nc:'',nn?'划线 '+nn:''].filter(Boolean).join(' · ');
   const meta=[esc(author(it)),esc(it.d1?(it.d1+(it.d2&&it.d2!==it.d1?' 至 '+it.d2:'')):it.at.slice(0,10)),plc(it)?esc(plc(it)):'',cnt].filter(Boolean).join(' · ');
-  const menu=[`<button type="button" data-tog="${it.id}">${o?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
+  const menu=[`<button type="button" data-tog="${it.id}">${o?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',it.id>0?`<button type="button" data-link="${it.id}">复制网址</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
   const nf=it.files.length;
   return `<article class="item ac${nf?' hasdl':''}" data-id="${it.id}"><div class="ac-tab">${esc(s.n)} · ${no}</div><div class="ihead ac-hd">
   <div class="ac-r1"><button class="ttl" data-tog="${it.id}" aria-expanded="${!!o}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>${days?`<span class="ac-stamp">${days}</span>`:''}${member()?`<button class="ac-clip${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'别上回形针＝收藏'}" aria-label="收藏"><svg viewBox="0 0 26 52" aria-hidden="true"><path d="M9 40V12a5 5 0 0 1 10 0v26a8 8 0 0 1-16 0V16"/></svg></button>`:''}</div>
@@ -583,19 +586,19 @@ function itemHTML(it){
    <div><div class="sec">感想和留言</div><div style="display:grid;gap:6px">${it.cmts.filter(c=>memOK(c.by,it)).map(c=>`<div class="cm">${adot(c.by,it)}<b>${esc(anm(c.by,it))}</b><span>${esc(c.at)}${c.ed?' · 改过':''}</span>${member()&&(c.by===S.me||ADMIN.includes(S.me))?`<span style="float:right">${c.by===S.me?`<button class="exp" type="button" data-ce="${it.id}:${c.id}">修改</button> `:''}<button class="exp" type="button" data-cd="${it.id}:${c.id}">删除</button></span>`:''}<div>${mt(c.t)}</div></div>`).join('')||`<div class="small">${S.mem.length&&it.cmts.length?'筛选的成员没有留言':'还没有留言'}</div>`}</div>
    ${member()?`<form class="cin" data-cm="${it.id}" style="margin-top:6px"><input type="text" id="cm-${it.id}" placeholder="写感想或评价，@名字 可以提醒组员" aria-label="写留言"><button class="btn acc">发送</button></form>`:''}</div>
    ${edits(it).length?`<details ${S.mem.length?'open':''}><summary class="small">修改记录 ${edits(it).length} 条${S.mem.length?'（颜色区分每个人，没选的人变淡）':''}</summary><ul class="hist">${edits(it).slice().reverse().map(h=>`<li style="border-left:3px solid ${pc(isAnonBy(h.by,it)?'':h.by)};margin-left:-2px;${memOK(h.by,it)?'':'opacity:.35'}">${adot(h.by,it)}${esc(anm(h.by,it))} ${esc(h.w)}<div class="t">${esc(h.at)}</div></li>`).join('')}</ul></details>`:'<div class="small">还没有人修改过</div>'}
-   ${member()?`<div style="display:flex;gap:8px;flex-wrap:wrap">${it.sec==='todo'?`<button class="btn ghost" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:''}<button class="btn lineb" data-edit="${it.id}">修改</button>${canMng(it)?`<button class="btn ghost" data-del="${it.id}">删除</button>`:''}</div>`:''}
+   ${member()?`<div style="display:flex;gap:8px;flex-wrap:wrap">${it.sec==='todo'?`<button class="btn ghost" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:''}<button class="btn lineb" data-edit="${it.id}">修改</button>${it.id>0?`<button class="btn ghost" data-vers="${it.id}">旧版本</button>`:''}${canMng(it)?`<button class="btn ghost" data-del="${it.id}">删除</button>`:''}</div>`:''}
   </div>`:''}</article>`;
 }
 
 function filtersHTML(sec){
   const places=[...new Set(seen().filter(i=>i.sec===sec&&plc(i)).map(plc))];
-  const n=(S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+S.mem.length+S.act.length;
+  const n=(S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+S.mem.length+S.act.length+fxCount();
   const tp=SEC[sec].b===0;
-  return `<details class="fold" id="fold" ${n||S.fopen?'open':''}><summary>筛选：${tp?'主题、':''}地点、日期、成员、动作${n?`（已选 ${n} 项）`:''}</summary>
+  return `<details class="fold" id="fold" ${n||S.fopen?'open':''}><summary>筛选：${tp?'主题、':''}案件、标签、地点、日期、成员、动作${n?`（已选 ${n} 项）`:''}</summary>
   ${tp?`<div class="small" style="margin-bottom:4px">主题</div><div class="chips" style="margin-bottom:10px">${['',...TOPICS].map(t=>`<button data-topic="${t}" aria-pressed="${S.topic===t}">${t||'全部主题'}</button>`).join('')}</div>`:''}
-  <div class="fgrid"><label>地点<select id="fPlace"><option value="">全部地点</option>${places.map(p=>`<option${S.place===p?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
-  <label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
-  <div class="small" style="margin-bottom:4px">只看这些人的内容（可多选）：只列出他们添加、修改或留言过的条目，展开后只显示他们的划线和留言，修改记录按人上色</div><div class="chips">${Object.keys(S.people).map(k=>`<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}">${dot(k)}${esc(nm(k))}</button>`).join('')}</div>
+  ${fxRows(sec)}
+  <div class="fgrid"><label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
+  <div class="small" style="margin-bottom:4px">成员（可多选）：点一下“只看”他们添加、修改或留言过的条目，展开后只显示他们的划线和留言；再点一下“排除”他们添加的条目；第三下取消</div><div class="chips">${Object.keys(S.people).map(k=>{const x=fxOf('mem',k)<0;return `<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}" class="${x?'fxno':''}">${S.mem.includes(k)?'✓ ':x?'✕ ':''}${dot(k)}${esc(nm(k))}</button>`}).join('')}</div>
   <div class="small" style="margin:10px 0 4px">只看这些动作（可多选）</div><div class="chips" style="padding-bottom:12px">${Object.entries(ACT).map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}${n?'<button data-clear="1">清除筛选</button>':''}</div></details>`;
 }
 
@@ -807,9 +810,10 @@ function setPage(){
   </div>`;
 }
 function backupPage(){
-  return `<div class="ph"><h1>导入与备份</h1><p class="desc">旧资料一次导进来，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
+  return `<div class="ph"><h1>导入与备份</h1><p class="desc">资料一次导进来，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
   <div class="places">
-  ${ADMIN.includes(S.me)?`<div class="place"><h2>导入旧资料</h2><div class="small">用整理好的导入表，把旧资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。</div><div><button class="btn ghost" id="impBtn">导入旧资料</button></div></div>`:''}
+  ${ADMIN.includes(S.me)?`<div class="place"><h2>导入资料</h2><div class="small">用整理好的导入表，把资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。</div><div><button class="btn ghost" id="impBtn">导入资料</button></div></div>`:''}
+  ${ADMIN.includes(S.me)?`<div class="place"><h2>从备份恢复一条</h2><div class="small">误删、彻底删除了也能找回来：在备份仓库里下载那条资料的备份文件（或者每天的完整备份），放进来选一条就行。步骤在“备份恢复步骤”那份说明里。</div><div><button class="btn ghost" id="rstBtn">选备份文件</button></div></div>`:''}
   <div class="place"><h2>备份</h2><div class="small">每次有人发帖、留言、划线或修改，都会马上同步一份到私密仓库；每天凌晨 3 点再完整导出一次。每条内容只有一个备份文件，更新时覆盖，仓库会记下每次改了什么。文件本来就在私密仓库里。</div></div>
   <div class="place"><h2>保持在线</h2><div>每天自动访问一次</div><div class="small">免费的 Supabase 项目一周没人用会暂停。自动访问能避免这种情况；万一暂停了，在 Supabase 后台点一下就能恢复，一年内都可以。</div></div>
   <div class="place"><h2>导出</h2><div class="small">每个栏目页右上角的“导出”能把这一栏下载成 Word、PDF、Markdown、Excel 或 CSV；附件在每条资料里下载。</div></div>
@@ -841,7 +845,7 @@ let tt;function toast(x){const t=$('toast');$('toastT').textContent=x;t.classLis
 function sheet(title,body,foot){$('shB').onclick=null;$('shB').onchange=null;$('shB').oninput=null;$('shT').textContent=title;$('shB').innerHTML=body;$('shF').innerHTML=foot;$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('shB').querySelector('textarea,input,button')?.focus(),60)}
 function close(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={}}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
@@ -1050,10 +1054,10 @@ document.addEventListener('click',e=>{
   if(t.dataset.snap){const it=find(t.dataset.snap),sn=it.snap;sheet('网页存档',`<p style="margin:0"><b>${esc(sn.title||it.title)}</b></p><p class="small" style="margin:0">原网页：${/^https?:\/\/[^\s]+$/i.test(String(sn.url||it.src||'').trim())?`<a href="${esc(String(sn.url||it.src).trim())}" target="_blank" rel="noopener noreferrer">${esc(sn.url||it.src)}</a>`:`<span>${esc(sn.url||it.src)}</span>`}<br>存于 ${esc(sn.at)}</p><div id="snapBox" class="small" style="border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:120px">打开存档中……</div>`,'<button class="btn" id="snapDl">下载存档</button><button class="btn acc" id="shX2">关闭</button>');$('shX2').onclick=close;let html='';const box=$('snapBox');snapHTML(sn.a).then(h=>{html=h;box.innerHTML='';const f=document.createElement('iframe');f.setAttribute('sandbox','allow-popups allow-popups-to-escape-sandbox');f.setAttribute('referrerpolicy','no-referrer');f.style.cssText='width:100%;height:60vh;border:0;background:#fff';f.srcdoc=h;box.appendChild(f)},e=>{box.innerHTML=`<p style="margin:8px">${esc(e.message||e)}</p>${sn.text?`<div style="margin:8px;white-space:pre-wrap">${esc(sn.text)}</div>`:''}`});$('snapDl').onclick=()=>{if(!html){toast('存档还没打开');return}saveBlob(`网页存档_${(it.title||'资料').slice(0,40)}.html`,new Blob([html],{type:'text/html'}))};return}
   if(t.dataset.tog){const id=+t.dataset.tog;S.open[id]=!S.open[id];render();return}
   if(t.dataset.hidehl){S.hideHL=!S.hideHL;render();return}
-  if(t.dataset.mem){const k=t.dataset.mem,i=S.mem.indexOf(k);i<0?S.mem.push(k):S.mem.splice(i,1);render();return}
+  if(t.dataset.mem){const k=t.dataset.mem,i=S.mem.indexOf(k),fx=S.fx||(S.fx={}),m=fx.mem||(fx.mem={});if(i>=0){S.mem.splice(i,1);m[k]=-1}else if(m[k]<0){delete m[k]}else S.mem.push(k);render();return}
   if(t.dataset.act){const k=t.dataset.act,i=S.act.indexOf(k);i<0?S.act.push(k):S.act.splice(i,1);render();return}
   if(t.dataset.topic!==undefined){S.topic=t.dataset.topic;render();return}
-  if(t.dataset.clear){S.mem=[];S.act=[];S.stF=null;S.place='';S.from='';S.to='';S.topic='';render();return}
+  if(t.dataset.clear){S.mem=[];S.act=[];S.stF=null;S.fx={};S.place='';S.from='';S.to='';S.topic='';render();return}
   if(t.dataset.col!==undefined){S.col=t.dataset.col;render();return}
   if(t.dataset.edit){const it=find(t.dataset.edit);form(it.sec,it);return}
   if(t.dataset.done){const it=find(t.dataset.done);it.ex.done=it.ex.done?'':'是';it.ed=nowStr();it.hist.push({by:S.me,at:it.ed,w:it.ex.done?'标记完成':'标为未完成'});render();toast(it.ex.done?'划掉一件，好耶':'已改回未完成');return}
@@ -1073,6 +1077,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.dn){const [iid,nid]=t.dataset.dn.split(':'),it=find(iid),n=it&&it.notes.find(x=>String(x.id)===nid);if(!n)return;sheet('删除这条划线？',`<p style="margin:0">「${esc(n.q.slice(0,60))}」上的${esc(n.k||'备注')}和它下面的回复会一起删掉，不能恢复。</p>`,'<button class="btn ghost" id="dnNo">取消</button><button class="btn acc" id="dnYes">删除</button>');$('dnNo').onclick=close;$('dnYes').onclick=()=>{it.notes=it.notes.filter(x=>x!==n);if(n._s&&n.id)(S._delNotes||(S._delNotes=[])).push(n.id);close();render();save();toast('划线删掉了')};return}
   if(t.id==='admBtn'){adminSheet();return}
   if(t.id==='impBtn'){importSheet();return}
+  if(t.id==='rstBtn'){restoreSheet();return}
   if(t.id==='outBtn'){doLogout();return}
   if(t.id==='rename'){sheet('改名字',`<label>你的名字（你写过的所有内容会一起改）<input type="text" id="rn" value="${esc(nm(S.me))}"></label>`,'<button class="btn acc" id="rnOk">保存</button>');$('rnOk').onclick=async()=>{const v=$('rn').value.trim().slice(0,40);if(!v)return;const {error}=await sb.from('profiles').update({name:v}).eq('id',ME.id);if(error){toast('没改成：'+error.message);return}S.people[S.me]=v;ME.name=v;close();render();toast('名字改好了')};return}
 });
@@ -1147,9 +1152,9 @@ function build(R){
       hist:(H[r.id]||[]).map(h=>({id:h.id,_cid:h.cid||undefined,by:h.author,at:fmt(h.created_at),w:h.what}))};
     it._row=rowOf(it);it._del=!!r.del;it._edAt=r.edited_at||null;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
     return it});
-  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){S.places=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{}}S._places=JSON.stringify(S.places||{});
-  const ck=(lists.data||[]).find(x=>x.key==='cases');S.casesOK=!!ck;if(ck){const sv=Array.isArray(ck.value)?ck.value.filter(c=>c&&c.id&&c.n):[],loc=S._cases!==undefined&&JSON.stringify(S.cases||[])!==S._cases;if(!loc)S.cases=sv;S._cases=JSON.stringify(sv)}else S.cases=S.cases||[];
-  const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl)S.colList=cl.value;S._cols=JSON.stringify(S.colList);
+  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){const sv=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{};if(S._places!==undefined)listRebase(LISTS.places,sv);else{S.places=sv;S._places=JSON.stringify(sv)}}
+  const ck=(lists.data||[]).find(x=>x.key==='cases');S.casesOK=!!ck;if(ck){const sv=Array.isArray(ck.value)?ck.value.filter(c=>c&&c.id&&c.n):[];if(S._cases!==undefined)listRebase(LISTS.cases,sv);else{S.cases=sv;S._cases=JSON.stringify(sv)}}else S.cases=S.cases||[];
+  const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl&&Array.isArray(cl.value)){if(S._cols!==undefined)listRebase(LISTS.colList,cl.value);else{S.colList=cl.value;S._cols=JSON.stringify(cl.value)}}else S._cols=JSON.stringify(S.colList);
   if(mem){
     const d=prefs.data?.data||{};
     S.stars[ME.id]=d.stars||[];S.pins[ME.id]=d.pins||[];const TH_OK=['heibai','kafei','yelan','custom'];S.th[ME.id]=TH_OK.includes(d.th)?d.th:'heibai';(S.cust||(S.cust={}))[ME.id]=d.cust&&typeof d.cust==='object'?{side:/^#[0-9a-f]{6}$/i.test(d.cust.side)?d.cust.side:CUST0.side,acc:/^#[0-9a-f]{6}$/i.test(d.cust.acc)?d.cust.acc:CUST0.acc,bg:/^#[0-9a-f]{6}$/i.test(d.cust.bg)?d.cust.bg:CUST0.bg}:{...CUST0};S.mode[ME.id]=d.mode||S.mode[ME.id]||'auto';S.pos=d.pos||{};S.bon=d.bon||[];PREF_BOARDS=Array.isArray(d.boards)?d.boards.filter(b=>b&&Number.isInteger(b.id)&&Array.isArray(b.on)).map(b=>({id:b.id,n:String(b.n||'线索板').slice(0,20),on:b.on.filter(Number.isInteger),pos:b.pos&&typeof b.pos==='object'?b.pos:null})):null;PREF_POS=d.pos||{};if(!LOADED)S.bcur=d.bcur;
@@ -1165,6 +1170,8 @@ function build(R){
       if(!LOADED&&!(bR.data||[]).length&&PREF_BOARDS&&PREF_BOARDS.some(b=>b.on.length))S.boards=PREF_BOARDS.map((b,i)=>({id:-(i+1),n:b.n,by:ME.id,on:[...b.on],pos:{...(b.on.length?(PREF_POS||{}):{})},_new:true,_keep:true}));
       if(!S.boards.length)S.boards=[{id:-1,n:'线索板',by:ME.id,on:[],pos:{},_new:true}];}
   }
+  /* 个人设置的基线要等知道线索板是不是全组共用以后再算，不然一打开就以为有没存的改动 */
+  if(mem)S._prefs=prefsOf();
   if(mem)setTimeout(()=>{try{autoFolders()}catch(e){console.error(e)}},0);
   LOADED=true;
 }
@@ -1217,7 +1224,7 @@ async function syncOnce(){const ME0=ME;if(!ME0)return;SYNC.step='删除';
     for(const k in row)if(JSON.stringify(row[k])!==JSON.stringify(base[k]))ch[k]=row[k];
     if(!!it.del!==it._del)ch.del=it.del?{}:null;
     if(Object.keys(ch).length)await saveItem(it,row,base,ch);
-    const pv=JSON.stringify(privOf(it));if(pv!==it._priv){chk(await sb.from('item_private').upsert({item_id:it.id,data:JSON.parse(pv)}));it._priv=pv}
+    const pv=JSON.stringify(privOf(it));if(pv!==it._priv)await savePriv(it,pv);
     for(const c of it.cmts){if(!c.id){const r=await insOne('comments',{item_id:it.id,body:c.t},c,'id');chk(r);c.id=r.data.id;c._t=c.t}else if(c._t!==undefined&&c.t!==c._t){chk(await sb.from('comments').update({body:c.t,edited_at:new Date().toISOString()}).eq('id',c.id));c._t=c.t}}
     for(const n of it.notes){
       if(!n._s){const r=await insOne('notes',{item_id:it.id,s:n.s,e:n.e,q:n.q,kind:n.k||'备注',body:n.t,...(n.f&&n.f!=='body'?{fld:n.f}:{})},n,'id');chk(r);n.id=r.data.id;n._s=1;n._t=n.t;n._k=n.k}
@@ -1231,10 +1238,10 @@ async function syncOnce(){const ME0=ME;if(!ME0)return;SYNC.step='删除';
       keep.add(String(f.id))}
     for(const fid of Object.keys(fb))if(!keep.has(fid)){chk(await sb.from('files').delete().eq('id',+fid));delete fb[fid]}
   }
-  SYNC.step='个人设置';const pr=prefsOf();if(pr!==S._prefs){chk(await sb.from('user_prefs').upsert({id:ME0.id,data:JSON.parse(pr),updated_at:new Date().toISOString()}));S._prefs=pr}
-  SYNC.step='地点名单';if(S.placesOK&&JSON.stringify(S.places||{})!==S._places){chk(await sb.from('app_lists').update({value:S.places||{}}).eq('key','places'));S._places=JSON.stringify(S.places||{})}
-  SYNC.step='案件名单';if(S.casesOK&&JSON.stringify(S.cases||[])!==S._cases){chk(await sb.from('app_lists').update({value:S.cases||[]}).eq('key','cases'));S._cases=JSON.stringify(S.cases||[])}
-  SYNC.step='专栏名单';if(JSON.stringify(S.colList)!==S._cols){chk(await sb.from('app_lists').update({value:S.colList}).eq('key','colList'));S._cols=JSON.stringify(S.colList)}
+  SYNC.step='个人设置';const pr=prefsOf();if(pr!==S._prefs){chk(await sb.from('user_prefs').upsert({id:ME0.id,data:JSON.parse(pr),updated_at:new Date().toISOString()}));S._prefs=pr;if(RAW&&RAW.prefs)RAW.prefs.data=JSON.parse(pr);else if(RAW)RAW.prefs={data:JSON.parse(pr)}}
+  SYNC.step='地点名单';if(S.placesOK)await listSave(LISTS.places);
+  SYNC.step='案件名单';if(S.casesOK)await listSave(LISTS.cases);
+  SYNC.step='专栏名单';await listSave(LISTS.colList);
 }
 async function insertItem(n){
   const r=await insOne('items',{...rowOf(n),author:ME.id},n,'*');chk(r);
@@ -1324,7 +1331,7 @@ function joinSheet(){
 }
 function guideSheet(){
   sheet('新人必读',`<p style="margin:0"><b>欢迎加入小鸟重案组！</b>几件最常用的事：</p>
-  <div class="note"><b>添加资料：</b>点右下角“+ 添加”，旁边的 ▾ 可以换栏目。照片、文件、视频都能放，可以放好几个，每个写一句说明。照片会自动去掉拍摄位置。</div>
+  <div class="note"><b>添加资料：</b>点右下角“+ 添加”，旁边的 ▾ 可以换栏目。照片、文件、视频都能放，可以放好几个，每个写一句说明。照片原样上传；如果拍摄时手机记录了位置，位置也会一起上传。</div>
   <div class="note"><b>划线写备注：</b>选中正文里任何一段字，点“划线写备注”，可以写备注、修改意见或疑问，大家都能回复。</div>
   <div class="note"><b>谁能看：</b>默认“只给组内”。改成“公开”以后，没加入的人也能看到。联系方式里的私人信息永远只给组内。</div>
   <div class="note"><b>删了也不怕：</b>删除的东西先进回收站，30 天内发布人和管理员能恢复。所有内容每天都会备份到私密仓库。</div>
@@ -1365,7 +1372,7 @@ async function boot(){
     if(ev==='PASSWORD_RECOVERY'){sheet('设一个新密码','<label>新密码（至少 6 位）<input type="password" id="np"></label>','<button class="btn acc" id="npOk">保存</button>');$('npOk').onclick=async()=>{const {error}=await sb.auth.updateUser({password:$('np').value});toast(error?error.message:'密码改好了');if(!error)close()};return}
     if(ev==='TOKEN_REFRESHED'){SESSION=s;return}
     if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){const was=SESSION?.user?.id;if((s?.user?.id)===was&&ev==='SIGNED_IN'){SESSION=s;return}
-      await setSession(s);LOADED=false;S.items=[];await load().catch(e=>toast(e.message));render();if(s&&!ME)joinSheet()}
+      await setSession(s);LOADED=false;S.items=[];await load().catch(e=>toast(e.message));applyPending();render();if(s&&!ME)joinSheet()}
   });
   RT=sb.channel('bird82').on('postgres_changes',{event:'*',schema:'public'},onRT).subscribe();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});
@@ -1470,7 +1477,8 @@ async function saveItem(it,row,base,ch){
     for(const k of Object.keys(row)){const mine=row[k],b=base[k],th=theirs[k];
       if(jeq(mine,b))continue;                     // 我没改这项：用对方的
       if(jeq(th,b)||jeq(th,mine)){merged[k]=mine;continue}   // 只有我改了
-      if(Array.isArray(mine)){merged[k]=[...new Set([...(th||[]),...mine])];continue}
+      /* 标签、专栏、关联：我加的加上，我删的删掉，别人加的也留着 */
+      if(Array.isArray(mine)){const bb=b||[],add=mine.filter(x=>!bb.includes(x)),rm=new Set(bb.filter(x=>!mine.includes(x)));merged[k]=[...new Set([...(th||[]).filter(x=>!rm.has(x)),...add])];continue}
       if(k==='ex'){const e={...(th||{})};for(const x of new Set([...Object.keys(mine||{}),...Object.keys(b||{})]))if(!jeq((mine||{})[x],(b||{})[x])){if(!jeq((th||{})[x],(b||{})[x])&&!jeq((th||{})[x],(mine||{})[x]))clash.push(['ex:'+x,(th||{})[x]]);e[x]=(mine||{})[x]}merged[k]=e;continue}
       merged[k]=mine;clash.push([k,th])}
     const at=nowStr();
@@ -1491,10 +1499,14 @@ const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
 function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
   const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
   if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,priv:privOf(it),cm,no,hi})}return out}
-function savePending(){try{if(typeof localStorage==='undefined')return;const p=localChanges(),d={};DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
-function applyPending(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j)return;let n=0;
+/* 打开网页时，要先把上次没存上的改动读回来，才能再写这份记录；不然一开始的保存会把它清空 */
+let PEND_READY=false;
+function savePending(){try{if(typeof localStorage==='undefined'||!PEND_READY)return;const p=localChanges(),d={},x=extraPending();DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length||x)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d,x}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
+function applyPending(){try{applyPending0()}finally{PEND_READY=true}}
+function applyPending0(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j)return;let n=0;
   const d=j.d||{};let nd=0;DQ.forEach(k=>{(d[k]||[]).forEach(id=>{const q=S[k]||(S[k]=[]);if(!q.includes(id)){q.push(id);nd++}})});if(nd){hideDeleted();n+=nd}
-  if(!j.p||!j.p.length){if(nd){toast('上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
+  const nx=applyExtra(j.x);
+  if(!j.p||!j.p.length){if(nd||nx){toast(nx?'上次没存上的改动，正在补存':'上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
   for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};it.ex={...it.ex,...(p.priv||{})};
     const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{if(!has(it.notes,x.cid))it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[],_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});n++}
   if(n){toast('上次没存上的 '+n+' 条改动，正在补存');queueSync();render()}}catch(e){console.error(e)}}
@@ -1515,22 +1527,22 @@ function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{if(RAW&&RAW.uid
 async function loadCache(uid){try{const r=await idbGet('raw_'+uid);if(r&&r._saved&&Date.now()-r._saved>CACHE_DAYS*864e5){idbDel('raw_'+uid).catch(()=>{});return null}return r&&r.uid===uid?r:null}catch{return null}}
 /* ===== 实时：别人改了一条，只更新那一条 ===== */
 const RTKEY={items:'id',files:'id',comments:'id',notes:'id',history:'id',profiles:'id',boards:'id'};
-function rawPut(t,row){if(!RAW)return;if(t==='files'&&row&&'txt' in row){row={...row};delete row.txt}const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
-  const k=t==='app_lists'?'key':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===row.board_id&&x.item_id===row.item_id):a.findIndex(x=>x[k]===row[k]);if(i>=0)a[i]={...a[i],...row};else a.push(row);saveCache()}
-function rawDel(t,old){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
-  const i=t==='board_pins'?a.findIndex(x=>x.board_id===old.board_id&&x.item_id===old.item_id):a.findIndex(x=>x[t==='app_lists'?'key':'id']===old[t==='app_lists'?'key':'id']);if(i>=0)a.splice(i,1);saveCache()}
+function rawPut(t,row){if(!RAW)return;if(t==='files'&&row&&'txt' in row){row={...row};delete row.txt}const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:t==='item_private'?RAW.priv:RAW[t];if(!a)return;
+  const k=t==='app_lists'?'key':t==='item_private'?'item_id':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===row.board_id&&x.item_id===row.item_id):a.findIndex(x=>x[k]===row[k]);if(i>=0)a[i]={...a[i],...row};else a.push(row);saveCache()}
+function rawDel(t,old){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:t==='item_private'?RAW.priv:RAW[t];if(!a)return;
+  const kk=t==='app_lists'?'key':t==='item_private'?'item_id':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===old.board_id&&x.item_id===old.item_id):a.findIndex(x=>x[kk]===old[kk]);if(i>=0)a.splice(i,1);saveCache()}
 /* 四种删除排队：断网时删掉的东西记在这台设备上，刷新也不丢，有网再删；没删完之前页面上也不显示它们 */
 const DQ=['_purge','_delBoards','_delCmts','_delNotes'];
 function hideDeleted(){const has=k=>new Set(S[k]||[]);const P=has('_purge'),C=has('_delCmts'),N=has('_delNotes'),B=has('_delBoards');
   if(P.size)S.items=S.items.filter(i=>!P.has(i.id));if(C.size||N.size)S.items.forEach(it=>{if(C.size)it.cmts=it.cmts.filter(c=>!C.has(c.id));if(N.size)it.notes=it.notes.filter(x=>!N.has(x.id))});
   if(B.size&&S.boards){S.boards=S.boards.filter(b=>!B.has(b.id));if(S.boards.length&&!S.boards.some(b=>b.id===S.bcur))S.bcur=S.boards[0].id}}
-const hasLocal=()=>localChanges().length>0||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||DQ.some(k=>(S[k]||[]).length);
+const hasLocal=()=>localChanges().length>0||!!extraPending()||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||DQ.some(k=>(S[k]||[]).length);
 let rtT=null;
 function rtApply(){clearTimeout(rtT);rtT=setTimeout(()=>{
   if(!RAW||syncing||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
   if(RAW_STALE){reload();return}
   try{build(RAW);render()}catch(e){console.error(e);reload()}},500)}
-function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins'].includes(t)){reload();return}
+function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins','item_private'].includes(t)){reload();return}
   if(p.eventType==='DELETE')rawDel(t,p.old||{});else rawPut(t,p.new||{});rtApply()}catch(e){console.error(e);reload()}}
 /* ===== 附件全文：在浏览器里把 PDF、Word、表格的字抽出来，存进附件记录，全局搜索能搜到 ===== */
 const TXT_MAX=120000;
@@ -1743,7 +1755,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 09:52（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 11:16（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -1751,8 +1763,8 @@ HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:cen
   const bp=backupPage;backupPage=function(){return bp()+html(HOOK.backup)};
   const b=build;build=function(R){b(R);run(HOOK.afterBuild)}}
 
-/* ===== 导入旧资料（管理员，在电脑上用） ===== */
-const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at"}}};
+/* ===== 导入资料（管理员，在电脑上用） ===== */
+const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "文件夹": "folder", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "谁放的": "who", "动物从哪来": "from", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}};
 const nfc=s=>String(s||'').normalize('NFC').trim();
 const ymd=v=>{if(v==null||v==='')return '';if(v instanceof Date){return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`}const m=String(v).match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);return m?`${m[1]}-${pad(+m[2])}-${pad(+m[3])}`:''};
 const splitL=v=>nfc(v).split(/[；;\n]+/).map(x=>x.trim()).filter(Boolean);
@@ -1760,10 +1772,10 @@ function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]
 function importSheet(){
   if(!ME||!ADMIN.includes(ME.id)){toast('只有管理员能导入');return}
   if(IMPORT.running||IMPORT.doneLog){progSheet();return}
-  sheet('导入旧资料',`<p style="margin:0">用整理好的导入表，一次把旧资料放进来。请在电脑上操作。</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_AI导入模版.xlsx">下载AI模版</a><span class="small">第一次用先看下面的说明</span></div>
+  sheet('导入资料',`<p style="margin:0">用整理好的导入表，一次把资料放进来。请在电脑上操作。</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_旧资料导入模板_2026-12-23更新.xlsx">下载AI模版</a><span class="small">第一次用先看下面的说明</span></div>
   <details class="note"><summary><b>怎么填、怎么导</b></summary>
-  <p style="margin:8px 0 0">下载AI模版，只有标题必填，出问题会转手动输入，同文件导入不会重复。附件找不到的，核对时可以在下拉框手动选。</p>
+  <p style="margin:8px 0 0">下载AI模版（人手填也行），只有标题必填，出问题会转手动输入，同文件导入不会重复。附件找不到的，核对时可以在下拉框手动选。</p>
   </details>
   <div id="imDrop" style="border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;margin:10px 0"><b>把导入表和附件一起拖到这里</b><div class="small">文件、文件夹都可以，混在一起也行。会自动认出哪个是导入表，其他的当附件。</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px"><button type="button" class="btn lineb" id="imPickF">选文件</button><button type="button" class="btn ghost" id="imPickD">选文件夹</button><button type="button" class="btn ghost" id="imClr" hidden>清空重选</button></div>
@@ -1818,14 +1830,32 @@ async function parseBook(xf){
   for(const [sn,m] of Object.entries(IMAP)){const ws=wb.Sheets[sn];if(!ws||!SEC[m.id])continue;
     const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});const H=(a[1]||[]).map(h=>m.h[nfc(h).replace(/\*$/,'')]||'');
     for(let r=4;r<a.length;r++){const o={};H.forEach((k,j)=>{if(k)o[k]=a[r][j]});const t=nfc(o.title);if(!t||t.startsWith('【示例】'))continue;rows.push({sec:m.id,o})}}
-  if(!rows.length)throw new Error('表里没找到要导入的行，确认选的是整理好的导入表');
+  rows.caseList=readCaseSheet(wb);
+  if(!rows.length&&!rows.caseList.length)throw new Error('表里没找到要导入的行，确认选的是整理好的导入表');
   return rows}
+/* 案件名单页（可选）：名称 / 别名 / 说明，一行一个案件。别名用顿号隔开 */
+function readCaseSheet(wb){const ws=wb.Sheets['案件名单'];if(!ws)return [];const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+  const hr=a.slice(0,5).findIndex(r=>r.some(c=>nfc(c).replace(/\*$/,'')==='名称'));if(hr<0)return [];const H=a[hr].map(c=>nfc(c).replace(/\*$/,''));
+  const ci=k=>H.indexOf(k),out=[];
+  for(let r=hr+1;r<a.length;r++){const n=nfc(a[r][ci('名称')]);if(!n||n.startsWith('【示例】')||/^（|^\(/.test(n))continue;out.push({n,al:splitCase(ci('别名')>=0?a[r][ci('别名')]:''),note:ci('说明')>=0?nfc(a[r][ci('说明')]):''})}
+  return out}
+const splitCase=v=>nfc(v).split(/[、；;，,\n]+/).map(x=>x.trim()).filter(Boolean);
+/* 把案件名单合进全组的案件：名字或别名已经有的，补上新别名；没有的就新建 */
+function mergeCases(list){let add=0,upd=0;S.cases=S.cases||[];
+  for(const c of list){const names=[c.n,...c.al];let hit=S.cases.find(x=>caseNames(x).some(y=>names.includes(y)));
+    if(hit){const al=[...new Set([...(hit.al||[]),...names.filter(y=>!caseNames(hit).includes(y))])];if(al.length!==(hit.al||[]).length){S.cases=S.cases.map(x=>x===hit?{...x,al}:x);upd++}}
+    else{S.cases=[...S.cases,{id:Math.max(0,...S.cases.map(x=>x.id))+1,n:c.n,al:c.al.filter(y=>y!==c.n),...(c.note?{note:c.note}:{})}];add++}}
+  return {add,upd}}
+/* 资料里写的案件名对上全组的案件（名字或别名都行）；对不上的不偷偷建案件，先当标签，导入结果里列出来 */
+function matchCases(v){const ids=[],unknown=[];for(const n of splitCase(v)){const c=(S.cases||[]).find(x=>caseNames(x).includes(n));if(c){if(!ids.includes(c.id))ids.push(c.id)}else unknown.push(n)}return {ids,unknown}}
 const junk=f=>/^(\.|~\$)|^(Thumbs\.db|desktop\.ini)$/i.test(f.name);
 function cmpText(rows,M){return `表里 ${rows.length} 条，写到的附件 ${M.names.length} 个；选的附件 ${M.use.length+M.ignored.length} 个。\n自动配上：${M.map.size} 个；没配上：${M.missing.length} 个；选了但表里没写到：${M.extra.length} 个`+(M.ignored.length?`；按你说的不导入：${M.ignored.length} 个。`:'。')}
 async function runImport(xf,log,files,picks){
   const rows=await parseBook(xf);const M=buildMatch(rows,files||[],picks||{});
   const have=new Set(S.items.map(i=>i.sec+'\u0000'+i.title));
   const LANG={'英文':'en','日文':'ja','其他外文':'other'};
+  let caseMsg='';if(rows.caseList&&rows.caseList.length){if(!S.casesOK){caseMsg='案件名单页没导进去：数据库里还没有案件名单（要先跑 SQL 第 6 段）。'}else{const r=mergeCases(rows.caseList);try{await listSave(LISTS.cases)}catch(e){caseMsg='案件名单没存上：'+zhErr(e.message||e)+'。'}if(!caseMsg)caseMsg=`案件名单：新建 ${r.add} 个案件，给已有的 ${r.upd} 个补了别名。`}}
+  const caseUnknown=new Map();let caseFilled=0;
   let done=0,skip=0,added=0,stopped=false;const missing=[],big=[],failed=[],made=[];IMPORT.cancel=false;
   const P={i:0,n:rows.length,fi:0,fn:[...M.map.values()].reduce((a,v)=>a+v.length,0),cur:'',pct:null};const upd=()=>progUI(P);
   for(const [k,{sec,o}] of rows.entries()){
@@ -1833,10 +1863,13 @@ async function runImport(xf,log,files,picks){
     if(IMPORT.cancel){stopped=true;break}
     P.i=k+1;P.cur='';P.pct=null;upd();log(`正在导入：${title}`);
     let n=S.items.find(i=>i.sec===sec&&i.title===title&&!i.del);
-    if(n){skip++}else{
+    const cz=o.cases?matchCases(o.cases):{ids:[],unknown:[]};cz.unknown.forEach(x=>caseUnknown.set(x,(caseUnknown.get(x)||0)+1));
+    /* 已经导过的：不重复加，只把这次写的案件补上 */
+    if(n){skip++;const old=(n.ex&&n.ex.cases)||[],nw=[...new Set([...old,...cz.ids])];if(nw.length>old.length){n.ex={...n.ex,cases:nw};caseFilled++}}else{
     const ex={};(SEC[sec].ex||[]).forEach(([x])=>{const v=o[x];if(v!==undefined&&v!=='')ex[x]=x==='done'?nfc(v)==='是':(x==='due'?ymd(v):nfc(v))});
+    if(cz.ids.length)ex.cases=cz.ids;
     const cols=sec==='cols'?splitL(o.cols):[];cols.forEach(c=>{if(!S.colList.includes(c))S.colList.push(c)});
-    n=I(sec,{title,sum:nfc(o.sum),body:String(o.body||''),src:nfc(o.src),place:nfc(o.place),d1:ymd(o.d1),d2:ymd(o.d2),topic:nfc(o.topic),tags:splitL(o.tags),cols,links:[],lang:LANG[nfc(o.lang)]||'zh',vis:nfc(o.vis)==='公开'?'public':'group',anon:nfc(o.anon)==='是',ex,files:[],cmts:[],notes:[],hist:[],by:ME.id});
+    n=I(sec,{title,sum:nfc(o.sum),body:String(o.body||''),src:nfc(o.src),place:nfc(o.place),d1:ymd(o.d1),d2:ymd(o.d2),topic:nfc(o.topic),tags:[...new Set([...splitL(o.tags),...cz.unknown])],cols,links:[],lang:LANG[nfc(o.lang)]||'zh',vis:nfc(o.vis)==='公开'?'public':'group',anon:nfc(o.anon)==='是',ex,files:[],cmts:[],notes:[],hist:[],by:ME.id});
     const at=ymd(o.at),row={...rowOf(n),author:ME.id};if(at)row.created_at=at+'T12:00:00+08:00';
     let r=await sb.from('items').insert(row).select('*').single();
     if(r.error&&at){delete row.created_at;r=await sb.from('items').insert(row).select('*').single()}
@@ -1862,9 +1895,10 @@ async function runImport(xf,log,files,picks){
   /* 关联：按标题连起来 */
   const byTitle={};S.items.forEach(i=>{byTitle[i.title]=i.id});
   for(const [n,o] of made){const ids=splitL(o.links).map(t=>byTitle[t]).filter(x=>x&&x!==n.id);if(ids.length){n.links=ids;const r=await sb.from('items').update({links:ids}).eq('id',n.id);if(!r.error)n._row=rowOf(n)}}
-  if(JSON.stringify(S.colList)!==S._cols){await sb.from('app_lists').update({value:S.colList}).eq('key','colList');S._cols=JSON.stringify(S.colList)}
+  try{await listSave(LISTS.colList)}catch(e){console.error(e)}
   progUI(null);render();
-  log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n选的附件里没找到的（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
+  if(caseFilled){try{await runSync()}catch(e){console.error(e)}}
+  log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+(caseMsg?caseMsg+`\n`:'')+(caseFilled?`给已经导过的 ${caseFilled} 条补上了案件。\n`:'')+(caseUnknown.size?`案件名单里没有的名字（先放进了标签，管理员在“案件”页加上以后会自动算进去）：${[...caseUnknown].map(([n,k])=>n+(k>1?'（'+k+' 条）':'')).join('、')}\n`:'')+`\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n选的附件里没找到的（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
   IMPORT.failed=failed.length;setTimeout(textWorker,500);return stopped?[]:M.extra;
 }
 const IMPORT={cancel:false,running:false,failed:0};
@@ -1896,7 +1930,7 @@ function pillUI(){let el=document.getElementById('imPill');
   el.innerHTML=IMPORT.running?`<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">导入中 ${p?`${p.i}/${p.n} 条 · 附件 ${p.fi}/${p.fn}${p.pct!=null?` ${Math.round(p.pct*100)}%`:''}`:'……'}</span><button class="btn ghost" data-pa="open" style="padding:4px 10px">展开</button><button class="btn ghost" data-pa="stop" style="padding:4px 10px">${IMPORT.cancel?'正在停…':'取消'}</button>`
     :`<span>${IMPORT.failed?'导入停了，有些没成功':'导入好了'}</span><button class="btn ghost" data-pa="open" style="padding:4px 10px">看结果</button><button class="btn ghost" data-pa="x" style="padding:4px 10px" aria-label="关掉提示">×</button>`}
 function progSheet(){
-  sheet('导入旧资料',`<div id="imProg"></div><div id="imOut" class="small" style="white-space:pre-wrap">${esc(IMPORT.running?(IMPORT.log||''):(IMPORT.doneLog||''))}</div><div id="imEx"></div>`,
+  sheet('导入资料',`<div id="imProg"></div><div id="imOut" class="small" style="white-space:pre-wrap">${esc(IMPORT.running?(IMPORT.log||''):(IMPORT.doneLog||''))}</div><div id="imEx"></div>`,
   IMPORT.running?'<button class="btn ghost" id="imStop">取消</button><button class="btn acc" id="imMin">缩小，先看别的</button>':'<button class="btn ghost" id="imAgain">再导一次</button><button class="btn acc" id="imDone">好了</button>');
   if(IMPORT.running){progUI(IMPORT.P);$('imStop').onclick=()=>{IMPORT.cancel=true;$('imStop').textContent='正在停下…';$('imStop').disabled=true};$('imMin').onclick=()=>{close();pillUI()}}
   else{showExtra(IMPORT.extra);$('imDone').onclick=()=>{IMPORT.doneLog=null;pillUI();close()};$('imAgain').onclick=()=>{IMPORT.doneLog=null;pillUI();importSheet()}}}
@@ -1983,8 +2017,8 @@ const needFold=b=>String(b||'').length>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
 const NAVX={ready:false,cur:0,n:0,key:'',mem:{},restoring:false,skip:0,exitAt:0};
-const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
-const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0});
+const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
+const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
 function navAfter(){
   if(typeof history==='undefined'||!history.replaceState)return;
   if(!NAVX.ready){NAVX.ready=true;NAVX.key=navKey();NAVX.mem[0]=navSnap();try{history.replaceState({bird:0,root:1,nav:{...NAVX.mem[0],open:{},full:{},fdOpen:{}}},'')}catch(e){}backBtnUI();return}
@@ -1992,20 +2026,25 @@ function navAfter(){
   const k=navKey();
   if(k===NAVX.key){const y=(NAVX.mem[NAVX.cur]||{}).y;NAVX.mem[NAVX.cur]={...navSnap(),y};return}
   const idx=++NAVX.n;NAVX.cur=idx;NAVX.key=k;NAVX.mem[idx]={...navSnap(),y:0};
-  try{history.pushState({bird:idx,nav:{...NAVX.mem[idx],open:{},full:{},fdOpen:{}}},'')}catch(e){}
+  try{history.pushState({bird:idx,nav:{...NAVX.mem[idx],open:{},full:{},fdOpen:{}}},'',navURL())}catch(e){}
   backBtnUI()}
+/* 网址跟着栏目走：#/section/栏目，方便复制给别人或从别处链接过来 */
+const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.page:'');
 function navRestore(idx,st){
   const sn=NAVX.mem[idx]||(st&&st.nav);if(!sn)return;
   NAVX.restoring=true;
-  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
+  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
     render()}finally{NAVX.restoring=false}
-  NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};
+  NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};try{history.replaceState(history.state,'',navURL())}catch(e){}
+  const sd=document.getElementById('side');if(sd){sd.scrollTop=sn.sy||0;requestAnimationFrame(()=>{sd.scrollTop=sn.sy||0})}NAVX.mem[idx].sy=sn.sy||0;
   const y=sn.y||0;scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y));setTimeout(()=>{if(Math.abs(scrollY-y)>40)scrollTo(0,y)},350);
   backBtnUI()}
 function navBack(){if(typeof history!=='undefined'&&history.state&&!history.state.root)history.back()}
 function backBtnUI(){const b=document.getElementById('backBtn');if(!b)return;const on=!!(history.state&&history.state.bird!=null&&!history.state.root)||!!(history.state&&history.state.ov);b.hidden=!on}
 if(typeof addEventListener==='function'){
   let st=0;addEventListener('scroll',()=>{if(st)return;st=setTimeout(()=>{st=0;if(NAVX.mem[NAVX.cur])NAVX.mem[NAVX.cur].y=scrollY},120)},{passive:true});
+  /* 左边栏目列表滚到哪里也记下，按返回时一起回去 */
+  document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='side'&&NAVX.mem[NAVX.cur])NAVX.mem[NAVX.cur].sy=e.target.scrollTop},{passive:true,capture:true});
   addEventListener('popstate',e=>{
     if(NAVX.skip>0){NAVX.skip--;backBtnUI();return}
     const st=e.state||{};let closed=false;
@@ -2085,7 +2124,9 @@ function viewFile(it,fi){
 
 /* 点击：打开附件、跳到划线、展开全文、统计条筛选 */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-vw],[data-dlf],[data-jn],[data-full],[data-stf],[data-stfx]');if(!t)return;
+  const t=e.target.closest('[data-vw],[data-dlf],[data-jn],[data-full],[data-stf],[data-stfx],[data-link],[data-vers]');if(!t)return;
+  if(t.dataset.vers){versSheet(find(t.dataset.vers));return}
+  if(t.dataset.link){const u=location.origin+location.pathname+'#/item/'+t.dataset.link,show=()=>sheet('这条资料的网址',`<p class="small" style="margin:0">没能自动复制，请长按下面的网址复制。组员打开要先登录。</p><input type="text" readonly value="${esc(u)}" style="width:100%" onfocus="this.select()">`,'');try{navigator.clipboard.writeText(u).then(()=>toast('网址已复制，组员登录后打开就能直接看到这条'),show)}catch(err){show()}return}
   if(t.dataset.dlf){const [id,fi]=t.dataset.dlf.split(':'),it=find(id),f=it&&it.files[+fi];if(f){toast('下载中：'+f.name);downloadFile(f).catch(err=>toast(f.name+' 下载失败：'+(err.message||err)))}e.stopPropagation();return}
   if(t.dataset.vw){const [id,fi]=t.dataset.vw.split(':');viewFile(find(id),+fi||0);e.stopPropagation();return}
   if(t.dataset.jn){e.preventDefault();const [id,n]=t.dataset.jn.split(':');jumpNote(id,n);return}
@@ -2093,6 +2134,148 @@ document.addEventListener('click',e=>{
   if(t.dataset.stf!==undefined){const k=t.dataset.stf,by=S.stBy||'sp';S.stF=S.stF&&S.stF.by===by&&S.stF.k===k?null:{by,k};render();if(S.stF)setTimeout(()=>document.getElementById('stHit')?.scrollIntoView({block:'start',behavior:'smooth'}),30);return}
   if(t.dataset.stfx){S.stF=null;render();return}
 },true);
+
+/* —— 每个栏目、每条资料都有自己的网址 ——
+   栏目：…/bird82/#/section/栏目代号（比如 #/section/field）
+   资料：…/bird82/#/item/编号（比如 #/item/102，就是卡片左上角 No.0102 的数字）
+   打开网址就直接跳到那个栏目，或者跳到那条资料并展开。资料被删了、或者这个账号看不到时，会说一声，然后回到首页。 */
+const ROUTE={done:false};
+function routeHash(){
+  const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
+  const [k,v]=h.split('/').map(x=>decodeURIComponent(x||''));
+  if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
+  if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;
+    if(!it||it.del||!(member()||it.vis==='public')){go('home');toast(it&&it.del?'这条资料（No.'+String(id).padStart(4,'0')+'）已经被删除，在回收站里':member()?'找不到这条资料（No.'+String(id).padStart(4,'0')+'），可能已经被彻底删除':'这条资料只给组内看，先登录再打开这个网址');return false}
+    go(it.sec);revealItem(it);S.open[it.id]=true;render();
+    const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}
+    try{history.replaceState(history.state,'',location.pathname+location.search+'#/item/'+it.id)}catch(e){}return true}
+  return false}
+HOOK.afterRender.push(()=>{if(ROUTE.done||!LOADED)return;if(SESSION&&!ME)return;ROUTE.done=true;if(location.hash)setTimeout(routeHash,0)});
+if(typeof addEventListener==='function')addEventListener('hashchange',()=>{/* 按返回在自己记的几步之间来回时不算新网址 */if(LOADED&&!(history.state&&history.state.bird!=null))routeHash()});
+
+/* —— 筛选可以“只看”也可以“排除”：点一下只看，再点一下排除，第三下取消 ——
+   案件、标签、地点都能这样；成员沿用原来的“只看”，再点一下就排除他们添加的条目 */
+const fxOf=(k,v)=>((S.fx||{})[k]||{})[v]||0;
+const fxCount=()=>Object.entries(S.fx||{}).reduce((n,[k,o])=>n+Object.keys(o||{}).length,0);
+function fxApply(a){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=>F[k][v]>0),exc=k=>Object.keys(F[k]||{}).filter(v=>F[k][v]<0);
+  const ci=inc('case').map(Number),ce=exc('case').map(Number),cs=id=>(S.cases||[]).find(c=>c.id===id);
+  if(ci.length)a=a.filter(i=>ci.some(id=>{const c=cs(id);return c&&caseHit(c,i)}));
+  if(ce.length)a=a.filter(i=>!ce.some(id=>{const c=cs(id);return c&&caseHit(c,i)}));
+  const ti=inc('tag'),te=exc('tag');if(ti.length)a=a.filter(i=>(i.tags||[]).some(t=>ti.includes(t)));if(te.length)a=a.filter(i=>!(i.tags||[]).some(t=>te.includes(t)));
+  const pi=inc('place'),pe=exc('place');if(pi.length)a=a.filter(i=>pi.includes(plc(i)));if(pe.length)a=a.filter(i=>!pe.includes(plc(i)));
+  /* 排除成员：只看添加人；匿名发布的不算谁的，免得筛选时露出是谁发的 */
+  const me=exc('mem');if(me.length)a=a.filter(i=>i.anon||!me.includes(i.by));
+  return a}
+function fxChip(k,v,label,cnt){const s=k==='place'&&S.place===v?1:fxOf(k,v);return `<button type="button" data-fx="${k}" data-fv="${esc(String(v))}" aria-pressed="${s>0}" class="${s<0?'fxno':''}" title="${s>0?'只看这个，再点一下排除':s<0?'排除这个，再点一下取消':'点一下只看，再点一下排除'}">${s>0?'✓ ':s<0?'✕ ':''}${esc(label)}${cnt!=null?` <span class="small">${cnt}</span>`:''}</button>`}
+function fxRows(sec){const list=seen().filter(i=>i.sec===sec),out=[];
+  if((S.cases||[]).length){const cs=S.cases.map(c=>[c,list.filter(i=>caseHit(c,i)).length]).filter(([c,n])=>n||fxOf('case',c.id));
+    if(cs.length)out.push(`<div class="small" style="margin-bottom:4px">案件（点一下只看，再点一下排除，第三下取消；可以几个一起选）</div><div class="chips" style="margin-bottom:10px">${cs.map(([c,n])=>fxChip('case',c.id,c.n,n)).join('')}</div>`)}
+  const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
+  let tags=Object.keys(tc).sort((x,y)=>tc[y]-tc[x]);const tsel=Object.keys((S.fx||{}).tag||{});const tn=tags.length;if(!S.fxAllT)tags=[...new Set([...tags.slice(0,20),...tsel])];
+  if(tn)out.push(`<div class="small" style="margin-bottom:4px">标签</div><div class="chips" style="margin-bottom:10px">${tags.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${tn>20?`<button type="button" class="exp" data-fxmore="T">${S.fxAllT?'收起':'全部 '+tn+' 个标签'}</button>`:''}</div>`);
+  const pc={};list.forEach(i=>{const p=plc(i);if(p)pc[p]=(pc[p]||0)+1});let ps=Object.keys(pc).sort((x,y)=>pc[y]-pc[x]);const psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];const pn=ps.length;if(!S.fxAllP)ps=[...new Set([...ps.slice(0,15),...psel])];
+  if(pn)out.push(`<div class="small" style="margin-bottom:4px">地点</div><div class="chips" style="margin-bottom:10px">${ps.map(p=>fxChip('place',p,p,pc[p]||0)).join('')}${pn>15?`<button type="button" class="exp" data-fxmore="P">${S.fxAllP?'收起':'全部 '+pn+' 个地点'}</button>`:''}</div>`);
+  return out.join('')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
+  if(t.dataset.fxmore){if(t.dataset.fxmore==='T')S.fxAllT=!S.fxAllT;else S.fxAllP=!S.fxAllP;S.fopen=true;render();return}
+  const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
+  if(k==='place'&&S.place===v){S.place='';o[v]=-1}else if(!o[v])o[v]=1;else if(o[v]>0)o[v]=-1;else delete o[v];
+  S.fopen=true;render()},true);
+/* ===== 共用名单（地点坐标、案件、专栏）：按项合并，不整份覆盖；断网时改动先存在这台设备上 ===== */
+/* 每份名单记一个“上次和数据库对上的样子”（基线）。保存时只把自己改了哪些项（加了、改了、删了）发出去，
+   数据库那边在同一步里把这些项合进最新的名单，别人刚加的不会被盖掉。 */
+const LISTS={
+  places:{key:'places',get:()=>S.places||{},set:v=>{S.places=v},base:()=>S._places,setBase:v=>{S._places=v},ok:()=>S.placesOK,
+    diff(b,c){const set={},del=[];for(const k in c)if(JSON.stringify(c[k])!==JSON.stringify(b[k]))set[k]=c[k];for(const k in b)if(!(k in c))del.push(k);return {set,del}},
+    apply(v,d){const o={...(v||{})};(d.del||[]).forEach(k=>delete o[k]);Object.assign(o,d.set||{});return o},
+    empty:d=>!Object.keys(d.set||{}).length&&!(d.del||[]).length},
+  cases:{key:'cases',get:()=>S.cases||[],set:v=>{S.cases=v},base:()=>S._cases,setBase:v=>{S._cases=v},ok:()=>S.casesOK,
+    diff(b,c){const bm=new Map((b||[]).map(x=>[x.id,x])),cm=new Set((c||[]).map(x=>x.id));return {set:(c||[]).filter(x=>JSON.stringify(x)!==JSON.stringify(bm.get(x.id))),del:(b||[]).filter(x=>!cm.has(x.id)).map(x=>x.id)}},
+    apply(v,d){const del=new Set(d.del||[]),out=(v||[]).filter(x=>x&&!del.has(x.id));(d.set||[]).forEach(x=>{const i=out.findIndex(y=>y.id===x.id);if(i>=0)out[i]=x;else out.push(x)});return out},
+    empty:d=>!(d.set||[]).length&&!(d.del||[]).length},
+  colList:{key:'colList',get:()=>S.colList||[],set:v=>{S.colList=v},base:()=>S._cols,setBase:v=>{S._cols=v},ok:()=>true,
+    diff(b,c){return {set:(c||[]).filter(x=>!(b||[]).includes(x)),del:(b||[]).filter(x=>!(c||[]).includes(x))}},
+    apply(v,d){const del=new Set(d.del||[]),out=(v||[]).filter(x=>!del.has(x));(d.set||[]).forEach(x=>{if(!out.includes(x))out.push(x)});return out},
+    empty:d=>!(d.set||[]).length&&!(d.del||[]).length}};
+const listBase=L=>{try{const b=L.base();return b===undefined?undefined:JSON.parse(b)}catch(e){return undefined}};
+const listDiff=L=>{const b=listBase(L);if(b===undefined)return null;const d=L.diff(b,L.get());return L.empty(d)?null:d};
+let NOPATCH=false;
+/* 存一份名单：优先用数据库里的 list_patch（SQL 第 11 段，一步合并，不怕两人同时改）；还没跑的话退回“先拿最新的再合并再写回” */
+async function listSave(L){
+  const d=listDiff(L);if(!d)return;const sent=JSON.stringify(L.get());let srv;
+  if(!NOPATCH){const r=await sb.rpc('list_patch',{k:L.key,setv:d.set,delv:d.del});
+    if(r.error&&(r.error.code==='PGRST202'||r.error.code==='42883'||/list_patch/.test(String(r.error.message||''))))NOPATCH=true;else{chk(r);srv=r.data}}
+  if(NOPATCH){const g=await sb.from('app_lists').select('value').eq('key',L.key).maybeSingle();chk(g);srv=L.apply(g.data?g.data.value:(L.key==='places'?{}:[]),d);
+    chk(await sb.from('app_lists').update({value:srv}).eq('key',L.key))}
+  if(srv==null)srv=L.apply(listBase(L),d);
+  /* 存的这段时间里自己又改了：把新改的部分接着放在最新名单上 */
+  const now=L.get(),d2=JSON.stringify(now)===sent?null:L.diff(JSON.parse(sent),now);
+  L.setBase(JSON.stringify(srv));L.set(d2?L.apply(srv,d2):srv);
+  if(RAW&&RAW.lists){const x=RAW.lists.find(y=>y.key===L.key);if(x)x.value=srv;else RAW.lists.push({key:L.key,value:srv});saveCache()}}
+/* 读到数据库的新名单时：自己还没存上的改动接着放在上面，不被盖掉 */
+function listRebase(L,srv){const d=listDiff(L);L.setBase(JSON.stringify(srv));L.set(d?L.apply(srv,d):srv)}
+/* 断网或关页面时：名单、线索板、个人设置的改动一起记在这台设备上 */
+function extraPending(){const out={};
+  for(const n in LISTS){const L=LISTS[n];if(!L.ok())continue;const d=listDiff(L);if(d)out[n]=d}
+  try{const pr=prefsOf();if(pr!==S._prefs)out.prefs=JSON.parse(pr)}catch(e){}
+  if(SHARED){const bs=(S.boards||[]).filter(b=>!(b._new&&!b._keep&&!b.on.length&&b.n==='线索板')).filter(b=>b._new||b.n!==b._n||(()=>{const cur={};b.on.forEach(i=>{const p=b.pos[i];if(p)cur[i]=Math.round(p.x)+','+Math.round(p.y)});return JSON.stringify(cur)!==JSON.stringify(b._pins||{})})()).map(b=>({id:b.id,n:b.n,on:[...b.on],pos:{...b.pos},_new:!!b._new,_keep:!!b._keep}));if(bs.length)out.boards=bs}
+  return Object.keys(out).length?out:null}
+function applyExtra(x){if(!x)return 0;let n=0;
+  for(const k in LISTS)if(x[k]){const L=LISTS[k];if(listBase(L)===undefined)continue;L.set(L.apply(L.get(),x[k]));n++}
+  if(x.prefs&&ME){const d=x.prefs;if(Array.isArray(d.stars))S.stars[ME.id]=d.stars;if(Array.isArray(d.pins))S.pins[ME.id]=d.pins;if(d.th)S.th[ME.id]=d.th;if(d.cust)(S.cust||(S.cust={}))[ME.id]=d.cust;if(d.mode)S.mode[ME.id]=d.mode;if(Array.isArray(d.bon))S.bon=d.bon}
+  if(Array.isArray(x.boards)&&SHARED){for(const sb0 of x.boards){let b=(S.boards||[]).find(y=>y.id===sb0.id);
+      if(!b){if(!sb0._new)continue;b={id:sb0.id,n:sb0.n,by:ME&&ME.id,on:[],pos:{},_new:true,_keep:sb0._keep};S.boards.push(b)}
+      b.n=sb0.n;b.on=[...sb0.on];b.pos={...sb0.pos};n++}}
+  return n}
+/* 私人联系方式（只给组内看）：存之前先看数据库里的；别人同时也改了，两版都留在这一栏里，不会放进外面看得到的修改记录 */
+async function savePriv(it,pv){
+  const g=await sb.from('item_private').select('data').eq('item_id',it.id).maybeSingle();chk(g);
+  const sd=(g.data&&g.data.data&&typeof g.data.data==='object')?g.data.data:{},srv=JSON.stringify(sd.priv?{priv:sd.priv}:{});
+  let mine=JSON.parse(pv).priv||'';
+  if(srv!==it._priv&&srv!==pv){const th=sd.priv||'';
+    if(!mine)mine=th;
+    else if(th&&th!==mine){mine=mine+'\n\n——同时有人把这一栏改成了下面这样，两版都先留着，请合并——\n'+th;toast('《'+it.title+'》的私人联系方式刚刚也有人改过，两版都留在那一栏里了')}
+    it.ex={...it.ex};if(mine)it.ex.priv=mine;else delete it.ex.priv}
+  const out={...sd};if(mine)out.priv=mine;else delete out.priv;
+  chk(await sb.from('item_private').upsert({item_id:it.id,data:out}));
+  it._priv=JSON.stringify(privOf(it));rawPut('item_private',{item_id:it.id,data:out})}
+/* ===== 从备份恢复一条（管理员）：放进备份仓库里的 data/items/编号.json，或者每天的 full-export.json ===== */
+function restoreSheet(){
+  sheet('从备份恢复一条',`<p class="small" style="margin:0">放进一条资料的备份文件（data/items/编号.json），或者每天的完整备份（full-export.json）。还在回收站的会直接拿回来；彻底删除了的会按原来的编号，连留言、划线、修改记录和附件一起放回去。</p>
+  <label class="btn ghost" style="display:grid;place-items:center;min-height:56px">选备份文件<input type="file" id="rstF" accept=".json,application/json" hidden></label><div id="rstOut"></div>`,'<button class="btn ghost" id="rstNo">关闭</button>');
+  $('rstNo').onclick=close;
+  $('rstF').onchange=async e=>{const f=e.target.files[0];if(!f)return;let j;try{j=JSON.parse(await f.text())}catch(err){$('rstOut').innerHTML='<p class="small">这个文件读不出来，不是备份文件。</p>';return}
+    let docs=[];
+    if(Array.isArray(j.items)){const by=(t,k='item_id')=>{const m={};(j[t]||[]).forEach(x=>(m[x[k]]=m[x[k]]||[]).push(x));return m};const C=by('comments'),N=by('notes'),H=by('history'),F=by('files'),P=Object.fromEntries((j.item_private||[]).map(x=>[x.item_id,x.data||{}]));
+      docs=j.items.map(i=>({...i,private:P[i.id]||{},comments:C[i.id]||[],notes:N[i.id]||[],history:H[i.id]||[],files:F[i.id]||[]}))}
+    else if(j&&j.id&&j.title)docs=[j];
+    if(!docs.length){$('rstOut').innerHTML='<p class="small">这个文件里没有资料。</p>';return}
+    const st=d=>{const it=S.items.find(x=>x.id===d.id);return !it?'gone':it.del?'trash':'live'};
+    const need=docs.filter(d=>st(d)!=='live'),live=docs.length-need.length;
+    const day=j.exported_at?'（'+String(j.exported_at).slice(0,10)+' 的备份）':'';
+    $('rstOut').innerHTML=need.length?`<div class="sec" style="margin-top:10px">可以恢复的 ${need.length} 条${day}</div>${need.length>8?'<input type="search" id="rstQ" placeholder="打几个字找" style="width:100%;margin-bottom:6px">':''}<div class="pick" id="rstL">${need.map(d=>`<button type="button" data-rst="${d.id}"><b>${esc(d.title)}</b><span>No.${String(d.id).padStart(4,'0')} · ${esc((SEC[d.sec]||{}).n||d.sec)} · ${st(d)==='trash'?'在回收站':'已经彻底删除'}</span></button>`).join('')}</div>${live?`<div class="small">另外 ${live} 条现在还好好的，不用恢复。</div>`:''}`:`<p class="small">这个文件里的 ${docs.length} 条资料现在都还在，不用恢复。</p>`;
+    const q=$('rstQ');if(q)q.oninput=()=>{const v=q.value.trim();$('rstL').querySelectorAll('[data-rst]').forEach(b=>{b.hidden=!!v&&!b.textContent.includes(v)})};
+    $('rstOut').onclick=async ev=>{const b=ev.target.closest('[data-rst]');if(!b)return;const d=docs.find(x=>String(x.id)===b.dataset.rst);if(!d)return;
+      b.disabled=true;b.querySelector('span').textContent='正在恢复……';
+      const r=await sb.rpc('restore_item',{doc:d});
+      if(r.error){b.disabled=false;const m=String(r.error.message||r.error);b.querySelector('span').textContent=(r.error.code==='PGRST202'||/restore_item/.test(m))?'要先在 Supabase 跑 SQL 第 12 段，这个功能才能用':'没恢复成：'+zhErr(m);return}
+      close();toast('《'+d.title+'》已经恢复');await load();render();go(d.sec);const it=find(d.id);if(it){revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}}}}
+/* ===== 旧版本和一键退回：每次改内容前，数据库先存一份旧的（SQL 第 13 段，最多留 20 版，只有组员看得到） ===== */
+async function versSheet(it){
+  if(!it)return;sheet('旧版本','<p class="small">正在读……</p>','<button class="btn ghost" id="vsNo">关闭</button>');$('vsNo').onclick=close;
+  const r=await sb.from('item_versions').select('id,data,replaced_at,replaced_by').eq('item_id',it.id).order('id',{ascending:false}).limit(20);
+  const put=h=>{if($('shT').textContent==='旧版本')$('shB').innerHTML=`<div class="small" style="margin-bottom:6px">《${esc(it.title)}》</div>`+h};
+  if(r.error){put(/item_versions|42P01|PGRST20/.test(String(r.error.code)+String(r.error.message))?'<p>要先在 Supabase 跑 SQL 第 13 段，之后每次有人改内容，改之前的样子都会留一份，就能在这里退回。</p>':'<p>没读到：'+esc(zhErr(r.error.message||r.error))+'</p>');return}
+  const vs=r.data||[];if(!vs.length){put('<p>还没有旧版本。从跑完 SQL 第 13 段以后，每次有人改内容就会留一份。</p>');return}
+  const cur=rowOf(it),lbl=k=>FLBL0[k]||(k==='ex'?'字段':k);
+  const diffK=o=>Object.keys(cur).filter(k=>k!=='snap'&&JSON.stringify(cur[k])!==JSON.stringify(o[k])).map(lbl);
+  put(`<p class="small" style="margin:0">最近 ${vs.length} 版，最新的在上面。退回以后，现在的样子也会留一份，随时可以再退回来。</p>${vs.map((v,i)=>{const o=srvRow(v.data),d=diffK(o);return `<div class="place" style="margin-top:8px"><div class="small">${esc(fmt(v.replaced_at))} 被 ${esc(anm(v.replaced_by,it)||'有人')} 改掉之前的样子</div><div><b>${esc(o.title)}</b></div><div class="small">${esc(String(o.body||o.summary||'').slice(0,80))}${String(o.body||'').length>80?'……':''}</div><div class="small">和现在不一样的地方：${d.length?esc(d.join('、')):'没有（和现在一样）'}</div>
+    <details><summary class="small">看这一版的全文</summary><div class="txt" style="white-space:pre-wrap;max-height:40vh;overflow:auto">${esc(o.body||'')}</div></details>
+    ${member()&&d.length?`<div style="margin-top:6px"><button type="button" class="btn lineb" data-vback="${i}">退回到这一版</button></div>`:''}</div>`}).join('')}`);
+  $('shB').onclick=e=>{const b=e.target.closest('[data-vback]');if(!b)return;const v=vs[+b.dataset.vback],o=srvRow(v.data),at=fmt(v.replaced_at);
+    sheet('退回到 '+at+' 之前的版本？',`<p style="margin:0">《${esc(it.title)}》的${esc(diffK(o).join('、'))}会换成那一版的样子。现在的样子会留一份旧版本，想反悔可以再退回来。</p>${it.notes.length&&cur.body!==o.body?'<p class="small">正文变了的话，对不上原文的划线会先隐藏，划线备注本身还留着。</p>':''}`,'<button class="btn ghost" id="vbNo">先不</button><button class="btn acc" id="vbOk">退回</button>');
+    $('vbNo').onclick=()=>versSheet(it);
+    $('vbOk').onclick=()=>{if(!canMng(it)){o.vis=it.vis;o.anon=!!it.anon}putRow(it,o);it.hist.push({by:S.me,at:nowStr(),w:'退回到 '+at+' 之前的版本'});close();render();toast('已经退回，正在保存')}}}
 
 boot();
 }

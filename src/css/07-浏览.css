@@ -28,3 +28,5 @@
 .vtxt{width:100%;max-height:65vh;overflow:auto;white-space:pre-wrap;word-break:break-word;background:var(--soft);border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.6;margin:0;-webkit-user-select:text;user-select:text}
 .vnone{text-align:center;padding:24px 8px;display:grid;gap:6px}
 @media(max-width:600px){details.fold .fkids{margin-left:4px;padding:2px 0 6px 8px}details.fold>summary{padding:9px 6px}}
+.chips button.fxno{text-decoration:line-through;text-decoration-thickness:2px;color:var(--mut);border-style:dashed}
+.chips button[data-fx][aria-pressed="true"],.chips button[data-mem][aria-pressed="true"]{font-weight:600}

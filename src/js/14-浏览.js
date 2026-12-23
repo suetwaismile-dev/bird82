@@ -12,8 +12,8 @@ const needFold=b=>String(b||'').length>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
 const NAVX={ready:false,cur:0,n:0,key:'',mem:{},restoring:false,skip:0,exitAt:0};
-const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
-const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0});
+const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
+const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
 function navAfter(){
   if(typeof history==='undefined'||!history.replaceState)return;
   if(!NAVX.ready){NAVX.ready=true;NAVX.key=navKey();NAVX.mem[0]=navSnap();try{history.replaceState({bird:0,root:1,nav:{...NAVX.mem[0],open:{},full:{},fdOpen:{}}},'')}catch(e){}backBtnUI();return}
@@ -21,20 +21,25 @@ function navAfter(){
   const k=navKey();
   if(k===NAVX.key){const y=(NAVX.mem[NAVX.cur]||{}).y;NAVX.mem[NAVX.cur]={...navSnap(),y};return}
   const idx=++NAVX.n;NAVX.cur=idx;NAVX.key=k;NAVX.mem[idx]={...navSnap(),y:0};
-  try{history.pushState({bird:idx,nav:{...NAVX.mem[idx],open:{},full:{},fdOpen:{}}},'')}catch(e){}
+  try{history.pushState({bird:idx,nav:{...NAVX.mem[idx],open:{},full:{},fdOpen:{}}},'',navURL())}catch(e){}
   backBtnUI()}
+/* 网址跟着栏目走：#/section/栏目，方便复制给别人或从别处链接过来 */
+const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.page:'');
 function navRestore(idx,st){
   const sn=NAVX.mem[idx]||(st&&st.nav);if(!sn)return;
   NAVX.restoring=true;
-  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
+  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
     render()}finally{NAVX.restoring=false}
-  NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};
+  NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};try{history.replaceState(history.state,'',navURL())}catch(e){}
+  const sd=document.getElementById('side');if(sd){sd.scrollTop=sn.sy||0;requestAnimationFrame(()=>{sd.scrollTop=sn.sy||0})}NAVX.mem[idx].sy=sn.sy||0;
   const y=sn.y||0;scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y));setTimeout(()=>{if(Math.abs(scrollY-y)>40)scrollTo(0,y)},350);
   backBtnUI()}
 function navBack(){if(typeof history!=='undefined'&&history.state&&!history.state.root)history.back()}
 function backBtnUI(){const b=document.getElementById('backBtn');if(!b)return;const on=!!(history.state&&history.state.bird!=null&&!history.state.root)||!!(history.state&&history.state.ov);b.hidden=!on}
 if(typeof addEventListener==='function'){
   let st=0;addEventListener('scroll',()=>{if(st)return;st=setTimeout(()=>{st=0;if(NAVX.mem[NAVX.cur])NAVX.mem[NAVX.cur].y=scrollY},120)},{passive:true});
+  /* 左边栏目列表滚到哪里也记下，按返回时一起回去 */
+  document.addEventListener('scroll',e=>{if(e.target&&e.target.id==='side'&&NAVX.mem[NAVX.cur])NAVX.mem[NAVX.cur].sy=e.target.scrollTop},{passive:true,capture:true});
   addEventListener('popstate',e=>{
     if(NAVX.skip>0){NAVX.skip--;backBtnUI();return}
     const st=e.state||{};let closed=false;
@@ -114,7 +119,9 @@ function viewFile(it,fi){
 
 /* 点击：打开附件、跳到划线、展开全文、统计条筛选 */
 document.addEventListener('click',e=>{
-  const t=e.target.closest('[data-vw],[data-dlf],[data-jn],[data-full],[data-stf],[data-stfx]');if(!t)return;
+  const t=e.target.closest('[data-vw],[data-dlf],[data-jn],[data-full],[data-stf],[data-stfx],[data-link],[data-vers]');if(!t)return;
+  if(t.dataset.vers){versSheet(find(t.dataset.vers));return}
+  if(t.dataset.link){const u=location.origin+location.pathname+'#/item/'+t.dataset.link,show=()=>sheet('这条资料的网址',`<p class="small" style="margin:0">没能自动复制，请长按下面的网址复制。组员打开要先登录。</p><input type="text" readonly value="${esc(u)}" style="width:100%" onfocus="this.select()">`,'');try{navigator.clipboard.writeText(u).then(()=>toast('网址已复制，组员登录后打开就能直接看到这条'),show)}catch(err){show()}return}
   if(t.dataset.dlf){const [id,fi]=t.dataset.dlf.split(':'),it=find(id),f=it&&it.files[+fi];if(f){toast('下载中：'+f.name);downloadFile(f).catch(err=>toast(f.name+' 下载失败：'+(err.message||err)))}e.stopPropagation();return}
   if(t.dataset.vw){const [id,fi]=t.dataset.vw.split(':');viewFile(find(id),+fi||0);e.stopPropagation();return}
   if(t.dataset.jn){e.preventDefault();const [id,n]=t.dataset.jn.split(':');jumpNote(id,n);return}
@@ -122,3 +129,50 @@ document.addEventListener('click',e=>{
   if(t.dataset.stf!==undefined){const k=t.dataset.stf,by=S.stBy||'sp';S.stF=S.stF&&S.stF.by===by&&S.stF.k===k?null:{by,k};render();if(S.stF)setTimeout(()=>document.getElementById('stHit')?.scrollIntoView({block:'start',behavior:'smooth'}),30);return}
   if(t.dataset.stfx){S.stF=null;render();return}
 },true);
+
+/* —— 每个栏目、每条资料都有自己的网址 ——
+   栏目：…/bird82/#/section/栏目代号（比如 #/section/field）
+   资料：…/bird82/#/item/编号（比如 #/item/102，就是卡片左上角 No.0102 的数字）
+   打开网址就直接跳到那个栏目，或者跳到那条资料并展开。资料被删了、或者这个账号看不到时，会说一声，然后回到首页。 */
+const ROUTE={done:false};
+function routeHash(){
+  const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
+  const [k,v]=h.split('/').map(x=>decodeURIComponent(x||''));
+  if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
+  if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;
+    if(!it||it.del||!(member()||it.vis==='public')){go('home');toast(it&&it.del?'这条资料（No.'+String(id).padStart(4,'0')+'）已经被删除，在回收站里':member()?'找不到这条资料（No.'+String(id).padStart(4,'0')+'），可能已经被彻底删除':'这条资料只给组内看，先登录再打开这个网址');return false}
+    go(it.sec);revealItem(it);S.open[it.id]=true;render();
+    const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}
+    try{history.replaceState(history.state,'',location.pathname+location.search+'#/item/'+it.id)}catch(e){}return true}
+  return false}
+HOOK.afterRender.push(()=>{if(ROUTE.done||!LOADED)return;if(SESSION&&!ME)return;ROUTE.done=true;if(location.hash)setTimeout(routeHash,0)});
+if(typeof addEventListener==='function')addEventListener('hashchange',()=>{/* 按返回在自己记的几步之间来回时不算新网址 */if(LOADED&&!(history.state&&history.state.bird!=null))routeHash()});
+
+/* —— 筛选可以“只看”也可以“排除”：点一下只看，再点一下排除，第三下取消 ——
+   案件、标签、地点都能这样；成员沿用原来的“只看”，再点一下就排除他们添加的条目 */
+const fxOf=(k,v)=>((S.fx||{})[k]||{})[v]||0;
+const fxCount=()=>Object.entries(S.fx||{}).reduce((n,[k,o])=>n+Object.keys(o||{}).length,0);
+function fxApply(a){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=>F[k][v]>0),exc=k=>Object.keys(F[k]||{}).filter(v=>F[k][v]<0);
+  const ci=inc('case').map(Number),ce=exc('case').map(Number),cs=id=>(S.cases||[]).find(c=>c.id===id);
+  if(ci.length)a=a.filter(i=>ci.some(id=>{const c=cs(id);return c&&caseHit(c,i)}));
+  if(ce.length)a=a.filter(i=>!ce.some(id=>{const c=cs(id);return c&&caseHit(c,i)}));
+  const ti=inc('tag'),te=exc('tag');if(ti.length)a=a.filter(i=>(i.tags||[]).some(t=>ti.includes(t)));if(te.length)a=a.filter(i=>!(i.tags||[]).some(t=>te.includes(t)));
+  const pi=inc('place'),pe=exc('place');if(pi.length)a=a.filter(i=>pi.includes(plc(i)));if(pe.length)a=a.filter(i=>!pe.includes(plc(i)));
+  /* 排除成员：只看添加人；匿名发布的不算谁的，免得筛选时露出是谁发的 */
+  const me=exc('mem');if(me.length)a=a.filter(i=>i.anon||!me.includes(i.by));
+  return a}
+function fxChip(k,v,label,cnt){const s=k==='place'&&S.place===v?1:fxOf(k,v);return `<button type="button" data-fx="${k}" data-fv="${esc(String(v))}" aria-pressed="${s>0}" class="${s<0?'fxno':''}" title="${s>0?'只看这个，再点一下排除':s<0?'排除这个，再点一下取消':'点一下只看，再点一下排除'}">${s>0?'✓ ':s<0?'✕ ':''}${esc(label)}${cnt!=null?` <span class="small">${cnt}</span>`:''}</button>`}
+function fxRows(sec){const list=seen().filter(i=>i.sec===sec),out=[];
+  if((S.cases||[]).length){const cs=S.cases.map(c=>[c,list.filter(i=>caseHit(c,i)).length]).filter(([c,n])=>n||fxOf('case',c.id));
+    if(cs.length)out.push(`<div class="small" style="margin-bottom:4px">案件（点一下只看，再点一下排除，第三下取消；可以几个一起选）</div><div class="chips" style="margin-bottom:10px">${cs.map(([c,n])=>fxChip('case',c.id,c.n,n)).join('')}</div>`)}
+  const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
+  let tags=Object.keys(tc).sort((x,y)=>tc[y]-tc[x]);const tsel=Object.keys((S.fx||{}).tag||{});const tn=tags.length;if(!S.fxAllT)tags=[...new Set([...tags.slice(0,20),...tsel])];
+  if(tn)out.push(`<div class="small" style="margin-bottom:4px">标签</div><div class="chips" style="margin-bottom:10px">${tags.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${tn>20?`<button type="button" class="exp" data-fxmore="T">${S.fxAllT?'收起':'全部 '+tn+' 个标签'}</button>`:''}</div>`);
+  const pc={};list.forEach(i=>{const p=plc(i);if(p)pc[p]=(pc[p]||0)+1});let ps=Object.keys(pc).sort((x,y)=>pc[y]-pc[x]);const psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];const pn=ps.length;if(!S.fxAllP)ps=[...new Set([...ps.slice(0,15),...psel])];
+  if(pn)out.push(`<div class="small" style="margin-bottom:4px">地点</div><div class="chips" style="margin-bottom:10px">${ps.map(p=>fxChip('place',p,p,pc[p]||0)).join('')}${pn>15?`<button type="button" class="exp" data-fxmore="P">${S.fxAllP?'收起':'全部 '+pn+' 个地点'}</button>`:''}</div>`);
+  return out.join('')}
+document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
+  if(t.dataset.fxmore){if(t.dataset.fxmore==='T')S.fxAllT=!S.fxAllT;else S.fxAllP=!S.fxAllP;S.fopen=true;render();return}
+  const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
+  if(k==='place'&&S.place===v){S.place='';o[v]=-1}else if(!o[v])o[v]=1;else if(o[v]>0)o[v]=-1;else delete o[v];
+  S.fopen=true;render()},true);

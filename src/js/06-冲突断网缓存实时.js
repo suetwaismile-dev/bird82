@@ -16,7 +16,8 @@ async function saveItem(it,row,base,ch){
     for(const k of Object.keys(row)){const mine=row[k],b=base[k],th=theirs[k];
       if(jeq(mine,b))continue;                     // 我没改这项：用对方的
       if(jeq(th,b)||jeq(th,mine)){merged[k]=mine;continue}   // 只有我改了
-      if(Array.isArray(mine)){merged[k]=[...new Set([...(th||[]),...mine])];continue}
+      /* 标签、专栏、关联：我加的加上，我删的删掉，别人加的也留着 */
+      if(Array.isArray(mine)){const bb=b||[],add=mine.filter(x=>!bb.includes(x)),rm=new Set(bb.filter(x=>!mine.includes(x)));merged[k]=[...new Set([...(th||[]).filter(x=>!rm.has(x)),...add])];continue}
       if(k==='ex'){const e={...(th||{})};for(const x of new Set([...Object.keys(mine||{}),...Object.keys(b||{})]))if(!jeq((mine||{})[x],(b||{})[x])){if(!jeq((th||{})[x],(b||{})[x])&&!jeq((th||{})[x],(mine||{})[x]))clash.push(['ex:'+x,(th||{})[x]]);e[x]=(mine||{})[x]}merged[k]=e;continue}
       merged[k]=mine;clash.push([k,th])}
     const at=nowStr();
@@ -37,10 +38,14 @@ const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
 function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
   const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
   if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,priv:privOf(it),cm,no,hi})}return out}
-function savePending(){try{if(typeof localStorage==='undefined')return;const p=localChanges(),d={};DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
-function applyPending(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j)return;let n=0;
+/* 打开网页时，要先把上次没存上的改动读回来，才能再写这份记录；不然一开始的保存会把它清空 */
+let PEND_READY=false;
+function savePending(){try{if(typeof localStorage==='undefined'||!PEND_READY)return;const p=localChanges(),d={},x=extraPending();DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length||x)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d,x}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
+function applyPending(){try{applyPending0()}finally{PEND_READY=true}}
+function applyPending0(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j)return;let n=0;
   const d=j.d||{};let nd=0;DQ.forEach(k=>{(d[k]||[]).forEach(id=>{const q=S[k]||(S[k]=[]);if(!q.includes(id)){q.push(id);nd++}})});if(nd){hideDeleted();n+=nd}
-  if(!j.p||!j.p.length){if(nd){toast('上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
+  const nx=applyExtra(j.x);
+  if(!j.p||!j.p.length){if(nd||nx){toast(nx?'上次没存上的改动，正在补存':'上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
   for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};it.ex={...it.ex,...(p.priv||{})};
     const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{if(!has(it.notes,x.cid))it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[],_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});n++}
   if(n){toast('上次没存上的 '+n+' 条改动，正在补存');queueSync();render()}}catch(e){console.error(e)}}
@@ -61,20 +66,20 @@ function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{if(RAW&&RAW.uid
 async function loadCache(uid){try{const r=await idbGet('raw_'+uid);if(r&&r._saved&&Date.now()-r._saved>CACHE_DAYS*864e5){idbDel('raw_'+uid).catch(()=>{});return null}return r&&r.uid===uid?r:null}catch{return null}}
 /* ===== 实时：别人改了一条，只更新那一条 ===== */
 const RTKEY={items:'id',files:'id',comments:'id',notes:'id',history:'id',profiles:'id',boards:'id'};
-function rawPut(t,row){if(!RAW)return;if(t==='files'&&row&&'txt' in row){row={...row};delete row.txt}const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
-  const k=t==='app_lists'?'key':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===row.board_id&&x.item_id===row.item_id):a.findIndex(x=>x[k]===row[k]);if(i>=0)a[i]={...a[i],...row};else a.push(row);saveCache()}
-function rawDel(t,old){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
-  const i=t==='board_pins'?a.findIndex(x=>x.board_id===old.board_id&&x.item_id===old.item_id):a.findIndex(x=>x[t==='app_lists'?'key':'id']===old[t==='app_lists'?'key':'id']);if(i>=0)a.splice(i,1);saveCache()}
+function rawPut(t,row){if(!RAW)return;if(t==='files'&&row&&'txt' in row){row={...row};delete row.txt}const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:t==='item_private'?RAW.priv:RAW[t];if(!a)return;
+  const k=t==='app_lists'?'key':t==='item_private'?'item_id':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===row.board_id&&x.item_id===row.item_id):a.findIndex(x=>x[k]===row[k]);if(i>=0)a[i]={...a[i],...row};else a.push(row);saveCache()}
+function rawDel(t,old){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:t==='item_private'?RAW.priv:RAW[t];if(!a)return;
+  const kk=t==='app_lists'?'key':t==='item_private'?'item_id':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===old.board_id&&x.item_id===old.item_id):a.findIndex(x=>x[kk]===old[kk]);if(i>=0)a.splice(i,1);saveCache()}
 /* 四种删除排队：断网时删掉的东西记在这台设备上，刷新也不丢，有网再删；没删完之前页面上也不显示它们 */
 const DQ=['_purge','_delBoards','_delCmts','_delNotes'];
 function hideDeleted(){const has=k=>new Set(S[k]||[]);const P=has('_purge'),C=has('_delCmts'),N=has('_delNotes'),B=has('_delBoards');
   if(P.size)S.items=S.items.filter(i=>!P.has(i.id));if(C.size||N.size)S.items.forEach(it=>{if(C.size)it.cmts=it.cmts.filter(c=>!C.has(c.id));if(N.size)it.notes=it.notes.filter(x=>!N.has(x.id))});
   if(B.size&&S.boards){S.boards=S.boards.filter(b=>!B.has(b.id));if(S.boards.length&&!S.boards.some(b=>b.id===S.bcur))S.bcur=S.boards[0].id}}
-const hasLocal=()=>localChanges().length>0||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||DQ.some(k=>(S[k]||[]).length);
+const hasLocal=()=>localChanges().length>0||!!extraPending()||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||DQ.some(k=>(S[k]||[]).length);
 let rtT=null;
 function rtApply(){clearTimeout(rtT);rtT=setTimeout(()=>{
   if(!RAW||syncing||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
   if(RAW_STALE){reload();return}
   try{build(RAW);render()}catch(e){console.error(e);reload()}},500)}
-function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins'].includes(t)){reload();return}
+function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins','item_private'].includes(t)){reload();return}
   if(p.eventType==='DELETE')rawDel(t,p.old||{});else rawPut(t,p.new||{});rtApply()}catch(e){console.error(e);reload()}}

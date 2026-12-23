@@ -200,9 +200,10 @@ function setPage(){
   </div>`;
 }
 function backupPage(){
-  return `<div class="ph"><h1>导入与备份</h1><p class="desc">旧资料一次导进来，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
+  return `<div class="ph"><h1>导入与备份</h1><p class="desc">资料一次导进来，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
   <div class="places">
-  ${ADMIN.includes(S.me)?`<div class="place"><h2>导入旧资料</h2><div class="small">用整理好的导入表，把旧资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。</div><div><button class="btn ghost" id="impBtn">导入旧资料</button></div></div>`:''}
+  ${ADMIN.includes(S.me)?`<div class="place"><h2>导入资料</h2><div class="small">用整理好的导入表，把资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。</div><div><button class="btn ghost" id="impBtn">导入资料</button></div></div>`:''}
+  ${ADMIN.includes(S.me)?`<div class="place"><h2>从备份恢复一条</h2><div class="small">误删、彻底删除了也能找回来：在备份仓库里下载那条资料的备份文件（或者每天的完整备份），放进来选一条就行。步骤在“备份恢复步骤”那份说明里。</div><div><button class="btn ghost" id="rstBtn">选备份文件</button></div></div>`:''}
   <div class="place"><h2>备份</h2><div class="small">每次有人发帖、留言、划线或修改，都会马上同步一份到私密仓库；每天凌晨 3 点再完整导出一次。每条内容只有一个备份文件，更新时覆盖，仓库会记下每次改了什么。文件本来就在私密仓库里。</div></div>
   <div class="place"><h2>保持在线</h2><div>每天自动访问一次</div><div class="small">免费的 Supabase 项目一周没人用会暂停。自动访问能避免这种情况；万一暂停了，在 Supabase 后台点一下就能恢复，一年内都可以。</div></div>
   <div class="place"><h2>导出</h2><div class="small">每个栏目页右上角的“导出”能把这一栏下载成 Word、PDF、Markdown、Excel 或 CSV；附件在每条资料里下载。</div></div>
@@ -234,7 +235,7 @@ let tt;function toast(x){const t=$('toast');$('toastT').textContent=x;t.classLis
 function sheet(title,body,foot){$('shB').onclick=null;$('shB').onchange=null;$('shB').oninput=null;$('shT').textContent=title;$('shB').innerHTML=body;$('shF').innerHTML=foot;$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('shB').querySelector('textarea,input,button')?.focus(),60)}
 function close(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={}}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){

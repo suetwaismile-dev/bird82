@@ -41,9 +41,9 @@ function build(R){
       hist:(H[r.id]||[]).map(h=>({id:h.id,_cid:h.cid||undefined,by:h.author,at:fmt(h.created_at),w:h.what}))};
     it._row=rowOf(it);it._del=!!r.del;it._edAt=r.edited_at||null;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
     return it});
-  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){S.places=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{}}S._places=JSON.stringify(S.places||{});
-  const ck=(lists.data||[]).find(x=>x.key==='cases');S.casesOK=!!ck;if(ck){const sv=Array.isArray(ck.value)?ck.value.filter(c=>c&&c.id&&c.n):[],loc=S._cases!==undefined&&JSON.stringify(S.cases||[])!==S._cases;if(!loc)S.cases=sv;S._cases=JSON.stringify(sv)}else S.cases=S.cases||[];
-  const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl)S.colList=cl.value;S._cols=JSON.stringify(S.colList);
+  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){const sv=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{};if(S._places!==undefined)listRebase(LISTS.places,sv);else{S.places=sv;S._places=JSON.stringify(sv)}}
+  const ck=(lists.data||[]).find(x=>x.key==='cases');S.casesOK=!!ck;if(ck){const sv=Array.isArray(ck.value)?ck.value.filter(c=>c&&c.id&&c.n):[];if(S._cases!==undefined)listRebase(LISTS.cases,sv);else{S.cases=sv;S._cases=JSON.stringify(sv)}}else S.cases=S.cases||[];
+  const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl&&Array.isArray(cl.value)){if(S._cols!==undefined)listRebase(LISTS.colList,cl.value);else{S.colList=cl.value;S._cols=JSON.stringify(cl.value)}}else S._cols=JSON.stringify(S.colList);
   if(mem){
     const d=prefs.data?.data||{};
     S.stars[ME.id]=d.stars||[];S.pins[ME.id]=d.pins||[];const TH_OK=['heibai','kafei','yelan','custom'];S.th[ME.id]=TH_OK.includes(d.th)?d.th:'heibai';(S.cust||(S.cust={}))[ME.id]=d.cust&&typeof d.cust==='object'?{side:/^#[0-9a-f]{6}$/i.test(d.cust.side)?d.cust.side:CUST0.side,acc:/^#[0-9a-f]{6}$/i.test(d.cust.acc)?d.cust.acc:CUST0.acc,bg:/^#[0-9a-f]{6}$/i.test(d.cust.bg)?d.cust.bg:CUST0.bg}:{...CUST0};S.mode[ME.id]=d.mode||S.mode[ME.id]||'auto';S.pos=d.pos||{};S.bon=d.bon||[];PREF_BOARDS=Array.isArray(d.boards)?d.boards.filter(b=>b&&Number.isInteger(b.id)&&Array.isArray(b.on)).map(b=>({id:b.id,n:String(b.n||'线索板').slice(0,20),on:b.on.filter(Number.isInteger),pos:b.pos&&typeof b.pos==='object'?b.pos:null})):null;PREF_POS=d.pos||{};if(!LOADED)S.bcur=d.bcur;
@@ -59,6 +59,8 @@ function build(R){
       if(!LOADED&&!(bR.data||[]).length&&PREF_BOARDS&&PREF_BOARDS.some(b=>b.on.length))S.boards=PREF_BOARDS.map((b,i)=>({id:-(i+1),n:b.n,by:ME.id,on:[...b.on],pos:{...(b.on.length?(PREF_POS||{}):{})},_new:true,_keep:true}));
       if(!S.boards.length)S.boards=[{id:-1,n:'线索板',by:ME.id,on:[],pos:{},_new:true}];}
   }
+  /* 个人设置的基线要等知道线索板是不是全组共用以后再算，不然一打开就以为有没存的改动 */
+  if(mem)S._prefs=prefsOf();
   if(mem)setTimeout(()=>{try{autoFolders()}catch(e){console.error(e)}},0);
   LOADED=true;
 }
@@ -111,7 +113,7 @@ async function syncOnce(){const ME0=ME;if(!ME0)return;SYNC.step='删除';
     for(const k in row)if(JSON.stringify(row[k])!==JSON.stringify(base[k]))ch[k]=row[k];
     if(!!it.del!==it._del)ch.del=it.del?{}:null;
     if(Object.keys(ch).length)await saveItem(it,row,base,ch);
-    const pv=JSON.stringify(privOf(it));if(pv!==it._priv){chk(await sb.from('item_private').upsert({item_id:it.id,data:JSON.parse(pv)}));it._priv=pv}
+    const pv=JSON.stringify(privOf(it));if(pv!==it._priv)await savePriv(it,pv);
     for(const c of it.cmts){if(!c.id){const r=await insOne('comments',{item_id:it.id,body:c.t},c,'id');chk(r);c.id=r.data.id;c._t=c.t}else if(c._t!==undefined&&c.t!==c._t){chk(await sb.from('comments').update({body:c.t,edited_at:new Date().toISOString()}).eq('id',c.id));c._t=c.t}}
     for(const n of it.notes){
       if(!n._s){const r=await insOne('notes',{item_id:it.id,s:n.s,e:n.e,q:n.q,kind:n.k||'备注',body:n.t,...(n.f&&n.f!=='body'?{fld:n.f}:{})},n,'id');chk(r);n.id=r.data.id;n._s=1;n._t=n.t;n._k=n.k}
@@ -125,10 +127,10 @@ async function syncOnce(){const ME0=ME;if(!ME0)return;SYNC.step='删除';
       keep.add(String(f.id))}
     for(const fid of Object.keys(fb))if(!keep.has(fid)){chk(await sb.from('files').delete().eq('id',+fid));delete fb[fid]}
   }
-  SYNC.step='个人设置';const pr=prefsOf();if(pr!==S._prefs){chk(await sb.from('user_prefs').upsert({id:ME0.id,data:JSON.parse(pr),updated_at:new Date().toISOString()}));S._prefs=pr}
-  SYNC.step='地点名单';if(S.placesOK&&JSON.stringify(S.places||{})!==S._places){chk(await sb.from('app_lists').update({value:S.places||{}}).eq('key','places'));S._places=JSON.stringify(S.places||{})}
-  SYNC.step='案件名单';if(S.casesOK&&JSON.stringify(S.cases||[])!==S._cases){chk(await sb.from('app_lists').update({value:S.cases||[]}).eq('key','cases'));S._cases=JSON.stringify(S.cases||[])}
-  SYNC.step='专栏名单';if(JSON.stringify(S.colList)!==S._cols){chk(await sb.from('app_lists').update({value:S.colList}).eq('key','colList'));S._cols=JSON.stringify(S.colList)}
+  SYNC.step='个人设置';const pr=prefsOf();if(pr!==S._prefs){chk(await sb.from('user_prefs').upsert({id:ME0.id,data:JSON.parse(pr),updated_at:new Date().toISOString()}));S._prefs=pr;if(RAW&&RAW.prefs)RAW.prefs.data=JSON.parse(pr);else if(RAW)RAW.prefs={data:JSON.parse(pr)}}
+  SYNC.step='地点名单';if(S.placesOK)await listSave(LISTS.places);
+  SYNC.step='案件名单';if(S.casesOK)await listSave(LISTS.cases);
+  SYNC.step='专栏名单';await listSave(LISTS.colList);
 }
 async function insertItem(n){
   const r=await insOne('items',{...rowOf(n),author:ME.id},n,'*');chk(r);
@@ -218,7 +220,7 @@ function joinSheet(){
 }
 function guideSheet(){
   sheet('新人必读',`<p style="margin:0"><b>欢迎加入小鸟重案组！</b>几件最常用的事：</p>
-  <div class="note"><b>添加资料：</b>点右下角“+ 添加”，旁边的 ▾ 可以换栏目。照片、文件、视频都能放，可以放好几个，每个写一句说明。照片会自动去掉拍摄位置。</div>
+  <div class="note"><b>添加资料：</b>点右下角“+ 添加”，旁边的 ▾ 可以换栏目。照片、文件、视频都能放，可以放好几个，每个写一句说明。照片原样上传；如果拍摄时手机记录了位置，位置也会一起上传。</div>
   <div class="note"><b>划线写备注：</b>选中正文里任何一段字，点“划线写备注”，可以写备注、修改意见或疑问，大家都能回复。</div>
   <div class="note"><b>谁能看：</b>默认“只给组内”。改成“公开”以后，没加入的人也能看到。联系方式里的私人信息永远只给组内。</div>
   <div class="note"><b>删了也不怕：</b>删除的东西先进回收站，30 天内发布人和管理员能恢复。所有内容每天都会备份到私密仓库。</div>
@@ -259,7 +261,7 @@ async function boot(){
     if(ev==='PASSWORD_RECOVERY'){sheet('设一个新密码','<label>新密码（至少 6 位）<input type="password" id="np"></label>','<button class="btn acc" id="npOk">保存</button>');$('npOk').onclick=async()=>{const {error}=await sb.auth.updateUser({password:$('np').value});toast(error?error.message:'密码改好了');if(!error)close()};return}
     if(ev==='TOKEN_REFRESHED'){SESSION=s;return}
     if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){const was=SESSION?.user?.id;if((s?.user?.id)===was&&ev==='SIGNED_IN'){SESSION=s;return}
-      await setSession(s);LOADED=false;S.items=[];await load().catch(e=>toast(e.message));render();if(s&&!ME)joinSheet()}
+      await setSession(s);LOADED=false;S.items=[];await load().catch(e=>toast(e.message));applyPending();render();if(s&&!ME)joinSheet()}
   });
   RT=sb.channel('bird82').on('postgres_changes',{event:'*',schema:'public'},onRT).subscribe();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});

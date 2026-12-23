@@ -138,6 +138,7 @@ function filtered(sec){
   if(q)a=a.filter(i=>text(i).includes(q));
   if(S.topic&&SEC[sec].b===0)a=a.filter(i=>i.topic===S.topic);
   if(S.place)a=a.filter(i=>plc(i)===S.place);
+  a=fxApply(a);
   if(sec==='timeline'&&S.stF)a=a.filter(i=>stMatch(i,S.stF));
   if(S.from)a=a.filter(i=>(i.d2||i.d1||i.at.slice(0,10))>=S.from);
   if(S.to)a=a.filter(i=>(i.d1||i.at.slice(0,10))<=S.to);
@@ -192,7 +193,7 @@ function itemHTML(it){
   const nc=it.cmts.filter(c=>memOK(c.by,it)).length,nn=it.notes.filter(n=>memOK(n.by,it)||(n.rep||[]).some(x=>memOK(x.by,it))).length;
   const cnt=[nc?'留言 '+nc:'',nn?'划线 '+nn:''].filter(Boolean).join(' · ');
   const meta=[esc(author(it)),esc(it.d1?(it.d1+(it.d2&&it.d2!==it.d1?' 至 '+it.d2:'')):it.at.slice(0,10)),plc(it)?esc(plc(it)):'',cnt].filter(Boolean).join(' · ');
-  const menu=[`<button type="button" data-tog="${it.id}">${o?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
+  const menu=[`<button type="button" data-tog="${it.id}">${o?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',it.id>0?`<button type="button" data-link="${it.id}">复制网址</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
   const nf=it.files.length;
   return `<article class="item ac${nf?' hasdl':''}" data-id="${it.id}"><div class="ac-tab">${esc(s.n)} · ${no}</div><div class="ihead ac-hd">
   <div class="ac-r1"><button class="ttl" data-tog="${it.id}" aria-expanded="${!!o}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>${days?`<span class="ac-stamp">${days}</span>`:''}${member()?`<button class="ac-clip${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'别上回形针＝收藏'}" aria-label="收藏"><svg viewBox="0 0 26 52" aria-hidden="true"><path d="M9 40V12a5 5 0 0 1 10 0v26a8 8 0 0 1-16 0V16"/></svg></button>`:''}</div>
@@ -213,19 +214,19 @@ function itemHTML(it){
    <div><div class="sec">感想和留言</div><div style="display:grid;gap:6px">${it.cmts.filter(c=>memOK(c.by,it)).map(c=>`<div class="cm">${adot(c.by,it)}<b>${esc(anm(c.by,it))}</b><span>${esc(c.at)}${c.ed?' · 改过':''}</span>${member()&&(c.by===S.me||ADMIN.includes(S.me))?`<span style="float:right">${c.by===S.me?`<button class="exp" type="button" data-ce="${it.id}:${c.id}">修改</button> `:''}<button class="exp" type="button" data-cd="${it.id}:${c.id}">删除</button></span>`:''}<div>${mt(c.t)}</div></div>`).join('')||`<div class="small">${S.mem.length&&it.cmts.length?'筛选的成员没有留言':'还没有留言'}</div>`}</div>
    ${member()?`<form class="cin" data-cm="${it.id}" style="margin-top:6px"><input type="text" id="cm-${it.id}" placeholder="写感想或评价，@名字 可以提醒组员" aria-label="写留言"><button class="btn acc">发送</button></form>`:''}</div>
    ${edits(it).length?`<details ${S.mem.length?'open':''}><summary class="small">修改记录 ${edits(it).length} 条${S.mem.length?'（颜色区分每个人，没选的人变淡）':''}</summary><ul class="hist">${edits(it).slice().reverse().map(h=>`<li style="border-left:3px solid ${pc(isAnonBy(h.by,it)?'':h.by)};margin-left:-2px;${memOK(h.by,it)?'':'opacity:.35'}">${adot(h.by,it)}${esc(anm(h.by,it))} ${esc(h.w)}<div class="t">${esc(h.at)}</div></li>`).join('')}</ul></details>`:'<div class="small">还没有人修改过</div>'}
-   ${member()?`<div style="display:flex;gap:8px;flex-wrap:wrap">${it.sec==='todo'?`<button class="btn ghost" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:''}<button class="btn lineb" data-edit="${it.id}">修改</button>${canMng(it)?`<button class="btn ghost" data-del="${it.id}">删除</button>`:''}</div>`:''}
+   ${member()?`<div style="display:flex;gap:8px;flex-wrap:wrap">${it.sec==='todo'?`<button class="btn ghost" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:''}<button class="btn lineb" data-edit="${it.id}">修改</button>${it.id>0?`<button class="btn ghost" data-vers="${it.id}">旧版本</button>`:''}${canMng(it)?`<button class="btn ghost" data-del="${it.id}">删除</button>`:''}</div>`:''}
   </div>`:''}</article>`;
 }
 
 function filtersHTML(sec){
   const places=[...new Set(seen().filter(i=>i.sec===sec&&plc(i)).map(plc))];
-  const n=(S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+S.mem.length+S.act.length;
+  const n=(S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+S.mem.length+S.act.length+fxCount();
   const tp=SEC[sec].b===0;
-  return `<details class="fold" id="fold" ${n||S.fopen?'open':''}><summary>筛选：${tp?'主题、':''}地点、日期、成员、动作${n?`（已选 ${n} 项）`:''}</summary>
+  return `<details class="fold" id="fold" ${n||S.fopen?'open':''}><summary>筛选：${tp?'主题、':''}案件、标签、地点、日期、成员、动作${n?`（已选 ${n} 项）`:''}</summary>
   ${tp?`<div class="small" style="margin-bottom:4px">主题</div><div class="chips" style="margin-bottom:10px">${['',...TOPICS].map(t=>`<button data-topic="${t}" aria-pressed="${S.topic===t}">${t||'全部主题'}</button>`).join('')}</div>`:''}
-  <div class="fgrid"><label>地点<select id="fPlace"><option value="">全部地点</option>${places.map(p=>`<option${S.place===p?' selected':''}>${esc(p)}</option>`).join('')}</select></label>
-  <label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
-  <div class="small" style="margin-bottom:4px">只看这些人的内容（可多选）：只列出他们添加、修改或留言过的条目，展开后只显示他们的划线和留言，修改记录按人上色</div><div class="chips">${Object.keys(S.people).map(k=>`<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}">${dot(k)}${esc(nm(k))}</button>`).join('')}</div>
+  ${fxRows(sec)}
+  <div class="fgrid"><label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
+  <div class="small" style="margin-bottom:4px">成员（可多选）：点一下“只看”他们添加、修改或留言过的条目，展开后只显示他们的划线和留言；再点一下“排除”他们添加的条目；第三下取消</div><div class="chips">${Object.keys(S.people).map(k=>{const x=fxOf('mem',k)<0;return `<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}" class="${x?'fxno':''}">${S.mem.includes(k)?'✓ ':x?'✕ ':''}${dot(k)}${esc(nm(k))}</button>`}).join('')}</div>
   <div class="small" style="margin:10px 0 4px">只看这些动作（可多选）</div><div class="chips" style="padding-bottom:12px">${Object.entries(ACT).map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}${n?'<button data-clear="1">清除筛选</button>':''}</div></details>`;
 }
 
