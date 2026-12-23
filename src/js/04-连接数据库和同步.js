@@ -41,7 +41,7 @@ function build(R){
       hist:(H[r.id]||[]).map(h=>({id:h.id,_cid:h.cid||undefined,by:h.author,at:fmt(h.created_at),w:h.what}))};
     it._row=rowOf(it);it._del=!!r.del;it._edAt=r.edited_at||null;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
     return it});
-  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){const sv=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{};if(S._places!==undefined)listRebase(LISTS.places,sv);else{S.places=sv;S._places=JSON.stringify(sv)}}
+  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){const sv=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)||(/^≈/.test(k)&&typeof v==='string'&&v)||(/^≠/.test(k)&&v===1))):{};if(S._places!==undefined)listRebase(LISTS.places,sv);else{S.places=sv;S._places=JSON.stringify(sv)}}
   const ck=(lists.data||[]).find(x=>x.key==='cases');S.casesOK=!!ck;if(ck){const sv=Array.isArray(ck.value)?ck.value.filter(c=>c&&c.id&&c.n):[];if(S._cases!==undefined)listRebase(LISTS.cases,sv);else{S.cases=sv;S._cases=JSON.stringify(sv)}}else S.cases=S.cases||[];
   const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl&&Array.isArray(cl.value)){if(S._cols!==undefined)listRebase(LISTS.colList,cl.value);else{S.colList=cl.value;S._cols=JSON.stringify(cl.value)}}else S._cols=JSON.stringify(S.colList);
   if(mem){

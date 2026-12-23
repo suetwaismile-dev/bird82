@@ -7,7 +7,8 @@ function selExit(){S.selMode=false;render();mbarDraw()}
 function selToggle(id){S.sel[id]=!S.sel[id];if(!S.sel[id])delete S.sel[id];selPaint();mbarDraw()}
 /* 不整页重画，只改勾选的样子，滚动位置不会跳 */
 function selPaint(){if(typeof document==='undefined')return;document.body.classList.toggle('selmode',!!S.selMode);
-  document.querySelectorAll('#main article.item[data-id]').forEach(a=>{const on=!!(S.sel&&S.sel[+a.dataset.id]);a.classList.toggle('picked',on);a.setAttribute('aria-selected',S.selMode?String(on):'false')});
+  document.querySelectorAll('#main article.item[data-id]').forEach(a=>{const on=!!(S.sel&&S.sel[+a.dataset.id]);a.classList.toggle('picked',on);a.setAttribute('aria-selected',S.selMode?String(on):'false');
+    let ck=a.querySelector(':scope>.selck');if(S.selMode&&!ck){ck=document.createElement('span');ck.className='selck';ck.setAttribute('aria-hidden','true');a.appendChild(ck)}else if(!S.selMode&&ck)ck.remove()});
   document.querySelectorAll('#main details[data-fk] > summary').forEach(sm=>{let b=sm.querySelector('.fsel');
     if(!S.selMode){if(b)b.remove();return}
     const ids=[...sm.parentElement.querySelectorAll('article.item[data-id]')].map(a=>+a.dataset.id),all=ids.length&&ids.every(id=>S.sel[id]);

@@ -135,6 +135,7 @@ function filtered(sec){
   const q=S.q.trim().toLowerCase();
   let a=seen().filter(i=>i.sec===sec);
   if(sec==='cols'&&S.col)a=a.filter(i=>(i.cols||[]).includes(S.col));
+  if(sec==='contacts'&&S.ctab)a=a.filter(i=>ctKind(i)===S.ctab);
   if(q)a=a.filter(i=>text(i).includes(q));
   if(S.topic&&SEC[sec].b===0)a=a.filter(i=>i.topic===S.topic);
   if(S.place)a=a.filter(i=>plc(i)===S.place);

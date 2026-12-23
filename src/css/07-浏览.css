@@ -44,9 +44,12 @@ mark.qhit.on{background:#ff9f1c;outline:2px solid #ff6b00}
 @media (max-width:600px){#qbar{left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom,0px))}}
 #qbar .qopen{padding:0 12px;white-space:nowrap}
 /* 多选 */
-body.selmode #main article.item .ttl{padding-left:34px;position:relative}
-body.selmode #main article.item .ttl::before{content:"";position:absolute;left:2px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);background:var(--card)}
-body.selmode #main article.item.picked .ttl::before{content:"✓";background:var(--acc);border-color:var(--acc);color:var(--accink);font-size:14px;line-height:18px;text-align:center;font-weight:700}
+/* 勾选圈放在卡片右侧空白处（回形针下面），不挡标题 */
+body.selmode #main article.item{position:relative}
+body.selmode #main article.item .ihead.ac-hd{padding-right:56px}
+#main article.item>.selck{position:absolute;right:14px;top:34px;width:26px;height:26px;border-radius:50%;border:2px solid var(--mut);background:var(--card);pointer-events:none;display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--accink);z-index:2}
+#main article.item.picked>.selck{background:var(--acc);border-color:var(--acc)}
+#main article.item.picked>.selck::after{content:"✓"}
 body.selmode #main article.item.picked{outline:3px solid var(--acc);outline-offset:-1px}
 body.selmode #main article.item .ac-hd{cursor:pointer}
 article.item .ttl,article.item .ac-tab{-webkit-touch-callout:none}
@@ -65,3 +68,5 @@ body.selmode #fabg{display:none}
 body.selmode #main details[data-fk]>summary{flex-wrap:wrap}
 body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 #main .fsel{margin-left:auto;white-space:nowrap}
+#lmap{position:relative;z-index:0;isolation:isolate}
+.plundo{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}

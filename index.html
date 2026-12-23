@@ -358,9 +358,12 @@ mark.qhit.on{background:#ff9f1c;outline:2px solid #ff6b00}
 @media (max-width:600px){#qbar{left:12px;right:12px;bottom:calc(140px + env(safe-area-inset-bottom,0px))}}
 #qbar .qopen{padding:0 12px;white-space:nowrap}
 /* 多选 */
-body.selmode #main article.item .ttl{padding-left:34px;position:relative}
-body.selmode #main article.item .ttl::before{content:"";position:absolute;left:2px;top:50%;transform:translateY(-50%);width:22px;height:22px;border-radius:50%;border:2px solid var(--mut);background:var(--card)}
-body.selmode #main article.item.picked .ttl::before{content:"✓";background:var(--acc);border-color:var(--acc);color:var(--accink);font-size:14px;line-height:18px;text-align:center;font-weight:700}
+/* 勾选圈放在卡片右侧空白处（回形针下面），不挡标题 */
+body.selmode #main article.item{position:relative}
+body.selmode #main article.item .ihead.ac-hd{padding-right:56px}
+#main article.item>.selck{position:absolute;right:14px;top:34px;width:26px;height:26px;border-radius:50%;border:2px solid var(--mut);background:var(--card);pointer-events:none;display:grid;place-items:center;font-size:15px;font-weight:700;color:var(--accink);z-index:2}
+#main article.item.picked>.selck{background:var(--acc);border-color:var(--acc)}
+#main article.item.picked>.selck::after{content:"✓"}
 body.selmode #main article.item.picked{outline:3px solid var(--acc);outline-offset:-1px}
 body.selmode #main article.item .ac-hd{cursor:pointer}
 article.item .ttl,article.item .ac-tab{-webkit-touch-callout:none}
@@ -379,6 +382,8 @@ body.selmode #fabg{display:none}
 body.selmode #main details[data-fk]>summary{flex-wrap:wrap}
 body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 #main .fsel{margin-left:auto;white-space:nowrap}
+#lmap{position:relative;z-index:0;isolation:isolate}
+.plundo{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -542,6 +547,7 @@ function filtered(sec){
   const q=S.q.trim().toLowerCase();
   let a=seen().filter(i=>i.sec===sec);
   if(sec==='cols'&&S.col)a=a.filter(i=>(i.cols||[]).includes(S.col));
+  if(sec==='contacts'&&S.ctab)a=a.filter(i=>ctKind(i)===S.ctab);
   if(q)a=a.filter(i=>text(i).includes(q));
   if(S.topic&&SEC[sec].b===0)a=a.filter(i=>i.topic===S.topic);
   if(S.place)a=a.filter(i=>plc(i)===S.place);
@@ -746,6 +752,7 @@ function secPage(sec){
   let extra='';
   if(sec==='timeline')extra=statsBlock();
   if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">法律缺口对照表</div><div class="small" style="margin-bottom:6px">每个缺口对上相关法条、条款和修改意见，一张表看完，可以导出 Excel 或 Word。</div><button class="btn lineb" data-p="gaptable">打开对照表</button></div><div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
+  if(sec==='contacts')extra=ctTabs();
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
   if(sec==='calendar'){const up=seen().filter(i=>i.sec==='calendar'&&i.d1>=today()).sort((a,b)=>a.d1.localeCompare(b.d1));extra=up.length?`<div class="rank"><div class="sec">接下来最近的一场</div><div><b>${esc(up[0].title)}</b>，${esc(up[0].d1)}，<span class="days">${(()=>{const d=Math.ceil((new Date(up[0].d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d?'还有 '+d+' 天':'就是今天'})()}</span></div></div>`:''}
   return `<div class="ph"><h1>${s.n}</h1><p class="desc">${s.d}</p><div class="zz">${s.z}</div>${member()?`<div style="margin-top:10px"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div>
@@ -882,7 +889,7 @@ let tt;function toast(x){const t=$('toast');$('toastT').textContent=x;t.classLis
 function sheet(title,body,foot){$('shB').onclick=null;$('shB').onchange=null;$('shB').oninput=null;$('shT').textContent=title;$('shB').innerHTML=body;$('shF').innerHTML=foot;$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('shB').querySelector('textarea,input,button')?.focus(),60)}
 function close(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={}}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab=''}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
@@ -898,7 +905,7 @@ function form(sec,it){
   <label>${s.bodyLabel||'详细内容'}<textarea id="fB" rows="6">${esc(d.body)}</textarea></label>
   ${sec!=='law'&&seen().some(x=>x.sec==='law')?`<details id="ciBox"><summary class="small" style="cursor:pointer">插入法条引用</summary><input type="search" id="ciQ" placeholder="打几个字找法条" aria-label="找法条" style="width:100%;margin-top:6px"><div class="pick" id="ciRes" style="margin-top:6px"></div><div class="small">点一条，会在光标处插入「《法规》条款：原文」，并自动加进关联。</div></details>`:''}
   ${it&&it.notes.length?'<p class="small" style="margin:0">改了正文的话，对不上原文的划线会先隐藏，划线备注本身还留着。</p>':''}
-  ${sec==='timeline'?spEditor(d):''}${s.ex.filter(([k])=>k!=='done'&&!(sec==='timeline'&&['species','count','who','from'].includes(k))).map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
+  ${sec==='timeline'?spEditor(d):''}${s.ex.filter(([k])=>k!=='done'&&!(sec==='timeline'&&['species','count','who','from'].includes(k))).map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:sec==='contacts'&&k==='kind'?`<label>${l}（个人就写“个人”，会放进“联系人”；其他放进“组织和部门”）<input type="text" id="x-kind" list="ckl" value="${esc(d.ex.kind||'')}"><datalist id="ckl">${['个人','政府部门','组织','媒体','寺庙','公益组织','学校',...new Set(seen().filter(i=>i.sec==='contacts').map(i=>i.ex.kind).filter(Boolean))].filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
   ${(S.cases||[]).length?`<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">属于哪些案件（可不填；写到案件名字的资料会自动算进去）</div><div class="chips" id="czChips"></div></div>`:''}
   <div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">关联（可不填）：连到相关的人物、地点、线索、法条等</div><div class="chips" id="lkChips"></div><input type="text" id="lkQ" placeholder="打几个字找资料" aria-label="找要关联的资料" style="width:100%;margin-top:6px"><div class="pick" id="lkRes" style="margin-top:6px"></div></div>
   <label>原文语言<select id="fLang">${[['zh','中文'],['en','英文'],['ja','日文'],['other','其他外文']].map(([k,l])=>`<option value="${k}"${d.lang===k?' selected':''}>${l}</option>`).join('')}</select></label>
@@ -1192,7 +1199,7 @@ function build(R){
       hist:(H[r.id]||[]).map(h=>({id:h.id,_cid:h.cid||undefined,by:h.author,at:fmt(h.created_at),w:h.what}))};
     it._row=rowOf(it);it._del=!!r.del;it._edAt=r.edited_at||null;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
     return it});
-  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){const sv=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{};if(S._places!==undefined)listRebase(LISTS.places,sv);else{S.places=sv;S._places=JSON.stringify(sv)}}
+  const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){const sv=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)||(/^≈/.test(k)&&typeof v==='string'&&v)||(/^≠/.test(k)&&v===1))):{};if(S._places!==undefined)listRebase(LISTS.places,sv);else{S.places=sv;S._places=JSON.stringify(sv)}}
   const ck=(lists.data||[]).find(x=>x.key==='cases');S.casesOK=!!ck;if(ck){const sv=Array.isArray(ck.value)?ck.value.filter(c=>c&&c.id&&c.n):[];if(S._cases!==undefined)listRebase(LISTS.cases,sv);else{S.cases=sv;S._cases=JSON.stringify(sv)}}else S.cases=S.cases||[];
   const cl=(lists.data||[]).find(x=>x.key==='colList');if(cl&&Array.isArray(cl.value)){if(S._cols!==undefined)listRebase(LISTS.colList,cl.value);else{S.colList=cl.value;S._cols=JSON.stringify(cl.value)}}else S._cols=JSON.stringify(S.colList);
   if(mem){
@@ -1422,14 +1429,40 @@ async function boot(){
 /* ===== 真实地图：OpenStreetMap + Leaflet（免费、不用注册） ===== */
 let LMAP=null,TILE_WARN=false;
 const loadCSS=href=>{if(!document.querySelector(`link[href="${href}"]`)){const l=document.createElement('link');l.rel='stylesheet';l.href=href;document.head.appendChild(l)}};
-const placeGroups=()=>{const by={};seen().filter(plc).forEach(i=>(by[plc(i)]=by[plc(i)]||[]).push(i));return Object.entries(by).sort((a,b)=>b[1].length-a[1].length)};
+/* 地点名单里三种项：
+   “龙华寺”: [纬度, 经度]      → 地图上的位置
+   “≈龙华古寺”: “龙华寺”        → 别名：龙华古寺就是龙华寺，放在一起算
+   “≠龙华寺|龙华寺放生池”: 1    → 有人说过这两个不是同一个地方，不再提示合并 */
+const plAlias=n=>{const P=S.places||{};let x=String(n||'').trim(),k=0;while(typeof P['≈'+x]==='string'&&k++<5)x=P['≈'+x];return x};
+const plCoord=n=>{const c=(S.places||{})[plAlias(n)];return Array.isArray(c)?c:null};
+const plAliasesOf=n=>Object.entries(S.places||{}).filter(([k,v])=>/^≈/.test(k)&&v===n).map(([k])=>k.slice(1));
+const placeGroups=()=>{const by={};seen().filter(plc).forEach(i=>{const m=plAlias(plc(i));(by[m]=by[m]||[]).push(i)});return Object.entries(by).sort((a,b)=>b[1].length-a[1].length)};
+const plRaw=()=>{const c={};seen().forEach(i=>{const p=plc(i);if(p)c[p]=(c[p]||0)+1});return c};
+
+/* —— 撤销：地点的每一步改动都记下来，可以一步步退回 —— */
+const PLU=[];
+function plDo(label,fn){const before=JSON.parse(JSON.stringify(S.places||{})),itemsBefore=new Map();
+  const touch=it=>{if(!itemsBefore.has(it.id))itemsBefore.set(it.id,{place:it.place,site:it.ex&&it.ex.site})};
+  fn(touch);PLU.push({label,before,items:itemsBefore});if(PLU.length>20)PLU.shift();queueSync();render();toast(label+'。点上面的“撤销”可以退回')}
+function plUndo(){const u=PLU.pop();if(!u)return;S.places=u.before;
+  u.items.forEach((v,id)=>{const it=find(id);if(!it)return;it.place=v.place;if(it.ex){if(v.site===undefined)delete it.ex.site;else it.ex.site=v.site}
+    it.hist.push({by:S.me,at:nowStr(),w:'撤销了地点改动'})});
+  queueSync();render();toast('已撤销：'+u.label)}
+
 mapPage=function(){
-  const ps=placeGroups(),ed=member()&&S.placesOK,P=S.places||{},has=ps.filter(([p])=>P[p]),no=ps.filter(([p])=>!P[p]);
-  const row=([p,its])=>`<div class="place"><h2>${esc(p)}</h2><div class="small">${its.length} 条 · ${[...new Set(its.map(i=>SEC[i.sec].n))].map(esc).join('、')}${P[p]?' · 已在地图上':''}</div>${ed?`<div class="chips" style="margin:6px 0">${P[p]?`<button data-mfly="${esc(p)}">在地图上看</button><button data-mpick="${esc(p)}">改位置</button>`:`<button data-mgeo="${esc(p)}">自动找位置</button><button data-mpick="${esc(p)}">在地图上点</button>`}</div>`:''}<ul>${its.map(i=>`<li><button data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(SEC[i.sec].n)}</span></li>`).join('')}</ul></div>`;
+  const ps=placeGroups(),ed=member()&&S.placesOK,has=ps.filter(([p])=>plCoord(p)),no=ps.filter(([p])=>!plCoord(p));
+  const row=([p,its])=>{const al=plAliasesOf(p),c=plCoord(p);return `<div class="place"><h2>${esc(p)}</h2><div class="small">${its.length} 条 · ${[...new Set(its.map(i=>SEC[i.sec].n))].map(esc).join('、')}${c?' · 已在地图上':''}</div>
+    ${al.length?`<div class="small">也叫：${al.map(a=>`${esc(a)}${ed?` <button class="exp" type="button" data-munal="${esc(a)}" title="不再把「${esc(a)}」算成「${esc(p)}」">取消</button>`:''}`).join('、')}</div>`:''}
+    ${ed?`<div class="chips" style="margin:6px 0">${c?`<button data-mfly="${esc(p)}">在地图上看</button><button data-mpick="${esc(p)}">改位置</button><button data-mdel="${esc(p)}">去掉位置</button>`:`<button data-mgeo="${esc(p)}">自动找位置</button><button data-mpick="${esc(p)}">在地图上点</button>`}<button data-mren="${esc(p)}">改名</button></div>`:''}
+    <ul>${its.map(i=>`<li><button data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(SEC[i.sec].n)}${plc(i)!==p?' · 写的是“'+esc(plc(i))+'”':''}</span></li>`).join('')}</ul></div>`};
+  const sim=ed?plSimilar():[];
   return `<div class="ph"><h1>地点视图</h1><p class="desc">所有栏目里填了地点的内容都标在地图上，同一个地方的事放在一起看。</p><div class="zz">同一个地方的事放在一起看，常常能看出新东西。</div></div>
-  ${S.mapPick?`<div class="note" style="margin:10px 0">在地图上点一下「${esc(S.mapPick)}」的位置。 <button class="btn ghost" id="mpX">取消</button></div>`:''}
+  ${ed&&PLU.length?`<div class="note plundo" style="margin:10px 0"><span>上一步：${esc(PLU[PLU.length-1].label)}</span><button class="btn ghost" type="button" id="plUndo">撤销</button></div>`:''}
+  ${S.mapPick?`<div class="note" style="margin:10px 0">在地图上点一下「${esc(S.mapPick)}」的位置，点完会先问你确认。 <button class="btn ghost" id="mpX">取消</button></div>`:''}
+  ${ed&&no.length?`<div class="note" style="margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>还有 <b>${no.length}</b> 个地点没在地图上。</span><button class="btn acc" type="button" id="geoAll">一键自动找位置</button><span class="small">会一个个去 OpenStreetMap 找，找到的先列出来给你确认，不会直接标上。</span></div>`:''}
   <div id="lmap" style="height:min(60vh,560px);border-radius:14px;border:1px solid var(--line);margin-top:10px;background:var(--card)"><p class="small" style="padding:12px">地图加载中……</p></div>
   <p class="small" style="margin:6px 0 0">底图来自 OpenStreetMap，免费、不用注册。在上海打不开底图的话，开 VPN 再刷新。${member()&&!S.placesOK?' 定位功能要先在 Supabase 跑一段 SQL 才能用。':''}</p>
+  ${sim.length?`<h2 style="margin-top:18px">可能是同一个地方（${sim.length} 组）</h2><p class="small" style="margin:0 0 8px">名字很像、或者在地图上离得很近。合并以后，别的名字会当成别名，资料里写的字不会改，只是在地图和这页上放在一起算。</p><div class="places">${sim.map((g,gi)=>`<div class="place"><div class="small">选一个当正式名字：</div>${g.map((n,k)=>`<label class="ck"><input type="radio" name="sim${gi}" value="${esc(n)}" ${k===0?'checked':''}>${esc(n)} <span class="small">${(plRaw()[n]||0)} 条${plCoord(n)?' · 已定位':''}</span></label>`).join('')}<div class="chips" style="margin-top:6px"><button type="button" data-msim="${gi}">合并成一个</button><button type="button" data-mnot="${gi}">不是同一个</button></div></div>`).join('')}</div>`:''}
   ${no.length?`<h2 style="margin-top:18px">还没定位的地点（${no.length}）</h2><div class="places">${no.map(row).join('')}</div>`:''}
   ${has.length?`<h2 style="margin-top:18px">已经在地图上的地点（${has.length}）</h2><div class="places">${has.map(row).join('')}</div>`:''}
   ${ps.length?'':'<div class="empty" style="margin-top:12px"><b>还没有填了地点的资料。</b><br>添加资料时填“地点”，就会出现在这里。</div>'}`;
@@ -1446,27 +1479,92 @@ function drawMap(el){
   const m=L.map(el,{zoomControl:true}).setView(S.mapView?.c||[31.2304,121.4737],S.mapView?.z||11);
   const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
   tl.on('tileerror',()=>{if(!TILE_WARN){TILE_WARN=true;toast('地图底图加载不出来，可能要开 VPN')}});
-  const P=S.places||{},acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#c8231f';
-  placeGroups().forEach(([p,its])=>{const c=P[p];if(!c)return;
+  const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#c8231f';
+  placeGroups().forEach(([p,its])=>{const c=plCoord(p);if(!c)return;const al=plAliasesOf(p);
     L.circleMarker(c,{radius:Math.min(18,7+its.length*1.5),color:'#fff',weight:2,fillColor:acc,fillOpacity:.9}).addTo(m)
-      .bindPopup(`<b>${esc(p)}</b><div class="small">${its.length} 条</div>${its.slice(0,8).map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.title)}</button></div>`).join('')}${its.length>8?`<div class="small">还有 ${its.length-8} 条，看下面的列表</div>`:''}`)
+      .bindPopup(`<b>${esc(p)}</b>${al.length?`<div class="small">也叫：${al.map(esc).join('、')}</div>`:''}<div class="small">${its.length} 条</div>${its.slice(0,8).map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.title)}</button></div>`).join('')}${its.length>8?`<div class="small">还有 ${its.length-8} 条，看下面的列表</div>`:''}`)
       .bindTooltip(p)});
-  if(S.mapPick){el.style.cursor='crosshair';m.on('click',e=>{setPlace(S.mapPick,[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]);S.mapPick=null})}
+  if(S.mapPick){el.style.cursor='crosshair';m.on('click',e=>{const p=S.mapPick,c=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];S.mapPick=null;plConfirmSet(p,c,'在地图上点的位置')})}
   m.on('moveend',()=>{S.mapView={c:m.getCenter(),z:m.getZoom()}});
   m.on('popupopen',e=>{e.popup.getElement()?.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();const it=find(+b.dataset.goto);if(!it)return;go(it.sec);revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}})});
   LMAP=m;
 }
-function setPlace(p,c){S.places=S.places||{};if(c)S.places[p]=c;else delete S.places[p];queueSync();render();toast(c?'「'+p+'」标上地图了':'位置取消了')}
+const plDist=(a,b)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
+const plFmtD=m=>m<1000?Math.round(m)+' 米':(m/1000).toFixed(1)+' 公里';
+/* 标位置、改位置：都先问一句 */
+function plConfirmSet(p,c,how){const old=plCoord(p);
+  sheet(old?`把「${p}」挪到新位置？`:`把「${p}」标在这里？`,`<p style="margin:0">${esc(how)}：${c[0]}, ${c[1]}</p>${old?`<p class="small" style="margin:0">原来的位置离这里 ${plFmtD(plDist(old,c))}。改错了可以点“撤销”。</p>`:'<p class="small" style="margin:0">标错了可以点“撤销”，或者之后再改。</p>'}`,
+  `<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">${old?'改到这里':'标上'}</button>`);
+  $('plNo').onclick=()=>{close();render()};$('plYes').onclick=()=>{close();plDo(old?`改了「${p}」的位置`:`把「${p}」标上地图`,()=>{S.places={...(S.places||{}),[plAlias(p)]:c}});S.mapView={c,z:15};render()}}
+function setPlace(p,c){if(c)plConfirmSet(p,c,'选的位置');else plDo(`去掉了「${p}」的位置`,()=>{const o={...(S.places||{})};delete o[plAlias(p)];S.places=o})}
+async function nomi(q){const u='https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=zh-CN&countrycodes=cn&viewbox=120.85,31.88,122.12,30.68&q='+encodeURIComponent(q);const x=await fetch(u);if(!x.ok)throw new Error('找位置的服务返回 '+x.status);return await x.json()}
+const nomiName=x=>(x.display_name||'').split(',').slice(0,2).join('，');
 async function geoPlace(p){
   toast('在找「'+p+'」……');
-  let r=[];try{const u='https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=zh-CN&countrycodes=cn&viewbox=120.85,31.88,122.12,30.68&q='+encodeURIComponent(p);const x=await fetch(u);if(!x.ok)throw 0;r=await x.json()}catch{toast('找位置的服务连不上，可以在地图上自己点');return}
+  let r=[];try{r=await nomi(p)}catch{toast('找位置的服务连不上，可以在地图上自己点');return}
   if(!r.length){toast('没找到「'+p+'」，可以在地图上自己点');return}
-  sheet('「'+p+'」是哪一个？',`<div class="pick">${r.map((x,i)=>`<button data-mgo="${i}"><b>${esc((x.display_name||'').split(',').slice(0,2).join('，'))}</b><span>${esc(x.display_name||'')}</span></button>`).join('')}</div><p class="small">都不对的话，关掉这个，用“在地图上点”。地点搜索来自 OpenStreetMap。</p>`,'<button class="btn" id="mgX">关闭</button>');
-  $('mgX').onclick=close;$('shB').onclick=e=>{const b=e.target.closest('[data-mgo]');if(!b)return;const x=r[+b.dataset.mgo];close();setPlace(p,[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)]);S.mapView={c:[+x.lat,+x.lon],z:15};render()}}
+  sheet('「'+p+'」是哪一个？',`<div class="pick">${r.map((x,i)=>`<button data-mgo="${i}"><b>${esc(nomiName(x))}</b><span>${esc(x.display_name||'')}</span></button>`).join('')}</div><p class="small">都不对的话，关掉这个，用“在地图上点”。地点搜索来自 OpenStreetMap。</p>`,'<button class="btn" id="mgX">关闭</button>');
+  $('mgX').onclick=close;$('shB').onclick=e=>{const b=e.target.closest('[data-mgo]');if(!b)return;const x=r[+b.dataset.mgo];close();plDo(`把「${p}」标上地图`,()=>{S.places={...(S.places||{}),[plAlias(p)]:[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)]}});S.mapView={c:[+x.lat,+x.lon],z:15};render()}}
+
+/* —— 一键自动找位置：一个个去找（OpenStreetMap 要求每秒最多一次），找完列出来，你勾了才标上 —— */
+const GEOQ={run:false,stop:false};
+async function geoAll(){if(GEOQ.run)return;const no=placeGroups().filter(([p])=>!plCoord(p)).map(([p])=>p);if(!no.length)return;
+  GEOQ.run=true;GEOQ.stop=false;const res=[];
+  sheet('一键自动找位置',`<div id="gaProg" class="note">准备开始……</div><div id="gaList"></div>`,'<button class="btn ghost" id="gaStop">停下</button><button class="btn acc" id="gaOk" disabled>标上勾选的</button>');
+  const draw=()=>{const L2=$('gaList');if(!L2)return;L2.innerHTML=res.map((r,i)=>`<div class="place" style="margin-top:8px"><h2 style="margin:0">${esc(r.p)}</h2>${r.err?`<div class="small">${esc(r.err)}</div>`:!r.list.length?'<div class="small">没找到，之后可以在地图上自己点</div>':`<label class="ck"><input type="checkbox" data-gak="${i}" ${r.on?'checked':''}>用这个</label><select data-gas="${i}" style="width:100%">${r.list.map((x,k)=>`<option value="${k}"${k===r.pick?' selected':''}>${esc(nomiName(x))}（${esc((x.display_name||'').split(',').slice(2,4).join('，'))}）</option>`).join('')}</select>`}</div>`).join('');
+    const n=res.filter(r=>r.on&&r.list.length).length;if($('gaOk')){$('gaOk').disabled=!n;$('gaOk').textContent=GEOQ.run?`先标上勾选的（${n}）`:`标上勾选的（${n}）`}};
+  $('gaStop').onclick=()=>{if(GEOQ.run){GEOQ.stop=true;$('gaStop').textContent='正在停……'}else close()};
+  /* 还在找的时候也能先把勾好的标上（会先停下） */
+  $('gaOk').onclick=()=>{const pick=res.filter(r=>r.on&&r.list.length);if(!pick.length)return;GEOQ.stop=true;close();
+    plDo(`一键标上了 ${pick.length} 个地点`,()=>{const o={...(S.places||{})};pick.forEach(r=>{const x=r.list[r.pick]||r.list[0];o[plAlias(r.p)]=[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)]});S.places=o})};
+  $('shB').onchange=e=>{const t=e.target;if(t.dataset.gak){res[+t.dataset.gak].on=t.checked;draw()}if(t.dataset.gas){res[+t.dataset.gas].pick=+t.value}};
+  for(const [k,p] of no.entries()){if(GEOQ.stop||!$('gaProg'))break;$('gaProg').textContent=`正在找第 ${k+1} / ${no.length} 个：${p}（每秒找一个，可以先看下面找到的）`;
+    let list=[],err='';try{list=await nomi(p)}catch(e){err='找位置的服务连不上（在上海可能要开 VPN）'}
+    /* 默认不勾：只有一个结果、而且名字里带着这个地点名的，才先帮你勾上 */
+    res.push({p,list,pick:0,err,on:list.length===1||(list.length&&nomiName(list[0]).includes(p))});draw();
+    if(err&&res.filter(r=>r.err).length>=3){$('gaProg').textContent='连续连不上找位置的服务，先停下了。可以开 VPN 后再试。';break}
+    await new Promise(r=>setTimeout(r,1100))}
+  GEOQ.run=false;if($('gaProg')&&!/先停下/.test($('gaProg').textContent))$('gaProg').textContent=`找完了：${res.filter(r=>r.list.length).length} 个找到了候选，${res.filter(r=>!r.list.length).length} 个没找到。核对一下，勾上对的，再点“标上勾选的”。`;
+  if($('gaStop'))$('gaStop').textContent='关闭';draw();
+}
+
+/* —— 改名：所有写这个地点的资料一起改 —— */
+function plRename(p){const its=seen().filter(i=>plAlias(plc(i))===p&&plc(i)===p),al=plAliasesOf(p);
+  sheet(`给「${p}」改名`,`<label>新名字<input type="text" id="plNew" value="${esc(p)}" style="width:100%"></label><p class="small" style="margin:0">会把 ${its.length} 条资料里写的“${esc(p)}”一起改成新名字${al.length?`；别名（${al.map(esc).join('、')}）会跟着新名字走`:''}。改错了可以点“撤销”。</p>`,
+  `<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">改名</button>`);
+  $('plNo').onclick=close;$('plYes').onclick=()=>{const n=$('plNew').value.trim();if(!n||n===p){close();return}
+    if(plCoord(n)&&plCoord(p)){toast('「'+n+'」已经有位置了。想放在一起的话，用“合并成一个”');return}
+    close();plDo(`把「${p}」改名为「${n}」（${its.length} 条资料）`,touch=>{its.forEach(it=>{touch(it);if(String(it.place||'').trim()===p)it.place=n;if(it.ex&&String(it.ex.site||'').trim()===p)it.ex.site=n;it.hist.push({by:S.me,at:nowStr(),w:`地点从“${p}”改成“${n}”`})});
+      const o={...(S.places||{})};if(Array.isArray(o[p])){o[n]=o[p];delete o[p]}for(const k in o)if(/^≈/.test(k)&&o[k]===p)o[k]=n;delete o['≈'+n];S.places=o})}}
+
+/* —— 名字很像、或者离得很近的地点：提示合并成别名 —— */
+const plMulti=s=>/[；;、,，\/]/.test(s);
+const plNorm=s=>String(s||'').replace(/^(中国)?(上海市?)?/,'').replace(/^[\u4e00-\u9fa5]{1,3}区(?=.{2,})/,'').replace(/[（(].*?[)）]/g,'').replace(/[\s·・,，、。\-—_]/g,'').replace(/(禅寺|古寺)$/,'寺').replace(/(放生池|放生点|门口|附近|一带|周边)$/,'');
+function plSimilar(){const P=S.places||{},raw=plRaw(),names=[...new Set(Object.keys(raw).map(plAlias))].filter(n=>!plMulti(n));const no=k=>P['≠'+k]===1;
+  const pairs=[];for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const a=names[i],b=names[j],key=[a,b].sort().join('|');if(no(key))continue;
+    const na=plNorm(a),nb=plNorm(b),ca=plCoord(a),cb=plCoord(b);
+    const sim=(na&&na===nb)||(na.length>=2&&nb.length>=2&&(na.includes(nb)||nb.includes(na)))||(ca&&cb&&plDist(ca,cb)<300);
+    if(sim)pairs.push([a,b])}
+  /* 连在一起的放成一组 */
+  const grp=[];pairs.forEach(([a,b])=>{const g=grp.find(x=>x.includes(a)||x.includes(b));if(g){if(!g.includes(a))g.push(a);if(!g.includes(b))g.push(b)}else grp.push([a,b])});
+  return grp.map(g=>g.sort((x,y)=>(!!plCoord(y)-!!plCoord(x))||((raw[y]||0)-(raw[x]||0))||x.length-y.length)).slice(0,20)}
+function plMerge(g,main){const others=g.filter(n=>n!==main);
+  sheet(`合并成「${main}」？`,`<p style="margin:0">${others.map(n=>'「'+esc(n)+'」').join('、')}会当成「${esc(main)}」的别名，在地图和这页上放在一起算。资料里写的字不会改。</p>${others.some(n=>plCoord(n))&&plCoord(main)?'<p class="small" style="margin:0">别名原来的位置会去掉，用正式名字的位置。</p>':''}<p class="small" style="margin:0">合错了可以点“撤销”，或者在地点下面点别名旁边的“取消”。</p>`,
+  `<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">合并</button>`);
+  $('plNo').onclick=close;$('plYes').onclick=()=>{close();plDo(`把${others.map(n=>'「'+n+'」').join('、')}合并到「${main}」`,()=>{const o={...(S.places||{})};
+    if(!Array.isArray(o[main])){const c=others.map(n=>o[n]).find(Array.isArray);if(c)o[main]=c}
+    others.forEach(n=>{delete o[n];o['≈'+n]=main;for(const k in o)if(/^≈/.test(k)&&o[k]===n)o[k]=main});delete o['≈'+main];S.places=o})}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.mgeo){geoPlace(t.dataset.mgeo);return}
   if(t.dataset.mpick){S.mapPick=t.dataset.mpick;render();document.getElementById('lmap')?.scrollIntoView({block:'center'});return}
-  if(t.dataset.mfly){const c=(S.places||{})[t.dataset.mfly];if(c&&LMAP){LMAP.setView(c,16);document.getElementById('lmap')?.scrollIntoView({block:'center'})}return}
+  if(t.dataset.mfly){const c=plCoord(t.dataset.mfly);if(c&&LMAP){LMAP.setView(c,16);document.getElementById('lmap')?.scrollIntoView({block:'center'})}return}
+  if(t.dataset.mdel){const p=t.dataset.mdel;sheet(`去掉「${p}」在地图上的位置？`,'<p style="margin:0">只是地图上不再标出来，资料本身不受影响。去错了可以点“撤销”。</p>','<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">去掉位置</button>');$('plNo').onclick=close;$('plYes').onclick=()=>{close();setPlace(p,null)};return}
+  if(t.dataset.mren){plRename(t.dataset.mren);return}
+  if(t.dataset.munal){const a=t.dataset.munal,m=plAlias(a);sheet(`不再把「${a}」算成「${m}」？`,'<p style="margin:0">取消以后它会单独列出来。</p>','<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">取消别名</button>');$('plNo').onclick=close;$('plYes').onclick=()=>{close();plDo(`取消了别名「${a}」`,()=>{const o={...(S.places||{})};delete o['≈'+a];o['≠'+[a,m].sort().join('|')]=1;S.places=o})};return}
+  if(t.dataset.msim!==undefined){const g=plSimilar()[+t.dataset.msim];if(!g)return;const r=document.querySelector(`input[name="sim${t.dataset.msim}"]:checked`);plMerge(g,r?r.value:g[0]);return}
+  if(t.dataset.mnot!==undefined){const g=plSimilar()[+t.dataset.mnot];if(!g)return;plDo(`记下了${g.map(n=>'「'+n+'」').join('、')}不是同一个地方`,()=>{const o={...(S.places||{})};for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)o['≠'+[g[i],g[j]].sort().join('|')]=1;S.places=o});return}
+  if(t.id==='geoAll'){geoAll();return}
+  if(t.id==='plUndo'){plUndo();return}
   if(t.id==='mpX'){S.mapPick=null;render();return}});
 HOOK.afterRender.push(mapAfter);
 
@@ -1797,7 +1895,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 18:49（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-23 19:07（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -2069,8 +2167,8 @@ const needFold=b=>foldLines(b)>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
 const NAVX={ready:false,cur:0,n:0,key:'',mem:{},restoring:false,skip:0,exitAt:0};
-const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
-const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
+const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.ctab||'',S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
+const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,ctab:S.ctab||'',fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
 function navAfter(){
   if(typeof history==='undefined'||!history.replaceState)return;
   if(!NAVX.ready){NAVX.ready=true;NAVX.key=navKey();NAVX.mem[0]=navSnap();try{history.replaceState({bird:0,root:1,nav:{...NAVX.mem[0],open:{},full:{},fdOpen:{}}},'')}catch(e){}backBtnUI();return}
@@ -2085,7 +2183,7 @@ const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.p
 function navRestore(idx,st){
   const sn=NAVX.mem[idx]||(st&&st.nav);if(!sn)return;
   NAVX.restoring=true;
-  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
+  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,ctab:sn.ctab||'',fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
     render()}finally{NAVX.restoring=false}
   NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};try{history.replaceState(history.state,'',navURL())}catch(e){}
   const sd=document.getElementById('side');if(sd){sd.scrollTop=sn.sy||0;requestAnimationFrame(()=>{sd.scrollTop=sn.sy||0})}NAVX.mem[idx].sy=sn.sy||0;
@@ -2226,7 +2324,7 @@ function fxApply(a){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=>F[k]
   const me=exc('mem');if(me.length)a=a.filter(i=>i.anon||!me.includes(i.by));
   return a}
 function fxChip(k,v,label,cnt){const s=k==='place'&&S.place===v?1:fxOf(k,v);return `<button type="button" data-fx="${k}" data-fv="${esc(String(v))}" aria-pressed="${s>0}" class="${s<0?'fxno':''}" title="${s>0?'只看这个，再点一下排除':s<0?'排除这个，再点一下取消':'点一下只看，再点一下排除'}">${s>0?'✓ ':s<0?'✕ ':''}${esc(label)}${cnt!=null?` <span class="small">${cnt}</span>`:''}</button>`}
-function fxRows(sec){const list=seen().filter(i=>i.sec===sec),out=[];
+function fxRows(sec){const list=seen().filter(i=>i.sec===sec&&(sec!=='contacts'||!S.ctab||ctKind(i)===S.ctab)),out=[];
   if((S.cases||[]).length){const cs=S.cases.map(c=>[c,list.filter(i=>caseHit(c,i)).length]).filter(([c,n])=>n||fxOf('case',c.id));
     if(cs.length)out.push(`<div class="small" style="margin-bottom:4px">案件（点一下只看，再点一下排除，第三下取消；可以几个一起选）</div><div class="chips" style="margin-bottom:10px">${cs.map(([c,n])=>fxChip('case',c.id,c.n,n)).join('')}</div>`)}
   const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
@@ -2298,6 +2396,12 @@ function qStep(d){const hits=[...document.querySelectorAll('#main mark.qhit')];i
   QH.i=QH.i<0?(d>0?0:hits.length-1):(QH.i+d+hits.length)%hits.length;const m=hits[QH.i];m.classList.add('on');m.scrollIntoView({block:'center',behavior:'smooth'});
   const bar=document.getElementById('qbar'),s=bar&&bar.querySelector('span');if(s)s.innerHTML=`「${esc(QH.q.length>10?QH.q.slice(0,10)+'…':QH.q)}」共 <b>${hits.length}</b> 处，第 ${QH.i+1} 处`}
 HOOK.afterRender.push(()=>{try{qMark()}catch(e){console.error(e)}});
+
+/* —— 联系人和组织分开看：个人放“联系人”，政府部门、组织、媒体等放“组织和部门”；下面的标签也只列这一类里用到的 —— */
+const ctKind=i=>/个人|联系人|个体|记者本人|志愿者个人/.test(String(i.ex&&i.ex.kind||''))?'person':'org';
+function ctTabs(){const all=seen().filter(i=>i.sec==='contacts'),n=k=>all.filter(i=>ctKind(i)===k).length;
+  return `<div class="chips" style="margin-bottom:10px">${[['','全部',all.length],['org','组织和部门',n('org')],['person','联系人（个人）',n('person')]].map(([k,l,c])=>`<button type="button" data-ctab="${k}" aria-pressed="${(S.ctab||'')===k}">${l} <span class="small">${c}</span></button>`).join('')}</div>`}
+if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest('[data-ctab]');if(!b)return;e.stopPropagation();S.ctab=b.dataset.ctab;S.fx={};render()},true);
 /* ===== 共用名单（地点坐标、案件、专栏）：按项合并，不整份覆盖；断网时改动先存在这台设备上 ===== */
 /* 每份名单记一个“上次和数据库对上的样子”（基线）。保存时只把自己改了哪些项（加了、改了、删了）发出去，
    数据库那边在同一步里把这些项合进最新的名单，别人刚加的不会被盖掉。 */
@@ -2402,7 +2506,8 @@ function selExit(){S.selMode=false;render();mbarDraw()}
 function selToggle(id){S.sel[id]=!S.sel[id];if(!S.sel[id])delete S.sel[id];selPaint();mbarDraw()}
 /* 不整页重画，只改勾选的样子，滚动位置不会跳 */
 function selPaint(){if(typeof document==='undefined')return;document.body.classList.toggle('selmode',!!S.selMode);
-  document.querySelectorAll('#main article.item[data-id]').forEach(a=>{const on=!!(S.sel&&S.sel[+a.dataset.id]);a.classList.toggle('picked',on);a.setAttribute('aria-selected',S.selMode?String(on):'false')});
+  document.querySelectorAll('#main article.item[data-id]').forEach(a=>{const on=!!(S.sel&&S.sel[+a.dataset.id]);a.classList.toggle('picked',on);a.setAttribute('aria-selected',S.selMode?String(on):'false');
+    let ck=a.querySelector(':scope>.selck');if(S.selMode&&!ck){ck=document.createElement('span');ck.className='selck';ck.setAttribute('aria-hidden','true');a.appendChild(ck)}else if(!S.selMode&&ck)ck.remove()});
   document.querySelectorAll('#main details[data-fk] > summary').forEach(sm=>{let b=sm.querySelector('.fsel');
     if(!S.selMode){if(b)b.remove();return}
     const ids=[...sm.parentElement.querySelectorAll('article.item[data-id]')].map(a=>+a.dataset.id),all=ids.length&&ids.every(id=>S.sel[id]);

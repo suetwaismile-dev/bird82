@@ -18,8 +18,8 @@ const needFold=b=>foldLines(b)>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
 const NAVX={ready:false,cur:0,n:0,key:'',mem:{},restoring:false,skip:0,exitAt:0};
-const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
-const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
+const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.ctab||'',S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
+const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,ctab:S.ctab||'',fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
 function navAfter(){
   if(typeof history==='undefined'||!history.replaceState)return;
   if(!NAVX.ready){NAVX.ready=true;NAVX.key=navKey();NAVX.mem[0]=navSnap();try{history.replaceState({bird:0,root:1,nav:{...NAVX.mem[0],open:{},full:{},fdOpen:{}}},'')}catch(e){}backBtnUI();return}
@@ -34,7 +34,7 @@ const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.p
 function navRestore(idx,st){
   const sn=NAVX.mem[idx]||(st&&st.nav);if(!sn)return;
   NAVX.restoring=true;
-  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
+  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,ctab:sn.ctab||'',fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
     render()}finally{NAVX.restoring=false}
   NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};try{history.replaceState(history.state,'',navURL())}catch(e){}
   const sd=document.getElementById('side');if(sd){sd.scrollTop=sn.sy||0;requestAnimationFrame(()=>{sd.scrollTop=sn.sy||0})}NAVX.mem[idx].sy=sn.sy||0;
@@ -175,7 +175,7 @@ function fxApply(a){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=>F[k]
   const me=exc('mem');if(me.length)a=a.filter(i=>i.anon||!me.includes(i.by));
   return a}
 function fxChip(k,v,label,cnt){const s=k==='place'&&S.place===v?1:fxOf(k,v);return `<button type="button" data-fx="${k}" data-fv="${esc(String(v))}" aria-pressed="${s>0}" class="${s<0?'fxno':''}" title="${s>0?'只看这个，再点一下排除':s<0?'排除这个，再点一下取消':'点一下只看，再点一下排除'}">${s>0?'✓ ':s<0?'✕ ':''}${esc(label)}${cnt!=null?` <span class="small">${cnt}</span>`:''}</button>`}
-function fxRows(sec){const list=seen().filter(i=>i.sec===sec),out=[];
+function fxRows(sec){const list=seen().filter(i=>i.sec===sec&&(sec!=='contacts'||!S.ctab||ctKind(i)===S.ctab)),out=[];
   if((S.cases||[]).length){const cs=S.cases.map(c=>[c,list.filter(i=>caseHit(c,i)).length]).filter(([c,n])=>n||fxOf('case',c.id));
     if(cs.length)out.push(`<div class="small" style="margin-bottom:4px">案件（点一下只看，再点一下排除，第三下取消；可以几个一起选）</div><div class="chips" style="margin-bottom:10px">${cs.map(([c,n])=>fxChip('case',c.id,c.n,n)).join('')}</div>`)}
   const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
@@ -247,3 +247,9 @@ function qStep(d){const hits=[...document.querySelectorAll('#main mark.qhit')];i
   QH.i=QH.i<0?(d>0?0:hits.length-1):(QH.i+d+hits.length)%hits.length;const m=hits[QH.i];m.classList.add('on');m.scrollIntoView({block:'center',behavior:'smooth'});
   const bar=document.getElementById('qbar'),s=bar&&bar.querySelector('span');if(s)s.innerHTML=`「${esc(QH.q.length>10?QH.q.slice(0,10)+'…':QH.q)}」共 <b>${hits.length}</b> 处，第 ${QH.i+1} 处`}
 HOOK.afterRender.push(()=>{try{qMark()}catch(e){console.error(e)}});
+
+/* —— 联系人和组织分开看：个人放“联系人”，政府部门、组织、媒体等放“组织和部门”；下面的标签也只列这一类里用到的 —— */
+const ctKind=i=>/个人|联系人|个体|记者本人|志愿者个人/.test(String(i.ex&&i.ex.kind||''))?'person':'org';
+function ctTabs(){const all=seen().filter(i=>i.sec==='contacts'),n=k=>all.filter(i=>ctKind(i)===k).length;
+  return `<div class="chips" style="margin-bottom:10px">${[['','全部',all.length],['org','组织和部门',n('org')],['person','联系人（个人）',n('person')]].map(([k,l,c])=>`<button type="button" data-ctab="${k}" aria-pressed="${(S.ctab||'')===k}">${l} <span class="small">${c}</span></button>`).join('')}</div>`}
+if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest('[data-ctab]');if(!b)return;e.stopPropagation();S.ctab=b.dataset.ctab;S.fx={};render()},true);
