@@ -168,7 +168,9 @@ function saveBlob(name,blob){const u=URL.createObjectURL(blob),a=document.create
 async function downloadFile(f){
   const v=f.vers[0];if(!v||!v.a)throw new Error('这个附件还没上传完');
   const url=await fileURL(v.a);
-  if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}}
+  if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}
+    /* 直接读不了（仓库链接不许网页读）就经后台转一下，这样文件名不会变 */
+    if((v.n||0)<80*1024*1024&&member()){try{const r=await fetch(`${CFG.url}/functions/v1/files?raw=${v.a}`,{headers:hdr()});if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}}}
   window.open(url,'_blank','noopener')}
 /* 导出 */
 /* 按需加载的工具（表格、地图、PDF）：同一个文件只加载一次；还在下载时别人也等它下完；失败了下次重新下 */

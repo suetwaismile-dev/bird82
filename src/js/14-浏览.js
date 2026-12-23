@@ -1,14 +1,20 @@
 /* ===== 浏览：返回上一步、长正文折叠、跳到划线、附件在 app 里打开、点统计条筛选 ===== */
 
-/* —— 长正文折叠：超过这个字数才折叠，只超一点点（不到 1.3 倍）就整段显示。想改字数只改这两个数字 —— */
-const FOLD={phone:150,pc:300,slack:1.3};
+/* —— 长正文折叠：按“看起来有几行”算，空行也算一行。超过这个行数才折叠，只超一点点（不到 1.3 倍）就整段显示。想改行数只改这两个数字 —— */
+const FOLD={phone:8,pc:8,slack:1.3};
 const isPhone=()=>typeof matchMedia==='function'&&matchMedia('(max-width:600px)').matches;
 const foldLim=()=>isPhone()?FOLD.phone:FOLD.pc;
+/* 一行大约放几个字：手机按屏幕宽算，电脑按卡片宽算 */
+const foldCPL=()=>{const w=typeof innerWidth==='number'?innerWidth:1200;return isPhone()?Math.max(12,Math.floor((w-64)/16)):Math.max(24,Math.min(56,Math.floor((Math.min(w-280,1060)-80)/16)))};
+const lineW=ch=>/[\x00-\xff]/.test(ch)?.55:1;
+/* 从头数行，数到第 lim 行结束的地方（返回字的位置）；不到 lim 行就返回全文长度 */
+function foldAt(b,lim){const cpl=foldCPL();let ln=1,w=0;for(let i=0;i<b.length;i++){const c=b[i];if(c==='\n'){if(ln>=lim)return i;ln++;w=0;continue}w+=lineW(c);if(w>cpl){if(ln>=lim)return i;ln++;w=lineW(c)}}return b.length}
+const foldLines=b=>{const cpl=foldCPL();return String(b||'').split('\n').reduce((n,p)=>{let w=0;for(const c of p)w+=lineW(c);return n+Math.max(1,Math.ceil(w/cpl))},0)};
 function foldCut(b,lim){/* 尽量停在句号、问号、换行这些地方，读起来不会断在半句 */
-  const lo=Math.floor(lim*.8),hi=Math.min(b.length,Math.ceil(lim*1.15));let best=-1;
-  for(let i=lo;i<hi;i++)if(/[。！？!?；;\n]/.test(b[i]))best=i+1;
-  return best>0?best:lim}
-const needFold=b=>String(b||'').length>foldLim()*FOLD.slack;
+  const end=foldAt(b,lim),lo=Math.floor(end*.75);let best=-1;
+  for(let i=lo;i<end;i++)if(/[。！？!?；;\n]/.test(b[i]))best=i+1;
+  const cut=best>0?best:end;return b.slice(0,cut).replace(/\s+$/,'').length||cut}
+const needFold=b=>foldLines(b)>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
 const NAVX={ready:false,cur:0,n:0,key:'',mem:{},restoring:false,skip:0,exitAt:0};
@@ -92,7 +98,12 @@ const ST_N={sp:'物种',site:'地点',who:'谁放的',from:'动物从哪来',yea
 const VIEW={url:{},blob:{}};
 const vKind=n=>{const e=extOf(n);return /^(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif|avif)$/.test(e)?'img':e==='pdf'?'pdf':/^(mp4|mov|webm|m4v|ogv)$/.test(e)?'video':/^(m4a|mp3|wav|aac|ogg|oga|flac|opus|amr)$/.test(e)?'audio':/^(txt|md|csv|tsv|json|srt|vtt|xml|log)$/.test(e)?'text':/^(docx|pptx|xlsx|xls|ods)$/.test(e)?'office':/^(html|htm)$/.test(e)?'html':'none'};
 async function vURL(f){const v=f.vers[0];if(f._src)return URL.createObjectURL(f._src);if(!v||!v.a)throw new Error('这个附件还没上传完');if(VIEW.url[v.a]&&Date.now()-VIEW.url[v.a].t<50*60000)return VIEW.url[v.a].u;const u=await fileURL(v.a);VIEW.url[v.a]={u,t:Date.now()};return u}
-async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k])return VIEW.blob[k];const r=await fetch(await vURL(f));if(!r.ok)throw new Error('下载失败（'+r.status+'）');const b=await r.blob();if(k&&b.size<60*1048576)VIEW.blob[k]=b;return b}
+/* 仓库给的临时链接不许网页直接读内容（只能整个下载），所以先试直接读，读不了就经我们自己的后台转一下 */
+async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k])return VIEW.blob[k];const b=await fetchFileBlob(v);if(k&&b.size<60*1048576)VIEW.blob[k]=b;return b}
+async function fetchFileBlob(v){if(!v||!v.a)throw new Error('这个附件还没上传完');let r=null;
+  try{r=await fetch(await vURL({vers:[v]}));if(!r.ok)r=null}catch(e){r=null}
+  if(!r&&member()){r=await fetch(`${CFG.url}/functions/v1/files?raw=${v.a}`,{headers:hdr()});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('读不到附件（'+r.status+'）'))}}
+  if(!r)throw new Error('网络不通，读不到这个附件');return await r.blob()}
 function viewFile(it,fi){
   if(!it||!it.files.length)return;fi=Math.max(0,Math.min(it.files.length-1,+fi||0));const f=it.files[fi],k=vKind(f.name),big=(f.vers[0]&&f.vers[0].n||0)>80*1048576;
   const tabs=it.files.length>1?`<div class="chips vtabs">${it.files.map((x,i)=>`<button type="button" data-vf="${i}" aria-pressed="${i===fi}">${esc(x.name.length>18?x.name.slice(0,7)+'…'+x.name.slice(-9):x.name)}</button>`).join('')}</div>`:'';
@@ -125,7 +136,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.dlf){const [id,fi]=t.dataset.dlf.split(':'),it=find(id),f=it&&it.files[+fi];if(f){toast('下载中：'+f.name);downloadFile(f).catch(err=>toast(f.name+' 下载失败：'+(err.message||err)))}e.stopPropagation();return}
   if(t.dataset.vw){const [id,fi]=t.dataset.vw.split(':');viewFile(find(id),+fi||0);e.stopPropagation();return}
   if(t.dataset.jn){e.preventDefault();const [id,n]=t.dataset.jn.split(':');jumpNote(id,n);return}
-  if(t.dataset.full){const id=+t.dataset.full,fu=S.full||(S.full={});const was=!!fu[id];fu[id]=!was;render();if(was){const el=document.querySelector(`[data-body="${id}"]`);if(el)el.scrollIntoView({block:'nearest'})}return}
+  if(t.dataset.full){const id=+t.dataset.full,fu=S.full||(S.full={});const was=!!fu[id];fu[id]=!was;render();if(was){const el=document.querySelector(`[data-body="${id}"]`);if(el&&el.getBoundingClientRect().top<70)(el.closest('[data-id]')||el).scrollIntoView({block:'start'});else if(el)el.scrollIntoView({block:'nearest'})}return}
   if(t.dataset.stf!==undefined){const k=t.dataset.stf,by=S.stBy||'sp';S.stF=S.stF&&S.stF.by===by&&S.stF.k===k?null:{by,k};render();if(S.stF)setTimeout(()=>document.getElementById('stHit')?.scrollIntoView({block:'start',behavior:'smooth'}),30);return}
   if(t.dataset.stfx){S.stF=null;render();return}
 },true);
@@ -135,14 +146,16 @@ document.addEventListener('click',e=>{
    资料：…/bird82/#/item/编号（比如 #/item/102，就是卡片左上角 No.0102 的数字）
    打开网址就直接跳到那个栏目，或者跳到那条资料并展开。资料被删了、或者这个账号看不到时，会说一声，然后回到首页。 */
 const ROUTE={done:false};
+/* 跳到某条资料：打开它所在的栏目，展开这张卡片，滚过去闪一下 */
+function gotoItem(it){if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';go(it.sec);revealItem(it);S.open[it.id]=true;render();
+  const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}}
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
   const [k,v]=h.split('/').map(x=>decodeURIComponent(x||''));
   if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
   if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;
     if(!it||it.del||!(member()||it.vis==='public')){go('home');toast(it&&it.del?'这条资料（No.'+String(id).padStart(4,'0')+'）已经被删除，在回收站里':member()?'找不到这条资料（No.'+String(id).padStart(4,'0')+'），可能已经被彻底删除':'这条资料只给组内看，先登录再打开这个网址');return false}
-    go(it.sec);revealItem(it);S.open[it.id]=true;render();
-    const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}
+    gotoItem(it);
     try{history.replaceState(history.state,'',location.pathname+location.search+'#/item/'+it.id)}catch(e){}return true}
   return false}
 HOOK.afterRender.push(()=>{if(ROUTE.done||!LOADED)return;if(SESSION&&!ME)return;ROUTE.done=true;if(location.hash)setTimeout(routeHash,0)});
@@ -176,3 +189,61 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-
   const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
   if(k==='place'&&S.place===v){S.place='';o[v]=-1}else if(!o[v])o[v]=1;else if(o[v]>0)o[v]=-1;else delete o[v];
   S.fopen=true;render()},true);
+
+/* —— 打 @ 就弹出组员名单：点一下（或按回车）把“@名字 ”填进去 ——
+   留言、划线备注、回复、改留言、改备注这些框都能用 */
+const ATBOX={el:null,inp:null,start:0,list:[],sel:0};
+const atOK=el=>el&&(el.tagName==='TEXTAREA'||(el.tagName==='INPUT'&&el.type==='text'))&&(/@/.test(el.placeholder||'')||['nT','neT','ceT'].includes(el.id));
+function atClose(){if(ATBOX.el)ATBOX.el.remove();ATBOX.el=null;ATBOX.inp=null}
+function atShow(inp){if(!member())return atClose();const c=inp.selectionStart||0,before=inp.value.slice(0,c),m=before.match(/(^|[\s，。、；：！？,.;:!?（(“"'])@([^\s@]{0,12})$/);
+  if(!m)return atClose();const q=m[2].toLowerCase();
+  const all=Object.entries(S.people).filter(([k])=>k!=='guest').map(([k,n])=>({k,n:String(n)}));
+  const list=all.filter(p=>!q||p.n.toLowerCase().includes(q)).sort((a,b)=>(a.k===S.me)-(b.k===S.me)||(!a.n.toLowerCase().startsWith(q))-(!b.n.toLowerCase().startsWith(q))).slice(0,8);
+  if(!list.length)return atClose();
+  ATBOX.inp=inp;ATBOX.start=c-m[2].length-1;ATBOX.list=list;ATBOX.sel=Math.min(ATBOX.sel,list.length-1);
+  if(!ATBOX.el){ATBOX.el=document.createElement('div');ATBOX.el.className='atbox';ATBOX.el.setAttribute('role','listbox');document.body.appendChild(ATBOX.el);
+    ATBOX.el.addEventListener('mousedown',e=>{e.preventDefault();const b=e.target.closest('[data-atk]');if(b)atPick(+b.dataset.atk)})}
+  ATBOX.el.innerHTML=`<div class="small" style="padding:4px 10px">提醒谁？</div>`+list.map((p,i)=>`<button type="button" role="option" data-atk="${i}" aria-selected="${i===ATBOX.sel}">${dot(p.k)}${esc(p.n)}${p.k===S.me?' <span class="small">（我）</span>':''}</button>`).join('');
+  const r=inp.getBoundingClientRect(),h=Math.min(320,40+list.length*40),below=innerHeight-r.bottom>h+10;
+  Object.assign(ATBOX.el.style,{left:Math.max(8,Math.min(r.left,innerWidth-248))+'px',top:(below?r.bottom+4:Math.max(8,r.top-h-4))+'px'})}
+function atPick(i){const p=ATBOX.list[i],inp=ATBOX.inp;if(!p||!inp)return atClose();const c=inp.selectionStart||0,v=inp.value;
+  inp.value=v.slice(0,ATBOX.start)+'@'+p.n+' '+v.slice(c);const pos=ATBOX.start+p.n.length+2;inp.setSelectionRange(pos,pos);inp.dispatchEvent(new Event('input',{bubbles:true}));atClose();inp.focus()}
+if(typeof document!=='undefined'){
+  document.addEventListener('input',e=>{const t=e.target;if(e.isComposing||!atOK(t))return;if(ATBOX.inp!==t)ATBOX.sel=0;atShow(t)},true);
+  document.addEventListener('compositionend',e=>{if(atOK(e.target))atShow(e.target)},true);
+  document.addEventListener('keydown',e=>{if(!ATBOX.el||e.target!==ATBOX.inp||e.isComposing)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();ATBOX.sel=(ATBOX.sel+(e.key==='ArrowDown'?1:-1)+ATBOX.list.length)%ATBOX.list.length;atShow(ATBOX.inp)}
+    else if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();e.stopPropagation();atPick(ATBOX.sel)}
+    else if(e.key==='Escape'){e.preventDefault();atClose()}},true);
+  document.addEventListener('focusout',e=>{if(e.target===ATBOX.inp)setTimeout(()=>{if(document.activeElement!==ATBOX.inp)atClose()},150)},true);
+  addEventListener('scroll',()=>{if(ATBOX.inp)atShow(ATBOX.inp)},true)}
+HOOK.afterRender.push(()=>{if(ATBOX.inp&&!document.body.contains(ATBOX.inp))atClose()});
+
+/* —— 搜索时把关键词标出来：旁边一条小栏显示共几处，用上下箭头一处一处跳 ——
+   本页搜索和全局搜索都算；只标看得见的文字（收起的卡片里面的要展开后才算） */
+const QH={q:'',i:-1,n:0};
+const qNow=()=>{const q=S.page==='search'?(S.gq||''):(SEC[S.page]?(S.q||''):'');return q.trim()};
+function qMark(){if(typeof NodeFilter==='undefined')return;const main=document.getElementById('main');let bar=document.getElementById('qbar');const q=qNow();
+  if(!main||!q){if(bar)bar.remove();QH.q='';return}
+  const ql=q.toLowerCase(),hits=[];
+  const roots=main.querySelectorAll('.item,.ac,.card,.list > *');const scope=roots.length?[...new Set([...roots].map(r=>r.closest('.list')||r))]:[main];
+  for(const root of scope){const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{const p=n.parentElement;if(!p||!n.nodeValue.trim())return NodeFilter.FILTER_REJECT;if(p.closest('script,style,textarea,input,select,option,.qhit,#qbar'))return NodeFilter.FILTER_REJECT;const b=p.closest('button');if(b&&!b.classList.contains('ttl'))return NodeFilter.FILTER_REJECT;return n.nodeValue.toLowerCase().includes(ql)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT}});
+    const ns=[];while(w.nextNode())ns.push(w.currentNode);
+    for(const n of ns){const v=n.nodeValue,lv=v.toLowerCase(),frag=document.createDocumentFragment();let p=0,k;
+      while((k=lv.indexOf(ql,p))>=0){if(k>p)frag.appendChild(document.createTextNode(v.slice(p,k)));const m=document.createElement('mark');m.className='qhit';m.textContent=v.slice(k,k+q.length);frag.appendChild(m);hits.push(m);p=k+q.length}
+      if(p<v.length)frag.appendChild(document.createTextNode(v.slice(p)));n.parentNode.replaceChild(frag,n)}}
+  /* 收着的卡片：卡片里面（正文、附件文字等）有这个词，但现在看不见 */
+  const hid=[...main.querySelectorAll('[data-id]')].map(c=>find(+c.dataset.id)).filter(it=>{if(!it)return false;const bodyHas=(it.body||'').toLowerCase().includes(ql);
+    if(!S.open[it.id])return String(text(it)||'').toLowerCase().includes(ql);return bodyHas&&needFold(it.body)&&!(S.full&&S.full[it.id])});
+  const hidN=hid.length;QH.hid=hid.map(x=>x.id);
+  if(QH.q!==q){QH.q=q;QH.i=-1}QH.n=hits.length;if(QH.i>=hits.length)QH.i=hits.length-1;
+  if(!bar){bar=document.createElement('div');bar.id='qbar';bar.setAttribute('role','status');document.body.appendChild(bar);
+    bar.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.qopen){const fu=S.full||(S.full={});(QH.hid||[]).forEach(id=>{S.open[id]=true;const it=find(id);if(it&&needFold(it.body))fu[id]=true});render();return}if(b.dataset.qx){if(S.page==='search'){S.gq='';$('gq').value='';go('home')}else{S.q='';render()}return}qStep(+b.dataset.qs)})}
+  const qq=esc(q.length>10?q.slice(0,10)+'…':q),more=hidN?`<button type="button" class="qopen" data-qopen="1" title="把里面有这个词、但现在收着的卡片和正文都展开">展开收着的 ${hidN} 张</button>`:'';
+  bar.innerHTML=(hits.length?`<span>「${qq}」共 <b>${hits.length}</b> 处${QH.i>=0?`，第 ${QH.i+1} 处`:''}</span><button type="button" data-qs="-1" aria-label="上一处">▲</button><button type="button" data-qs="1" aria-label="下一处">▼</button>`
+    :`<span>「${qq}」${hidN?'在收着的卡片里':'没找到'}</span>`)+more+`<button type="button" data-qx="1" aria-label="清除搜索">×</button>`;
+  if(QH.i>=0&&hits[QH.i])hits[QH.i].classList.add('on')}
+function qStep(d){const hits=[...document.querySelectorAll('#main mark.qhit')];if(!hits.length)return;hits.forEach(h=>h.classList.remove('on'));
+  QH.i=QH.i<0?(d>0?0:hits.length-1):(QH.i+d+hits.length)%hits.length;const m=hits[QH.i];m.classList.add('on');m.scrollIntoView({block:'center',behavior:'smooth'});
+  const bar=document.getElementById('qbar'),s=bar&&bar.querySelector('span');if(s)s.innerHTML=`「${esc(QH.q.length>10?QH.q.slice(0,10)+'…':QH.q)}」共 <b>${hits.length}</b> 处，第 ${QH.i+1} 处`}
+HOOK.afterRender.push(()=>{try{qMark()}catch(e){console.error(e)}});

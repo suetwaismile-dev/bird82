@@ -84,15 +84,15 @@ function mergeCases(list){let add=0,upd=0;S.cases=S.cases||[];
 /* 资料里写的案件名对上全组的案件（名字或别名都行）；对不上的不偷偷建案件，先当标签，导入结果里列出来 */
 function matchCases(v){const ids=[],unknown=[];for(const n of splitCase(v)){const c=(S.cases||[]).find(x=>caseNames(x).includes(n));if(c){if(!ids.includes(c.id))ids.push(c.id)}else unknown.push(n)}return {ids,unknown}}
 const junk=f=>/^(\.|~\$)|^(Thumbs\.db|desktop\.ini)$/i.test(f.name);
-function cmpText(rows,M){return `表里 ${rows.length} 条，写到的附件 ${M.names.length} 个；选的附件 ${M.use.length+M.ignored.length} 个。\n自动配上：${M.map.size} 个；没配上：${M.missing.length} 个；选了但表里没写到：${M.extra.length} 个`+(M.ignored.length?`；按你说的不导入：${M.ignored.length} 个。`:'。')}
+function cmpText(rows,M){return `表里 ${rows.length} 条，写到的附件 ${M.names.length} 个；选的附件 ${M.use.length+M.ignored.length} 个。\n自动配上：${M.map.size} 个；${M.already&&M.already.length?`已经在 app 里（以前导过，不用再选）：${M.already.length} 个；`:''}没配上：${M.missing.length} 个；选了但表里没写到：${M.extra.length} 个`+(M.ignored.length?`；按你说的不导入：${M.ignored.length} 个。`:'。')}
 async function runImport(xf,log,files,picks){
   const rows=await parseBook(xf);const M=buildMatch(rows,files||[],picks||{});
   const have=new Set(S.items.map(i=>i.sec+'\u0000'+i.title));
   const LANG={'英文':'en','日文':'ja','其他外文':'other'};
-  let caseMsg='';if(rows.caseList&&rows.caseList.length){if(!S.casesOK){caseMsg='案件名单页没导进去：数据库里还没有案件名单（要先跑 SQL 第 6 段）。'}else{const r=mergeCases(rows.caseList);try{await listSave(LISTS.cases)}catch(e){caseMsg='案件名单没存上：'+zhErr(e.message||e)+'。'}if(!caseMsg)caseMsg=`案件名单：新建 ${r.add} 个案件，给已有的 ${r.upd} 个补了别名。`}}
+  let caseMsg='';if(rows.caseList&&rows.caseList.length){if(!S.casesOK){caseMsg='案件名单页没导进去：数据库里还没有案件名单（要先跑 SQL 第 6 段）。'}else{const r=mergeCases(rows.caseList);progUI({phase:'正在合并案件名单……'});log('正在合并案件名单……');try{await listSave(LISTS.cases)}catch(e){caseMsg='案件名单没存上：'+zhErr(e.message||e)+'。'}if(!caseMsg)caseMsg=`案件名单：新建 ${r.add} 个案件，给已有的 ${r.upd} 个补了别名。`}}
   const caseUnknown=new Map();let caseFilled=0;
   let done=0,skip=0,added=0,stopped=false;const missing=[],big=[],failed=[],made=[];IMPORT.cancel=false;
-  const P={i:0,n:rows.length,fi:0,fn:[...M.map.values()].reduce((a,v)=>a+v.length,0),cur:'',pct:null};const upd=()=>progUI(P);
+  const P={phase:'',i:0,n:rows.length,fi:0,fn:[...M.map.values()].reduce((a,v)=>a+v.length,0),cur:'',pct:null};const upd=()=>progUI(P);
   for(const [k,{sec,o}] of rows.entries()){
     const title=nfc(o.title).slice(0,300);
     if(IMPORT.cancel){stopped=true;break}
@@ -115,7 +115,7 @@ async function runImport(xf,log,files,picks){
     const isNew=made.length&&made[made.length-1][0]===n;
     for(const f of parseFiles(o.files)){
       if(/^https?:\/\//i.test(f.name)){continue}
-      const cand=M.map.get(f.name);if(!cand){missing.push(`${title} → ${f.name}`);continue}
+      const cand=M.map.get(f.name);if(!cand){if(!(M.already||[]).includes(f.name))missing.push(`${title} → ${f.name}`);continue}
       for(const file of cand){if(IMPORT.cancel){stopped=true;break}
       if(n.sec==='files'&&!(n.ex&&n.ex.folder)&&file.webkitRelativePath){const d=file.webkitRelativePath.split('/').slice(0,-1).map(nfc).filter(Boolean);if(d.length){n.ex={...(n.ex||{}),folder:d.join('/')};queueSync()}}
       if(n.files.some(x=>nfc(x.name)===nfc(file.name))){P.fi++;continue}
@@ -132,7 +132,7 @@ async function runImport(xf,log,files,picks){
   for(const [n,o] of made){const ids=splitL(o.links).map(t=>byTitle[t]).filter(x=>x&&x!==n.id);if(ids.length){n.links=ids;const r=await sb.from('items').update({links:ids}).eq('id',n.id);if(!r.error)n._row=rowOf(n)}}
   try{await listSave(LISTS.colList)}catch(e){console.error(e)}
   progUI(null);render();
-  if(caseFilled){try{await runSync()}catch(e){console.error(e)}}
+  if(caseFilled){P.phase=`正在把补上的案件存进去（${caseFilled} 条），可能要一两分钟……`;progUI(P);log(P.phase);try{await runSync()}catch(e){console.error(e)}P.phase='';progUI(null)}
   log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+(caseMsg?caseMsg+`\n`:'')+(caseFilled?`给已经导过的 ${caseFilled} 条补上了案件。\n`:'')+(caseUnknown.size?`案件名单里没有的名字（先放进了标签，管理员在“案件”页加上以后会自动算进去）：${[...caseUnknown].map(([n,k])=>n+(k>1?'（'+k+' 条）':'')).join('、')}\n`:'')+`\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n选的附件里没找到的（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
   IMPORT.failed=failed.length;setTimeout(textWorker,500);return stopped?[]:M.extra;
 }
@@ -152,7 +152,8 @@ function showExtra(extra){
     render();queueSync();box.innerHTML=`<div class="note" style="margin-top:8px">多出来的文件导进来了 ${ok} 个，在“文件整合”里。${bad.length?'<br>没成功的：<br>'+bad.map(esc).join('<br>'):''}</div>`};
 }
 
-function progUI(p){IMPORT.P=p;pillUI();const el=$('imProg');if(!el)return;if(!p){el.innerHTML='';return}
+function progUI(p){IMPORT.P=p;pillUI();const el=$('imProg');if(!el)return;if(!p){el.innerHTML=IMPORT.running?'<div class="note" style="margin-top:6px">还在导入，进度在下面这行字里。导入中请别关这个窗口，也别刷新。</div>':'';return}
+  if(p.phase){el.innerHTML=`<div class="note" style="margin-top:6px"><b>${esc(p.phase)}</b><div class="small">导入中请别关这个窗口，也别刷新。</div></div>`;return}
   const bar=(v,t)=>`<div style="height:8px;border-radius:9px;background:var(--soft);overflow:hidden;border:1px solid var(--line)"><div style="height:100%;width:${t?Math.round(v/t*100):0}%;background:var(--acc);transition:width .2s"></div></div>`;
   el.innerHTML=`<div class="note" style="display:grid;gap:6px;margin-top:6px"><div><b>资料</b> 第 ${p.i} / ${p.n} 条</div>${bar(p.i,p.n)}<div><b>附件</b> 第 ${p.fi} / ${p.fn} 个${p.cur?`：${esc(p.cur)}${p.pct!=null?`（${Math.round(p.pct*100)}%）`:''}`:''}</div>${bar(p.fi-1+(p.pct||0),p.fn)}<div class="small">导入中请别关这个窗口，也别刷新。</div></div>`}
 
@@ -162,7 +163,7 @@ function pillUI(){let el=document.getElementById('imPill');
   if(!el){el=document.createElement('div');el.id='imPill';el.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:8;display:flex;gap:8px;align-items:center;background:var(--sea);color:var(--sideink);border:1px solid var(--line);border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:14px;max-width:calc(100vw - 24px)';document.body.appendChild(el);
     el.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.pa==='open')progSheet();if(b.dataset.pa==='stop'){IMPORT.cancel=true;b.textContent='正在停…';b.disabled=true}if(b.dataset.pa==='x'){IMPORT.doneLog=null;pillUI()}})}
   const p=IMPORT.P;
-  el.innerHTML=IMPORT.running?`<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">导入中 ${p?`${p.i}/${p.n} 条 · 附件 ${p.fi}/${p.fn}${p.pct!=null?` ${Math.round(p.pct*100)}%`:''}`:'……'}</span><button class="btn ghost" data-pa="open" style="padding:4px 10px">展开</button><button class="btn ghost" data-pa="stop" style="padding:4px 10px">${IMPORT.cancel?'正在停…':'取消'}</button>`
+  el.innerHTML=IMPORT.running?`<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">导入中 ${p&&p.phase?'正在保存……':p?`${p.i}/${p.n} 条 · 附件 ${p.fi}/${p.fn}${p.pct!=null?` ${Math.round(p.pct*100)}%`:''}`:'……'}</span><button class="btn ghost" data-pa="open" style="padding:4px 10px">展开</button><button class="btn ghost" data-pa="stop" style="padding:4px 10px">${IMPORT.cancel?'正在停…':'取消'}</button>`
     :`<span>${IMPORT.failed?'导入停了，有些没成功':'导入好了'}</span><button class="btn ghost" data-pa="open" style="padding:4px 10px">看结果</button><button class="btn ghost" data-pa="x" style="padding:4px 10px" aria-label="关掉提示">×</button>`}
 function progSheet(){
   sheet('导入资料',`<div id="imProg"></div><div id="imOut" class="small" style="white-space:pre-wrap">${esc(IMPORT.running?(IMPORT.log||''):(IMPORT.doneLog||''))}</div><div id="imEx"></div>`,

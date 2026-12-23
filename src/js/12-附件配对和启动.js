@@ -20,7 +20,10 @@ function buildMatch(rows,files,picks){
   const FK=use.map(f=>({f,k:nkeys(f.name)}));
   const names=[];const cnt={};
   rows.forEach(({o})=>parseFiles(o.files).forEach(x=>{if(/^https?:/i.test(x.name))return;if(!names.includes(x.name))names.push(x.name);const m=x.name.match(/[×x]\s*(\d+)\s*$/);if(m)cnt[x.name]=+m[1]}));
-  const map=new Map(),used=new Set(),missing=[];
+  /* 已经导过、app 里这条已经有附件的：不算“没配上”，不用再选一次 */
+  const inApp=new Set();rows.forEach(({sec,o})=>{const ns=parseFiles(o.files).map(x=>x.name).filter(x=>!/^https?:/i.test(x));if(!ns.length)return;const t=nfc(o.title).slice(0,300),it=S.items.find(i=>i.sec===sec&&i.title===t&&!i.del);if(!it||!it.files.length)return;
+    const fk=it.files.map(x=>nkeys(x.name));ns.forEach(n=>{const k=nkeys(n);if(it.files.length>=ns.length||fk.some(F=>F.full===k.full||F.k1===k.k1||dice(F.k1,k.k1)>=.8))inApp.add(n)})});
+  const map=new Map(),used=new Set(),missing=[],already=[];
   const tiers=k=>[f=>f.k.full===k.full,f=>f.k.k1===k.k1&&f.k.ext===k.ext,f=>f.k.k1===k.k1&&famOK(f.k.ext,k.ext),f=>k.k2.length>=3&&f.k.k2===k.k2&&f.k.ext===k.ext,f=>k.k2.length>=3&&f.k.k2===k.k2&&famOK(f.k.ext,k.ext),
     f=>{if(!k.wild)return false;let p=0;for(const part of k.wp){const q=f.k.k1.indexOf(part,p);if(q<0)return false;p=q+part.length}return k.wp.length&&f.k.k1.startsWith(k.wp[0])&&famOK(f.k.ext,k.ext)},
     f=>k.code&&f.k.code===k.code,
@@ -30,8 +33,8 @@ function buildMatch(rows,files,picks){
     const k=nkeys(n),want=cnt[n]||1;let got=[];
     for(const t of tiers(k)){let c=FK.filter(t);if(!c.length)continue;c.sort((a,b)=>(used.has(a.f)-used.has(b.f))||a.f.name.length-b.f.name.length);got=c.slice(0,want).map(x=>x.f);break}
     if(!got.length&&k.k1.length>=8){const sc=FK.filter(F=>famOK(F.k.ext,k.ext)).map(F=>({F,s:dice(k.k1,F.k.k1)})).sort((a,b)=>b.s-a.s);if(sc[0]&&sc[0].s>=.8&&(!sc[1]||sc[0].s-sc[1].s>=.1))got=[sc[0].F.f]}
-    if(got.length){map.set(n,got);got.forEach(f=>used.add(f))}else missing.push(n)}
+    if(got.length){map.set(n,got);got.forEach(f=>used.add(f))}else if(inApp.has(n))already.push(n);else missing.push(n)}
   S.items.forEach(i=>i.files.forEach(x=>{const k=nkeys(x.name);FK.forEach(F=>{if(F.k.full===k.full)used.add(F.f)})}));
   const extra=use.filter(f=>!used.has(f));
   const sugg={};missing.forEach(n=>{const k=nkeys(n);sugg[n]=FK.map((F,i)=>({i,s:dice(k.k1,F.k.k1)+(famOK(F.k.ext,k.ext)?.05:0)+(used.has(F.f)?-.1:0)})).sort((a,b)=>b.s-a.s).slice(0,8).filter(x=>x.s>.15).map(x=>x.i)});
-  return {map,missing,extra,ignored:ign,use,sugg,names}}
+  return {map,missing,extra,ignored:ign,use,sugg,names,already}}
