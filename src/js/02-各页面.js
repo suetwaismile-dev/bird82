@@ -31,8 +31,9 @@ function casesPage(){
   <div class="caseline">${tl.filter(([it])=>!S.caseSec||it.sec===S.caseSec).map(([it,h])=>`<div class="cl"><span class="cld">${esc(itDate(it))}</span><div class="clb"><button class="clt" data-goto="${it.id}">${esc(it.title)}</button><span class="small">${esc(SEC[it.sec].n)}${h==='auto'?' · 写到了名字，自动算进来':''}</span></div></div>`).join('')||'<div class="empty">还没有相关资料。</div>'}</div>`}
 function caseEdit(c){const isNew=!c;c=c||{id:Math.max(0,...(S.cases||[]).map(x=>x.id))+1,n:'',al:[]};
   sheet(isNew?'新建案件':'改「'+c.n+'」',`<label>名字<input type="text" id="cN" value="${esc(c.n)}" placeholder="比如：龙华寺"></label><label>别名（用顿号或逗号分开，可不填）<input type="text" id="cA" value="${esc((c.al||[]).join('、'))}" placeholder="比如：龙华古寺、龙华禅寺"></label><div class="small">资料里写到名字或任何一个别名，就会自动算进这个案件；也可以在资料的“修改”里手动选。</div>`,`${isNew?'':'<button class="btn ghost" id="cDel">删除这个案件</button>'}<button class="btn acc" id="cOk">保存</button>`);
-  $('cOk').onclick=()=>{const n=$('cN').value.trim();if(!n){toast('名字要填');return}const dup=(S.cases||[]).find(x=>x.id!==c.id&&caseNames(x).includes(n));if(dup){toast('「'+n+'」已经是案件「'+dup.n+'」的名字或别名了');return}
-    c.n=n;c.al=$('cA').value.split(/[、，,;；\n]+/).map(x=>x.trim()).filter(x=>x&&x!==n);if(isNew)(S.cases||(S.cases=[])).push(c);S.caseId=c.id;close();render();save();toast('案件名单更新了')};
+  $('cOk').onclick=()=>{const n=$('cN').value.trim();if(!n){toast('名字要填');return}const al=$('cA').value.split(/[、，,;；\n]+/).map(x=>x.trim()).filter(x=>x&&x!==n);
+    for(const w of [n,...al]){const dup=(S.cases||[]).find(x=>x.id!==c.id&&caseNames(x).includes(w));if(dup){toast('「'+w+'」已经是案件「'+dup.n+'」的名字或别名了');return}}
+    c.n=n;c.al=al;if(isNew)(S.cases||(S.cases=[])).push(c);S.caseId=c.id;close();render();save();toast('案件名单更新了')};
   if(!isNew)$('cDel').onclick=()=>{S.cases=S.cases.filter(x=>x.id!==c.id);S.caseId=0;close();render();save();toast('删掉了，资料本身都还在')}}
 /* 法律缺口对照表：缺口 ↔ 法条，靠“关联”和名字自动对上 */
 const nsp=x=>String(x||'').replace(/\s+/g,'');
@@ -62,19 +63,19 @@ function gapExport(kind){const d=gapTableData();
   navigator.clipboard.writeText(tsv).then(()=>toast('预览里不能下载，已复制成表格，去 Excel 或 Word 粘贴'),()=>toast('这个浏览器不让复制'))}
 /* 放生统计：物种和数量、谁放的、动物从哪来 */
 const WHO=['寺庙法会','民间自发','官方增殖放流','救助放归'],FROM=['花鸟市场','养殖场','野外捕捉'],UNITS=['只','尾','条','头','羽','斤','笼','袋'];
-function parseSp(txt){const out=[];String(txt||'').split(/[、，,;；]|\s和\s/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
+function parseSp(txt){const out=[];String(txt||'').replace(/(\d)[,，](?=\d{3}(?:\D|$))/g,'$1').split(/[、，,;；]|\s和\s/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
   if(/^未放/.test(p))return;const note=(p.match(/[（(]([^）)]*)[）)]/)||[])[1]||'',q=p.replace(/[（(][^）)]*[）)]/g,'').trim();
   const m=q.match(/^(.*?)\s*约?\s*([\d.]+)\s*(万)?\s*余?\s*(只|尾|条|头|羽|斤|笼|袋|个)?\s*$/);
   if(m&&m[1].trim())out.push({n:m[1].trim().replace(/约$/,''),c:Math.round(+m[2]*(m[3]?10000:1)),u:m[4]||'',note});else if(q)out.push({n:q,c:null,u:'',note})});return out}
 function spRows(it){const ex=it.ex||{};if(Array.isArray(ex.sp)&&ex.sp.length)return ex.sp;const r=parseSp(ex.species);const c=+ex.count;
   if(c&&r.length===1&&r[0].c==null)r[0].c=c;return r}
 const spText=rows=>rows.filter(r=>r.n).map(r=>r.n+(r.c!=null&&r.c!==''?' '+r.c+(r.u?' '+r.u:''):'')+(r.note?'（'+r.note+'）':'')).join('、');
-function spTotal(it){const r=spRows(it),k=r.filter(x=>x.c!=null);if(k.length)return k.reduce((a,x)=>a+x.c,0);return +(it.ex&&it.ex.count)||null}
+function spTotal(it){const r=spRows(it),k=r.filter(x=>Number.isFinite(x.c));if(k.length)return k.reduce((a,x)=>a+x.c,0);return +(it.ex&&it.ex.count)||null}
 const unk=v=>!v||v==='不明';
 function statsBlock(){const tl=seen().filter(i=>i.sec==='timeline'),by=S.stBy||'sp';const B={},N={};
   const add=(k,v)=>{B[k]=(B[k]||0)+(v||0);N[k]=(N[k]||0)+1};
   tl.forEach(it=>{if(by==='sp'){const r=spRows(it);if(!r.length)add('不明',null);else r.forEach(x=>add(x.n,x.c))}
-    else if(by==='site')add((it.ex&&it.ex.site)||it.place||'不明',spTotal(it));
+    else if(by==='site')add(plc(it)||'不明',spTotal(it));
     else if(by==='who')add(unk(it.ex&&it.ex.who)?'不明':it.ex.who,spTotal(it));
     else if(by==='from')add(unk(it.ex&&it.ex.from)?'不明':it.ex.from,spTotal(it));
     else add((it.d1||'').slice(0,4)||'不明',spTotal(it))});
@@ -89,22 +90,22 @@ function statsBlock(){const tl=seen().filter(i=>i.sec==='timeline'),by=S.stBy||'
   <div class="small">“不明”是还没查到或没填的，灰色单独列出来。</div></div>`}
 function spEditor(d){const rows=spRows({ex:d.ex||{}});if(!rows.length)rows.push({n:'',c:null,u:'只',note:''});
   const names=[...new Set([...seen().filter(i=>i.sec==='species').map(i=>i.title),...seen().filter(i=>i.sec==='timeline').flatMap(i=>spRows(i).map(x=>x.n))].filter(Boolean))];
-  const opt=(v,arr,o)=>`<option value="">${o}</option>`+arr.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')+(v&&!arr.includes(v)&&v!=='不明'?`<option selected value="__o">其他：${esc(v)}</option>`:'')+'<option value="__o">其他（自己写）</option>';
+  const opt=(v,arr,o)=>`<option value="">${o}</option>`+arr.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('')+(v&&!arr.includes(v)&&v!=='不明'?`<option selected value="__o">其他：${esc(v)}（可在下面改）</option>`:'<option value="__o">其他（自己写）</option>');
   const sel=(k,l,arr)=>{const v=(d.ex||{})[k]||'',other=v&&!arr.includes(v)&&v!=='不明';return `<label>${l}<select id="x-${k}" data-other="${k}">${opt(v,arr,'不明')}</select><input type="text" id="x-${k}-o" placeholder="自己写" value="${other?esc(v):''}" style="margin-top:6px;${other?'':'display:none'}"></label>`};
   return `<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">物种和数量（物种从“物种记录”里选，也可以写新的；数量不知道就空着）</div><div id="spRows">${rows.map(spRow).join('')}</div><button type="button" class="btn ghost" id="spAdd">+ 再加一种</button><datalist id="spdl">${names.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div>
   ${sel('who','谁放的',WHO)}${sel('from','动物从哪来',FROM)}`}
 const spRow=r=>`<div class="sprow"><input type="text" list="spdl" placeholder="物种" value="${esc(r.n||'')}" data-sp="n"><input type="number" min="0" inputmode="numeric" placeholder="数量" value="${r.c!=null?r.c:''}" data-sp="c"><select data-sp="u">${UNITS.map(u=>`<option${(r.u||'只')===u?' selected':''}>${u}</option>`).join('')}</select><input type="hidden" data-sp="note" value="${esc(r.note||'')}"><button type="button" class="btn ghost" data-sprm="1" aria-label="删掉这一种">✕</button></div>`;
-function readSp(){return [...document.querySelectorAll('#spRows .sprow')].map(el=>{const g=k=>el.querySelector(`[data-sp="${k}"]`).value.trim();const c=g('c');return {n:g('n'),c:c===''?null:Math.round(+c),u:g('u'),note:g('note')}}).filter(r=>r.n)}
+function readSp(){return [...document.querySelectorAll('#spRows .sprow')].map(el=>{const g=k=>el.querySelector(`[data-sp="${k}"]`).value.trim();const c=g('c').replace(/[,，\s]/g,'');const cn=Math.round(+c);return {n:g('n'),c:c===''||!Number.isFinite(cn)?null:cn,u:g('u'),note:g('note')}}).filter(r=>r.n)}
 function secPage(sec){
   const s=SEC[sec],list=filtered(sec);
   let extra='';
   if(sec==='timeline')extra=statsBlock();
   if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">法律缺口对照表</div><div class="small" style="margin-bottom:6px">每个缺口对上相关法条、条款和修改意见，一张表看完，可以导出 Excel 或 Word。</div><button class="btn lineb" data-p="gaptable">打开对照表</button></div><div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
-  if(sec==='calendar'){const up=seen().filter(i=>i.sec==='calendar'&&i.d1>=today()).sort((a,b)=>a.d1.localeCompare(b.d1));extra=up.length?`<div class="rank"><div class="sec">接下来最近的一场</div><div><b>${esc(up[0].title)}</b>，${esc(up[0].d1)}，<span class="days">${(()=>{const d=Math.ceil((new Date(up[0].d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d?'还有 '+d+' 天':'就是今天'})()}</span></div><div class="small">日期是示例，正式版按大家填的排程自动排。</div></div>`:''}
+  if(sec==='calendar'){const up=seen().filter(i=>i.sec==='calendar'&&i.d1>=today()).sort((a,b)=>a.d1.localeCompare(b.d1));extra=up.length?`<div class="rank"><div class="sec">接下来最近的一场</div><div><b>${esc(up[0].title)}</b>，${esc(up[0].d1)}，<span class="days">${(()=>{const d=Math.ceil((new Date(up[0].d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d?'还有 '+d+' 天':'就是今天'})()}</span></div></div>`:''}
   return `<div class="ph"><h1>${s.n}</h1><p class="desc">${s.d}</p><div class="zz">${s.z}</div>${member()?`<div style="margin-top:10px"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div>
   <div class="tools"><input class="grow" type="search" id="pq" placeholder="在「${s.n}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
-  <select id="sort" aria-label="排序"><option value="pnew">最新发布</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
+  <select id="sort" aria-label="排序"><option value="pnew">${sec==='calendar'?'按日期（从近到远）':'最新发布'}</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
 </div>
   ${filtersHTML(sec)}${extra}
   <div class="selbar"><span>${list.length} 条</span><button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
@@ -164,7 +165,7 @@ function trashPage(){
   if(!member())return '<div class="empty">只有组员能看回收站</div>';
   const del=S.items.filter(i=>i.del).sort((a,b)=>b.del.at.localeCompare(a.del.at)),adm=ADMIN.includes(S.me);
   return `<div class="ph"><h1>回收站</h1><p class="desc">删掉的内容先放这里，大家都看得到标题。发布人和管理员能打开内容，30 天内能恢复，过期自动清掉。${adm?'你是管理员，可以恢复任何一条，也可以提前彻底删除。':'只有管理员能提前彻底删除。'}</p><div class="zz">手滑了也不怕，都还在。</div></div>
-  <div class="list" style="margin-top:14px">${del.map(i=>`<div class="item"><div class="ihead" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(i.title)}</b><div class="meta">${S.me===i.by||adm?`<span>${esc(SEC[i.sec].n)}</span>`:''}<span>${esc(nm(i.del.by))} 删除于 ${esc(i.del.at)}</span><span>还剩 ${daysLeft(i.del)} 天</span></div></div><div class="badges">${S.me===i.by||adm?`<button class="btn ghost" data-tview="${i.id}">看内容</button><button class="btn acc" data-undel="${i.id}">恢复</button>`:'<span class="small">只能看标题，发布人和管理员能打开和恢复</span>'}${adm?`<button class="btn ghost" data-purge="${i.id}">彻底删除</button>`:''}</div></div></div>`).join('')||'<div class="empty"><b>这里干净得可疑。</b><br>回收站是空的</div>'}</div>
+  <div class="list" style="margin-top:14px">${del.map(i=>`<div class="item"><div class="ihead" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(i.title)}</b><div class="meta">${S.me===i.by||adm?`<span>${esc(SEC[i.sec].n)}</span>`:''}<span>${esc(anm(i.del.by,i))} 删除于 ${esc(i.del.at)}</span><span>还剩 ${daysLeft(i.del)} 天</span></div></div><div class="badges">${S.me===i.by||adm?`<button class="btn ghost" data-tview="${i.id}">看内容</button><button class="btn acc" data-undel="${i.id}">恢复</button>`:'<span class="small">只能看标题，发布人和管理员能打开和恢复</span>'}${adm?`<button class="btn ghost" data-purge="${i.id}">彻底删除</button>`:''}</div></div></div>`).join('')||'<div class="empty"><b>这里干净得可疑。</b><br>回收站是空的</div>'}</div>
   <p class="small">过了 30 天的内容会在每天备份后自动清掉；备份里还能找回。</p>`;
 }
 function report(){

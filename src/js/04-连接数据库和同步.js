@@ -36,9 +36,9 @@ function build(R){
   S.items=items.map(r=>{
     const it={id:r.id,sec:r.sec,cols:r.cols||[],links:(r.links||[]).map(Number),snap:r.snap,del:r.del?{by:r.del.by,at:fmt(r.del.at)}:null,lang:r.lang,tr:old[r.id]?.tr||'',title:r.title,sum:r.summary,body:r.body,src:r.src,place:r.place,d1:r.d1,d2:r.d2,topic:r.topic,tags:r.tags||[],vis:r.vis,anon:r.anon,by:r.author,at:fmt(r.created_at),ed:fmt(r.edited_at),ex:{...(r.ex||{}),...(P[r.id]||{})},
       files:(F[r.id]||[]).map(f=>({id:f.id,name:f.name,cap:f.cap,clean:f.clean,blur:f.blur,txt:f.txt||'',txtst:f.txtst||'',vers:(f.vers||[]).map(v=>({...v})),...((old[r.id]?.files||[]).find(x=>x.id===f.id&&x._src)?{_src:(old[r.id].files.find(x=>x.id===f.id))._src}:{})})),
-      cmts:(C[r.id]||[]).map(c=>({id:c.id,by:c.author,at:fmt(c.created_at),t:c.body,_t:c.body,ed:!!c.edited_at})),
-      notes:(N[r.id]||[]).map(n=>{const f=n.fld||'body',src=f==='body'?r.body:f==='sum'?r.summary:f.startsWith('ex:')?(r.ex||{})[f.slice(3)]:'',p=String(src||'').indexOf(n.q);return {id:n.id,_s:1,f,_t:n.body,_k:n.kind,s:p>=0?p:n.s,e:p>=0?p+n.q.length:n.e,q:n.q,by:n.author,at:fmt(n.created_at),k:n.kind,t:n.body,rep:(n.replies||[]).map(x=>({by:x.by,at:fmt(x.at),t:x.t,_s:1}))}}),
-      hist:(H[r.id]||[]).map(h=>({id:h.id,by:h.author,at:fmt(h.created_at),w:h.what}))};
+      cmts:(C[r.id]||[]).map(c=>({id:c.id,_cid:c.cid||undefined,by:c.author,at:fmt(c.created_at),t:c.body,_t:c.body,ed:!!c.edited_at})),
+      notes:(N[r.id]||[]).map(n=>{const f=n.fld||'body',src=f==='body'?r.body:f==='sum'?r.summary:f.startsWith('ex:')?(r.ex||{})[f.slice(3)]:'',p=String(src||'').indexOf(n.q);return {id:n.id,_cid:n.cid||undefined,_s:1,f,_t:n.body,_k:n.kind,s:p>=0?p:n.s,e:p>=0?p+n.q.length:n.e,q:n.q,by:n.author,at:fmt(n.created_at),k:n.kind,t:n.body,rep:(n.replies||[]).map(x=>({by:x.by,at:fmt(x.at),t:x.t,_s:1}))}}),
+      hist:(H[r.id]||[]).map(h=>({id:h.id,_cid:h.cid||undefined,by:h.author,at:fmt(h.created_at),w:h.what}))};
     it._row=rowOf(it);it._del=!!r.del;it._edAt=r.edited_at||null;it._priv=JSON.stringify(privOf(it));it._files=Object.fromEntries(it.files.map(f=>[f.id,JSON.stringify(fileRow(f))]));
     return it});
   const pl=(lists.data||[]).find(x=>x.key==='places');S.placesOK=!!pl;if(pl){S.places=pl.value&&typeof pl.value==='object'&&!Array.isArray(pl.value)?Object.fromEntries(Object.entries(pl.value).filter(([k,v])=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite))):{}}S._places=JSON.stringify(S.places||{});
@@ -65,9 +65,11 @@ function build(R){
 let SHARED=false,PREF_BOARDS=null,PREF_POS=null;
 const prefsOf=()=>JSON.stringify({stars:S.stars[S.me]||[],pins:S.pins[S.me]||[],th:S.th[S.me]||'heibai',cust:(S.cust&&S.cust[S.me])||CUST0,mode:S.mode[S.me]||'auto',bon:S.bon||[],bcur:S.bcur||null,...(SHARED?{}:{boards:(S.boards||[]).map(b=>({id:b.id,n:b.n,on:b.on,pos:b.pos})),pos:S.pos||{}})});
 let syncT=null,syncing=false,again=false;
-function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);syncT=setTimeout(runSync,350)}
+function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);syncT=setTimeout(runSync,350);try{savePending()}catch(e){}}
+/* 点保存后马上关页面或刷新：先把改动存在这台设备上，下次打开自动补存 */
+if(typeof addEventListener==='function'){addEventListener('pagehide',()=>{try{if(ME&&LOADED)savePending()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{if(ME&&LOADED)savePending()}catch(e){}})}
 async function runSync(){if(syncing){again=true;return}syncing=true;
-  try{await syncOnce();NET.fail=false;clearTimeout(NET.t);savePending();netUI();setTimeout(textWorker,300)}
+  try{await syncOnce();if(DEL_FAIL.length){const m=DEL_FAIL.splice(0);toast('有 '+m.length+' 项没删掉：'+m.join('；'));setTimeout(reload,3000)}NET.fail=false;clearTimeout(NET.t);savePending();netUI();setTimeout(textWorker,300)}
   catch(e){console.error(e);
     if(isNetErr(e)){NET.fail=true;savePending();netUI();clearTimeout(NET.t);NET.t=setTimeout(queueSync,15000)}
     else{toast('有改动没存上：'+(e.message||e));setTimeout(reload,1800)}}
@@ -75,13 +77,19 @@ async function runSync(){if(syncing){again=true;return}syncing=true;
 let RAW_STALE=false;
 const chk=({error})=>{if(error)throw error;RAW_STALE=true};
 /* 删除队列：数据库确认删掉了才从待删名单拿走；断网就留着下次再删 */
-async function drain(k,fn){const q=S[k]||(S[k]=[]);while(q.length){let r;try{r=await fn(q[0])}catch(e){r={error:e}}if(r&&r.error&&isNetErr(r.error))throw r.error;q.shift();chk(r||{})}}
+/* 删除被数据库拒绝（比如没有权限）时，不卡住后面的保存：先记下来，其余改动照常存，最后提示一次并重新读取，没删掉的东西会回到页面上 */
+let DEL_FAIL=[];
+const DEL_TBL={_delCmts:'comments',_delNotes:'notes',_delBoards:'boards'};
+async function drain(k,fn,what){const q=S[k]||(S[k]=[]);while(q.length){const id=q[0];let r;try{r=await fn(id)}catch(e){r={error:e}}if(r&&r.error&&isNetErr(r.error))throw r.error;q.shift();
+  if(r&&r.error){DEL_FAIL.push(what+'（'+zhErr(String(r.error.message||r.error))+'）');continue}
+  if(r&&Array.isArray(r.data)&&!r.data.length&&DEL_TBL[k]){const c=await sb.from(DEL_TBL[k]).select('id').eq('id',id).maybeSingle();if(c.error&&isNetErr(c.error)){q.unshift(id);throw c.error}if(c.data)DEL_FAIL.push(what+'（没有删除它的权限）')}
+  RAW_STALE=true}}
 async function syncOnce(){
-  await drain('_purge',id=>sb.rpc('purge_item',{iid:id}));
+  await drain('_purge',id=>sb.rpc('purge_item',{iid:id}),'一条资料');
   if(SHARED){
-    await drain('_delBoards',id=>sb.from('boards').delete().eq('id',id));
+    await drain('_delBoards',id=>sb.from('boards').delete().eq('id',id).select('id'),'一块线索板');
     for(const b of S.boards||[]){
-      if(b._new){if(!b._keep&&!b.on.length&&b.n==='线索板')continue;const r=await sb.from('boards').insert({name:b.n,created_by:ME.id}).select('id').single();chk(r);if(S.bcur===b.id)S.bcur=r.data.id;b.id=r.data.id;b._new=false;b._n=b.n;b._pins={}}
+      if(b._new){if(!b._keep&&!b.on.length&&b.n==='线索板')continue;const r=await insOne('boards',{name:b.n,created_by:ME.id},b,'id');chk(r);if(S.bcur===b.id)S.bcur=r.data.id;b.id=r.data.id;b._new=false;b._n=b.n;b._pins={}}
       b._pins=b._pins||{};if(b.n!==b._n){chk(await sb.from('boards').update({name:b.n}).eq('id',b.id));b._n=b.n}
       const cur={},ex=new Set(S.items.map(x=>x.id));b.on.forEach(i=>{const p=b.pos[i];if(p&&ex.has(i))cur[i]=Math.round(p.x)+','+Math.round(p.y)});
       const up=Object.entries(cur).filter(([i,v])=>b._pins[i]!==v).map(([i,v])=>{const [x,y]=v.split(',').map(Number);return {board_id:b.id,item_id:+i,x,y}});
@@ -90,8 +98,8 @@ async function syncOnce(){
       if(gone.length)chk(await sb.from('board_pins').delete().eq('board_id',b.id).in('item_id',gone.map(Number)));
       b._pins=cur}
   }
-  await drain('_delCmts',id=>sb.from('comments').delete().eq('id',id));
-  await drain('_delNotes',id=>sb.from('notes').delete().eq('id',id));
+  await drain('_delCmts',id=>sb.from('comments').delete().eq('id',id).select('id'),'一条留言');
+  await drain('_delNotes',id=>sb.from('notes').delete().eq('id',id).select('id'),'一条划线');
   for(const it of S.items){
     if(!(it.id>0))continue;
     const row=rowOf(it),base=it._row||{},ch={};
@@ -99,15 +107,15 @@ async function syncOnce(){
     if(!!it.del!==it._del)ch.del=it.del?{}:null;
     if(Object.keys(ch).length)await saveItem(it,row,base,ch);
     const pv=JSON.stringify(privOf(it));if(pv!==it._priv){chk(await sb.from('item_private').upsert({item_id:it.id,data:JSON.parse(pv)}));it._priv=pv}
-    for(const c of it.cmts){if(!c.id){const r=await sb.from('comments').insert({item_id:it.id,body:c.t}).select('id').single();chk(r);c.id=r.data.id;c._t=c.t}else if(c._t!==undefined&&c.t!==c._t){chk(await sb.from('comments').update({body:c.t,edited_at:new Date().toISOString()}).eq('id',c.id));c._t=c.t}}
+    for(const c of it.cmts){if(!c.id){const r=await insOne('comments',{item_id:it.id,body:c.t},c,'id');chk(r);c.id=r.data.id;c._t=c.t}else if(c._t!==undefined&&c.t!==c._t){chk(await sb.from('comments').update({body:c.t,edited_at:new Date().toISOString()}).eq('id',c.id));c._t=c.t}}
     for(const n of it.notes){
-      if(!n._s){const r=await sb.from('notes').insert({item_id:it.id,s:n.s,e:n.e,q:n.q,kind:n.k||'备注',body:n.t,...(n.f&&n.f!=='body'?{fld:n.f}:{})}).select('id').single();chk(r);n.id=r.data.id;n._s=1;n._t=n.t;n._k=n.k}
+      if(!n._s){const r=await insOne('notes',{item_id:it.id,s:n.s,e:n.e,q:n.q,kind:n.k||'备注',body:n.t,...(n.f&&n.f!=='body'?{fld:n.f}:{})},n,'id');chk(r);n.id=r.data.id;n._s=1;n._t=n.t;n._k=n.k}
       else if(n.by===ME.id&&(n.t!==n._t||n.k!==n._k)){chk(await sb.from('notes').update({body:n.t,kind:n.k||'备注'}).eq('id',n.id));n._t=n.t;n._k=n.k}
       for(const x of n.rep)if(!x._s){chk(await sb.rpc('add_reply',{note_id:n.id,txt:x.t}));x._s=1}}
-    for(const h of it.hist)if(!h.id){const r=await sb.from('history').insert({item_id:it.id,what:h.w}).select('id').single();chk(r);h.id=r.data.id}
+    for(const h of it.hist)if(!h.id){const r=await insOne('history',{item_id:it.id,what:h.w},h,'id');chk(r);h.id=r.data.id}
     const fb=it._files||(it._files={}),keep=new Set();
     for(const f of it.files){if(f.vers.some(v=>!v.a))continue;const fr=JSON.stringify(fileRow(f));
-      if(!f.id){const r=await sb.from('files').insert({item_id:it.id,...fileRow(f)}).select('id').single();chk(r);f.id=r.data.id;fb[f.id]=fr}
+      if(!f.id){const r=await insOne('files',{item_id:it.id,...fileRow(f)},f,'id');chk(r);f.id=r.data.id;fb[f.id]=fr}
       else if(fb[f.id]!==fr){chk(await sb.from('files').update(fileRow(f)).eq('id',f.id));fb[f.id]=fr}
       keep.add(String(f.id))}
     for(const fid of Object.keys(fb))if(!keep.has(fid)){chk(await sb.from('files').delete().eq('id',+fid));delete fb[fid]}
@@ -118,7 +126,7 @@ async function syncOnce(){
   if(JSON.stringify(S.colList)!==S._cols){chk(await sb.from('app_lists').update({value:S.colList}).eq('key','colList'));S._cols=JSON.stringify(S.colList)}
 }
 async function insertItem(n){
-  const r=await sb.from('items').insert({...rowOf(n),author:ME.id}).select('*').single();chk(r);
+  const r=await insOne('items',{...rowOf(n),author:ME.id},n,'*');chk(r);
   n.id=r.data.id;n.at=fmt(r.data.created_at);n.by=ME.id;n._row=rowOf(n);n._del=false;n._edAt=r.data.edited_at||null;n._priv='{}';n._files={};if(RAW){RAW.items.push(r.data);saveCache()}return n}
 let reloadT=null;
 function reload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
@@ -185,7 +193,7 @@ async function doExport(rows,sec,fm){
 /* 翻译（免费的 MyMemory，机器翻译） */
 async function translate(it){
   const src=it.lang==='ja'?'ja':'en',text=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
-  text.split(/(?<=[.!?。！？\n])/).forEach(s=>{if((cur+s).length>450){parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
+  (text.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(s=>{if((cur+s).length>450){parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
   const out=[];for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair='+src+'|zh-CN');const j=await r.json();out.push(j?.responseData?.translatedText||'')}
   return out.join('')}
 /* 登录、加入 */
@@ -200,7 +208,7 @@ function loginSheet(msg){
 function joinSheet(){
   sheet('加入小组',`<p style="margin:0">输入组长给的加入码，再起一个组员都认得的名字。</p><label>加入码<input type="text" id="jC" autocapitalize="characters"></label><label>你的名字<input type="text" id="jN" maxlength="40"></label>`,
   '<button class="btn ghost" id="jOut">先退出</button><button class="btn acc" id="jGo">加入</button>');
-  $('jOut').onclick=()=>sb.auth.signOut();
+  $('jOut').onclick=()=>doLogout();
   $('jGo').onclick=async()=>{const n=$('jN').value.trim();if(!n){toast('名字要填');return}const {data,error}=await sb.rpc('join_group',{code:$('jC').value,display_name:n});if(error){toast(error.message.includes('加入码')?'加入码不对':error.message);return}ME=data;S.me=ME.id;close();await load();render();guideSheet()};
 }
 function guideSheet(){
@@ -215,7 +223,7 @@ function acctSheet(){
   if(!SESSION){loginSheet();return}
   if(!ME){joinSheet();return}
   sheet('我的账号',`<p style="margin:0"><b>${esc(ME.name)}</b>${ADMIN.includes(ME.id)?' · 管理员':''}</p><div class="small">${esc(SESSION.user.email||'')}</div><button class="btn ghost" type="button" id="aGuide" style="justify-self:start">看新人必读</button>`,'<button class="btn ghost" id="aOut">退出登录</button><button class="btn acc" id="aSet">设置</button>');
-  $('aOut').onclick=async()=>{await sb.auth.signOut();close()};$('aSet').onclick=()=>{close();go('settings')};$('aGuide').onclick=guideSheet}
+  $('aOut').onclick=()=>{close();doLogout()};$('aSet').onclick=()=>{close();go('settings')};$('aGuide').onclick=guideSheet}
 async function adminSheet(){
   const [c,ps]=await Promise.all([sb.rpc('invite_code'),sb.from('profiles').select('id,name,is_admin').order('joined_at')]);
   if(c.error){toast(c.error.message);return}

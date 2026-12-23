@@ -12,7 +12,7 @@ async function saveItem(it,row,base,ch){
     const g=await sb.from('items').select('*').eq('id',it.id).maybeSingle();chk(g);
     if(!g.data){toast('《'+it.title+'》已经被彻底删除了，你的修改没法存');it._row=row;return}
     const theirs=srvRow(g.data),merged={...theirs},clash=[];let who='';
-    try{const h=await sb.from('history').select('author').eq('item_id',it.id).order('id',{ascending:false}).limit(1);who=nm(h.data?.[0]?.author)||''}catch{}
+    try{const h=await sb.from('history').select('author').eq('item_id',it.id).order('id',{ascending:false}).limit(1);who=anm(h.data?.[0]?.author,it)||''}catch{}
     for(const k of Object.keys(row)){const mine=row[k],b=base[k],th=theirs[k];
       if(jeq(mine,b))continue;                     // 我没改这项：用对方的
       if(jeq(th,b)||jeq(th,mine)){merged[k]=mine;continue}   // 只有我改了
@@ -35,12 +35,14 @@ const NET={fail:false,t:null};
 const isNetErr=e=>{const m=String(e&&(e.message||e)||'');return (typeof navigator!=='undefined'&&navigator.onLine===false)||/Failed to fetch|NetworkError|Load failed|network|fetch failed|ERR_|timeout|超时/i.test(m)};
 const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
 function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
-  const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at}));
+  const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
   if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,priv:privOf(it),cm,no,hi})}return out}
-function savePending(){try{if(typeof localStorage==='undefined')return;const p=localChanges();if(p.length)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
-function applyPending(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j||!j.p||!j.p.length)return;let n=0;
+function savePending(){try{if(typeof localStorage==='undefined')return;const p=localChanges(),d={};DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d}));else localStorage.removeItem(pendKey())}catch(e){console.error(e)}}
+function applyPending(){try{if(typeof localStorage==='undefined'||!ME)return;const j=JSON.parse(localStorage.getItem(pendKey())||'null');if(!j)return;let n=0;
+  const d=j.d||{};let nd=0;DQ.forEach(k=>{(d[k]||[]).forEach(id=>{const q=S[k]||(S[k]=[]);if(!q.includes(id)){q.push(id);nd++}})});if(nd){hideDeleted();n+=nd}
+  if(!j.p||!j.p.length){if(nd){toast('上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
   for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};it.ex={...it.ex,...(p.priv||{})};
-    p.cm.forEach(c=>it.cmts.push({by:ME.id,at:c.at,t:c.t}));p.no.forEach(x=>it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[]}));p.hi.forEach(h=>it.hist.push({by:ME.id,at:h.at,w:h.w}));n++}
+    const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{if(!has(it.notes,x.cid))it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[],_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});n++}
   if(n){toast('上次没存上的 '+n+' 条改动，正在补存');queueSync();render()}}catch(e){console.error(e)}}
 function netUI(){if(typeof document==='undefined')return;let b=document.getElementById('netbar');const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||NET.fail;
   if(!off){b&&b.remove();return}
@@ -54,15 +56,21 @@ function idb(){return new Promise((res,rej)=>{if(IDB.db)return res(IDB.db);if(ty
 async function idbGet(k){const d=await idb();return await new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
 async function idbSet(k,v){const d=await idb();return await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
 let cacheT=null;
-function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{if(RAW&&RAW.uid)idbSet('raw_'+RAW.uid,RAW).catch(()=>{})},800)}
-async function loadCache(uid){try{const r=await idbGet('raw_'+uid);return r&&r.uid===uid?r:null}catch{return null}}
+function saveCache(){clearTimeout(cacheT);cacheT=setTimeout(()=>{if(RAW&&RAW.uid){RAW._saved=Date.now();idbSet('raw_'+RAW.uid,RAW).catch(()=>{})}},800)}
+/* 这台设备上的缓存放了 30 天没打开就不用了，直接删掉，重新从网上拿 */
+async function loadCache(uid){try{const r=await idbGet('raw_'+uid);if(r&&r._saved&&Date.now()-r._saved>CACHE_DAYS*864e5){idbDel('raw_'+uid).catch(()=>{});return null}return r&&r.uid===uid?r:null}catch{return null}}
 /* ===== 实时：别人改了一条，只更新那一条 ===== */
 const RTKEY={items:'id',files:'id',comments:'id',notes:'id',history:'id',profiles:'id',boards:'id'};
 function rawPut(t,row){if(!RAW)return;if(t==='files'&&row&&'txt' in row){row={...row};delete row.txt}const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
   const k=t==='app_lists'?'key':'id',i=t==='board_pins'?a.findIndex(x=>x.board_id===row.board_id&&x.item_id===row.item_id):a.findIndex(x=>x[k]===row[k]);if(i>=0)a[i]={...a[i],...row};else a.push(row);saveCache()}
 function rawDel(t,old){if(!RAW)return;const a=t==='history'?RAW.hist:t==='app_lists'?RAW.lists:t==='board_pins'?RAW.pins:RAW[t];if(!a)return;
   const i=t==='board_pins'?a.findIndex(x=>x.board_id===old.board_id&&x.item_id===old.item_id):a.findIndex(x=>x[t==='app_lists'?'key':'id']===old[t==='app_lists'?'key':'id']);if(i>=0)a.splice(i,1);saveCache()}
-const hasLocal=()=>localChanges().length>0||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||(S._purge||[]).length||(S._delCmts||[]).length||(S._delNotes||[]).length;
+/* 四种删除排队：断网时删掉的东西记在这台设备上，刷新也不丢，有网再删；没删完之前页面上也不显示它们 */
+const DQ=['_purge','_delBoards','_delCmts','_delNotes'];
+function hideDeleted(){const has=k=>new Set(S[k]||[]);const P=has('_purge'),C=has('_delCmts'),N=has('_delNotes'),B=has('_delBoards');
+  if(P.size)S.items=S.items.filter(i=>!P.has(i.id));if(C.size||N.size)S.items.forEach(it=>{if(C.size)it.cmts=it.cmts.filter(c=>!C.has(c.id));if(N.size)it.notes=it.notes.filter(x=>!N.has(x.id))});
+  if(B.size&&S.boards){S.boards=S.boards.filter(b=>!B.has(b.id));if(S.boards.length&&!S.boards.some(b=>b.id===S.bcur))S.bcur=S.boards[0].id}}
+const hasLocal=()=>localChanges().length>0||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||DQ.some(k=>(S[k]||[]).length);
 let rtT=null;
 function rtApply(){clearTimeout(rtT);rtT=setTimeout(()=>{
   if(!RAW||syncing||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}

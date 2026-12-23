@@ -1,6 +1,6 @@
 /* 只让内容文字能选中，按钮、侧栏、卡片框不会被鼠标拖选 */
 body{-webkit-user-select:none;user-select:none}
-.txt,.sum,.meta,dd,.cm div,.note q,.note div,.rep div,.file span,.log div,.place li,.report-paper,.report-paper *,table,input,textarea,select,.ph .desc{-webkit-user-select:text;user-select:text}
+.txt,.sum,.meta,dd,dt,.cm div,.note q,.note div,.rep div,.file span,.log div,.place li,.report-paper,.report-paper *,table,input,textarea,select,.ph .desc{-webkit-user-select:text;user-select:text}
 mark{-webkit-user-select:text;user-select:text}
 .at{color:var(--acct);font-weight:700}
 .gapt td{vertical-align:top;min-width:160px}.gapt td:first-child{min-width:220px}.gapt td>div{margin-bottom:4px}@media(max-width:600px){.gapt table,.gapt tbody,.gapt tr,.gapt td{display:block;min-width:0!important;border:0}.gapt tr:first-child{display:none}.gapt tr{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:6px 10px;background:var(--card)}.gapt td{padding:4px 0}.gapt td:before{content:attr(data-l);display:block;font-size:12px;color:var(--mut)}.gapt td:first-child:before{display:none}}

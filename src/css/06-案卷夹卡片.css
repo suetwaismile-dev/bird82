@@ -1,0 +1,46 @@
+/* ===== 案卷夹卡片（2026-12-23 定稿）===== */
+.item.ac{overflow:visible;margin-top:14px;border:1px solid var(--line);border-top:3px solid var(--ink);border-radius:2px 12px 12px 12px;background:var(--card)}
+.item.ac:hover{box-shadow:0 4px 14px rgba(0,0,0,.06)}
+.item.ac.hasdl{margin-bottom:16px}
+.ac-tab{position:absolute;top:-17px;left:14px;height:22px;padding:0 11px;border-radius:8px 8px 0 0;background:var(--ink);color:var(--bg);font-size:12px;line-height:22px;letter-spacing:.06em;white-space:nowrap;max-width:calc(100% - 70px);overflow:hidden;text-overflow:ellipsis;z-index:1}
+.ihead.ac-hd{display:block!important;padding:14px 16px 10px}
+.ac-r1{position:relative;display:flex;gap:10px;align-items:flex-start;padding-right:26px}
+.ac-r1 .ttl{flex:1;font-size:17px;font-weight:700;line-height:1.45;padding:0!important;text-align:left}
+.ac-stamp{font:600 12px/1.2 ui-monospace,"SF Mono",Menlo,monospace;color:var(--acc);border:1.5px solid var(--acc);border-radius:4px;padding:3px 6px;transform:rotate(-3deg);white-space:nowrap;margin-top:2px}
+.ac-clip{position:absolute;right:-12px;top:-32px;width:26px;height:52px;border:0;background:none;padding:0;color:var(--line);cursor:pointer;transition:transform .15s,color .15s}
+.ac-clip svg{width:26px;height:52px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
+.ac-clip:hover{color:var(--mut);transform:translateY(-2px)}.ac-clip.on,.ac-clip.on:hover{color:var(--acc)}
+.ac-hd .sum{margin:6px 0 10px;opacity:.88}
+.ac-ft{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:8px}
+.ac-ft .tgs{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0!important}
+.ac-ft .tgs .tag,.ac-ft .tgs .vis{border:0!important;background:none!important;padding:0!important;min-height:0;height:auto;font-size:13px;color:var(--ink);border-radius:0}
+.ac-ft .tgs .tag::before{content:'#';color:var(--acc)}
+.ac-ft .tgs .tag.tpk{font-weight:600}
+.ac-ft .tgs .tag.more::before{content:''}.ac-ft .tgs .tag.more{color:var(--mut)}
+.ac-ft .tgs .tag[title*="失效"],.ac-ft .tgs .tag[title*="没网"]{color:var(--acc)!important}
+.ac-ft .tgs .tag[title*="失效"]::before,.ac-ft .tgs .tag[title*="没网"]::before{content:''}
+.ac-sp{flex:1}
+.ac-meta{white-space:normal}
+.ac-ft .imenu{position:relative}
+.ac-more{list-style:none;cursor:pointer;min-width:32px;min-height:30px;display:grid;place-items:center;border-radius:7px;font-weight:700;letter-spacing:1px;color:var(--mut)}
+.ac-more::-webkit-details-marker{display:none}.ac-more:hover{background:var(--soft);color:var(--ink)}
+.ac-ft .imenu-pop{position:absolute;right:0;bottom:calc(100% + 6px);z-index:20;background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.18);padding:6px;display:grid;min-width:132px}
+.ac-ft .imenu-pop button{background:none;border:0;text-align:left;padding:8px 12px;border-radius:7px;min-height:36px;font-size:14px;color:var(--ink);cursor:pointer}
+.ac-ft .imenu-pop button:hover{background:var(--soft)}.ac-ft .imenu-pop .dang{color:var(--acc)}
+.ac-dl{position:absolute;right:16px;bottom:-15px;height:26px;padding:0 12px 0 10px;border:0;border-radius:0 0 9px 9px;background:var(--ink);color:var(--bg);font-size:12.5px;display:inline-flex;gap:6px;align-items:center;letter-spacing:.04em;cursor:pointer;z-index:1}
+.ac-dl:hover{background:var(--acc);color:#fff}
+.ac-dl svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.item.ac .ibody{border-top:1px solid var(--line)}
+.item.ac.hasdl .ibody{padding-bottom:22px}
+@media(max-width:560px){.ihead.ac-hd{padding:14px 12px 10px}.ac-r1{flex-wrap:wrap}.ac-r1 .ttl{flex:1 1 calc(100% - 40px);font-size:16.5px}.ac-stamp{order:4;margin-left:auto}.ac-tab{font-size:11px;left:10px}}
+
+/* 夜间：顶边、抽签和口袋用正中那档灰（她选的第 2 档），不那么刺眼，卡片和黑底分得开，回形针和摘要看得清（用 light-dark，三套主题的夜间都跟着变） */
+.item.ac{border-color:light-dark(var(--line),color-mix(in srgb,var(--line) 65%,var(--ink)));border-top-color:light-dark(var(--ink),color-mix(in srgb,var(--ink) 55%,var(--card)))}
+.ac-tab,.ac-dl{background:light-dark(var(--ink),color-mix(in srgb,var(--ink) 55%,var(--card)));color:var(--bg)}
+.ac-dl:hover{background:var(--acc);color:#fff}
+.ac-clip{color:light-dark(color-mix(in srgb,var(--mut) 70%,var(--card)),var(--mut))}
+.ac-clip:hover{color:var(--ink)}
+.ac-hd .sum{opacity:1;color:light-dark(color-mix(in srgb,var(--ink) 78%,var(--card)),color-mix(in srgb,var(--ink) 90%,var(--card)))}
+.ac-meta{color:light-dark(var(--mut),color-mix(in srgb,var(--mut) 85%,var(--ink)))}
+/* 手机：最后一条资料（连同下面的附件口袋）要能完整滚到添加按钮上面 */
+@media(max-width:560px){main{padding-bottom:calc(160px + env(safe-area-inset-bottom,0px))!important}}

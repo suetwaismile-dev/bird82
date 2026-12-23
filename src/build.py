@@ -7,7 +7,7 @@ import os,sys,glob,datetime
 here=os.path.dirname(os.path.abspath(__file__));root=os.path.dirname(here)
 t=None
 if '--time' in sys.argv:t=sys.argv[sys.argv.index('--time')+1]
-if not t:t=(datetime.datetime.utcnow()+datetime.timedelta(hours=8)).strftime('%Y-%m-%d %H:%M')
+if not t:t=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).strftime('%Y-%m-%d %H:%M')
 rd=lambda p:open(p,encoding='utf-8').read()
 css='\n'.join(rd(f) for f in sorted(glob.glob(os.path.join(here,'css','*.css'))))
 parts=[rd(f) for f in sorted(glob.glob(os.path.join(here,'js','*.js')))]
