@@ -9,7 +9,7 @@ HOOK.backup.push(()=>{const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id]
   ${uns.length?`<details class="fold"><summary>自动检查没打开的（${uns.length}）：网站不让程序看，或者在国外打不开，不一定是失效了</summary><ul style="margin:0;padding-left:18px">${uns.map(row).join('')}</ul></details>`:''}
   ${ADMIN.includes(S.me)?'<div><button class="btn lineb" type="button" id="linkGo">现在检查一遍</button></div>':''}`}</section>`});
 document.addEventListener('click',async e=>{const t=e.target.closest('#linkGo');if(!t)return;t.disabled=true;t.textContent='检查中，几分钟后刷新看结果…';
-  try{const r=await fetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST',headers:hdr()});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||r.status);toast('开始检查了，几分钟后刷新这一页看结果')}catch(err){t.disabled=false;t.textContent='现在检查一遍';toast(/404|not found|只给/i.test(String(err.message))?'要先换上新的 files 函数':'没开始：'+(err.message||err))}});
+  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST'});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||r.status);toast('开始检查了，几分钟后刷新这一页看结果')}catch(err){t.disabled=false;t.textContent='现在检查一遍';toast(/404|not found|只给/i.test(String(err.message))?'要先换上新的 files 函数':'没开始：'+(err.message||err))}});
 /* ===== 出错提示改成中文：常见的英文报错换成一句中文，并写上该怎么办 ===== */
 const ERR_ZH=[
   [/Failed to fetch|NetworkError|Load failed|network ?error|fetch failed|ERR_INTERNET|ERR_NETWORK|ERR_CONNECTION/i,'连不上服务器。先看看网络，在上海可能要开 VPN；改动会先存在这台设备上，连上网自动补存'],

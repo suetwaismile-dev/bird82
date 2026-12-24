@@ -60,7 +60,7 @@ function gapTablePage(){const {rows,free}=gapRows();
   ${free.length?`<h2 style="margin-top:18px">还没对上缺口的法条（${free.length}）</h2><div class="small" style="margin-bottom:6px">这些法条组里贴了，但没有哪个缺口提到它们。</div><div class="chips">${free.map(l=>`<button data-goto="${l.id}">${esc((l.ex&&l.ex.statute)||l.title)}</button>`).join('')}</div>`:''}`}
 function gapExport(kind){const d=gapTableData();
   const tsv=d.map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
-  navigator.clipboard.writeText(tsv).then(()=>toast('预览里不能下载，已复制成表格，去 Excel 或 Word 粘贴'),()=>toast('这个浏览器不让复制'))}
+  clip(tsv).then(()=>toast('预览里不能下载，已复制成表格，去 Excel 或 Word 粘贴'),()=>toast('这个浏览器不让复制'))}
 /* 放生统计：物种和数量、谁放的、动物从哪来 */
 const WHO=['寺庙法会','民间自发','官方增殖放流','救助放归'],FROM=['花鸟市场','养殖场','野外捕捉'],UNITS=['只','尾','条','头','羽','斤','笼','袋'];
 function parseSp(txt){const out=[];String(txt||'').replace(/(\d)[,，](?=\d{3}(?:\D|$))/g,'$1').split(/[、，,;；]|\s和\s/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
@@ -157,11 +157,11 @@ function boardPage(){
   return `<div class="ph"><h1>线索板</h1><p class="desc">把要用的资料钉上板，用红线连起来。可以按案子开几块板，比如“龙华寺”“玉佛寺”各一块。板是全组共用的，大家看到的是同一张图。拉一根红线，就等于给两条资料加了“关联”，两边的“相关资料”会一起更新；剪断红线也一样。</p><div class="zz">侦探标配：一面墙、一团红线、一杯放凉的咖啡。</div></div>
   <div class="btabs" role="group" aria-label="选择线索板">${S.boards.map(b=>`<button class="btn ${b.id===bd.id?'acc':'lineb'}" data-bsel="${b.id}" aria-pressed="${b.id===bd.id}">${esc(b.n)} <span class="small">${b.on.length}</span></button>`).join('')}${ed?'<button class="btn ghost" id="bNew">+ 新板</button>'+(canBoard(bd)?'<button class="btn ghost" id="bRen">改名</button>'+(S.boards.length>1?'<button class="btn ghost" id="bDel">删掉这块板</button>':''):''):''}</div>
   <div class="tools">${ed?`<div class="seg" role="group" aria-label="线索板模式"><button class="btn ${S.bmode==='move'?'acc':'lineb'}" id="bMove" aria-pressed="${S.bmode==='move'}">拖动卡片</button><button class="btn ${S.bmode==='link'?'acc':'lineb'}" id="bLink" aria-pressed="${S.bmode==='link'}">拉红线</button></div><button class="btn lineb" id="bAdd">+ 钉资料上来</button>`:''}<span class="grow"></span><button class="btn ghost" id="bZo" aria-label="缩小">−</button><span class="small">${Math.round(S.bz*100)}%</span><button class="btn ghost" id="bZi" aria-label="放大">＋</button><button class="btn ghost" id="bFit">整面墙</button></div>
-  <p class="small" id="bHint" style="margin:0 0 8px">${!ed?'外面的人只能看，不能拉线。':S.bmode==='link'?(S.bpick?'已选中《'+esc(find(S.bpick).title)+'》，再点另一张卡片就连上红线。':'先点一张卡片，再点另一张，就拉上一根红线。点红线可以剪断。'):'按住卡片拖到你想放的位置。点卡片上的“看详情”打开那条资料。'} ${its.length} 张卡片 · ${L.length} 根红线</p>
+  <p class="small" id="bHint" style="margin:0 0 8px">${!ed?'外面的人只能看，不能拉线。':S.bmode==='link'?(S.bpick&&find(S.bpick)?'已选中《'+esc(find(S.bpick).title)+'》，再点另一张卡片就连上红线。':'先点一张卡片，再点另一张，就拉上一根红线。点红线可以剪断。'):'按住卡片拖到你想放的位置。点卡片上的“看详情”打开那条资料。'} ${its.length} 张卡片 · ${L.length} 根红线</p>
   <div class="board" id="board"><div class="bsz" style="width:${BW*S.bz}px;height:${BH*S.bz}px"><div class="bcv" id="bcv" style="transform:scale(${S.bz})"><svg class="strings" id="bsv" viewBox="0 0 ${BW} ${BH}" width="${BW}" height="${BH}">${boardSVG()}</svg>${its.map(it=>{const p=S.pos[it.id];return `<div class="pin${S.bpick===it.id?' pick':''}" data-pin="${it.id}" style="left:${p.x}px;top:${p.y}px;--r:${tilt(it.id)}deg"><i class="tack"></i><span class="psec">${esc(SEC[it.sec].n)}</span><b>${esc(it.title)}</b><span class="pm">${esc([plc(it),it.d1].filter(Boolean).join(' · '))}</span><button class="pgo" data-goto="${it.id}">看详情</button>${ed?`<button class="px" data-boff="${it.id}" aria-label="从板上拿下来" title="从板上拿下来">×</button>`:''}</div>`}).join('')}${its.length?'':boardSample()}</div>${its.length?'':`<div class="bcta"><div><b>这块板还空着</b><br><span class="small">上面是示例。把要用的资料钉上来，再拉红线连起来。</span>${ed?'<br><button class="btn acc" id="bAdd2" style="margin-top:8px">+ 钉资料上来</button>':''}</div></div>`}</div></div>
   <p class="demo">手机上用两根手指拖动、缩放整面墙；按住卡片拖动。板、卡片位置和红线全组共用，外面的人看不到线索板。</p>`;
 }
-function bLinkPair(a,b){const A=find(a),B=find(b);if(A.links.includes(b)||B.links.includes(a)){toast('这两条早就连上了');return}A.links.push(b);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上连到《'+B.title+'》'});A.ed=nowStr();toast('红线拉好了：《'+A.title+'》↔《'+B.title+'》')}
+function bLinkPair(a,b){const A=find(a),B=find(b);if(!A||!B){toast('这条资料已经不在了');return}if(A.links.includes(b)||B.links.includes(a)){toast('这两条早就连上了');return}A.links.push(b);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上连到《'+B.title+'》'});A.ed=nowStr();toast('红线拉好了：《'+A.title+'》↔《'+B.title+'》')}
 const daysLeft=d=>{const t=new Date(d.at.replace(' ','T')+':00');return Math.max(0,30-Math.floor((Date.now()-t)/864e5))};
 function trashPage(){
   if(!member())return '<div class="empty">只有组员能看回收站</div>';
@@ -242,7 +242,7 @@ const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic=
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
-  const s=SEC[sec],d=it||I(sec,{by:S.me});uid--;
+  const s=SEC[sec],d=it||I(sec,{by:S.me});if(!it)uid--;
   const f=(id,l,v,t='text')=>`<label>${l}<input type="${t}" id="${id}" value="${esc(v)}"></label>`;
   sheet(it?'修改':'添加到「'+s.n+'」',`
   <div><div class="sec">附件（任何类型，可以放好几个）</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="btn ghost" style="display:grid;place-items:center;min-height:56px;font-size:16px;color:var(--ink)">拍照<input type="file" id="fCam" accept="image/*" capture="environment" hidden></label><label class="btn ghost" style="display:grid;place-items:center;min-height:56px;font-size:16px;color:var(--ink)">选文件<input type="file" id="fF" multiple hidden></label></div>
@@ -296,7 +296,7 @@ function form(sec,it){
     const v={files,cols:cs,links:lk,lang:$('fLang').value,snap:d.snap||null,title:$('fT').value.trim(),sum:$('fS').value.trim(),body:$('fB').value,src:$('fSrc').value.trim(),place:$('fP').value.trim(),d1:$('fD1').value,d2:$('fD2').value,topic:$('fTop')?$('fTop').value:d.topic,tags:$('fG').value.split(/[,，\s]+/).filter(Boolean),vis:$('fV').value,anon:$('fA').checked,ex:{...d.ex}};
     s.ex.forEach(([k])=>{if($('x-'+k))v.ex[k]=$('x-'+k).value.trim()});
     if(czs.length)v.ex.cases=czs;else delete v.ex.cases;
-    if(sec==='timeline'){const sp=readSp();if(sp.length){v.ex.sp=sp;v.ex.species=spText(sp);const k=sp.filter(r=>r.c!=null);if(k.length)v.ex.count=String(k.reduce((a,r)=>a+r.c,0))}else{delete v.ex.sp;v.ex.species=''}
+    if(sec==='timeline'){const sp=readSp();if(sp.length){v.ex.sp=sp;v.ex.species=spText(sp);const k=sp.filter(r=>r.c!=null);if(k.length)v.ex.count=String(k.reduce((a,r)=>a+r.c,0));else delete v.ex.count}else{delete v.ex.sp;v.ex.species='';delete v.ex.count}
       ['who','from'].forEach(k=>{const x=$('x-'+k);if(!x)return;v.ex[k]=x.value==='__o'?$('x-'+k+'-o').value.trim():x.value})}
     if(!v.title.trim()){toast('证物还没贴标签：标题要填');$('fT').focus();return}
     const ok=$('fOk');ok.disabled=true;ok.textContent='保存中……';
@@ -313,7 +313,7 @@ function form(sec,it){
     const n=I(sec,{...v,files:[],by:S.me,at,hist:[{by:S.me,at,w:'添加'}]});
     const keepLocal=msg=>{n.files=v.files;obNew(n,ups);S.open[n.id]=true;close();render();toast(msg)};
     if(offline()){keepLocal('没网：先存在这台设备上，有网会自动上传');return}
-    let ins=false;try{await insertItem(n);ins=true;n.files=v.files;await upAll(n.id)}catch(err){if(isNetErr(err)){if(!ins){keepLocal('网不好：先存在这台设备上，有网会自动上传');return}n.files=v.files;const rest=ups.filter(([g])=>!g.vers[0].a);if(rest.length)obAdd(n,rest);if(!S.items.includes(n))S.items.push(n);S.open[n.id]=true;close();render();queueSync();toast('资料存上了，附件等网好了自动上传');return}if(ins&&!S.items.includes(n)){n.files=v.files.filter(f=>f.vers[0].a);S.items.push(n);render()}fail(err);return}
+    let ins=false;try{await insertItem(n);ins=true;n.files=v.files;await upAll(n.id)}catch(err){if(isNetErr(err)){if(!ins){keepLocal('网不好：先存在这台设备上，有网会自动上传');return}n.files=v.files;const rest=ups.filter(([g])=>!g.vers[0].a);if(rest.length)obAdd(n,rest);if(!S.items.includes(n))S.items.push(n);S.open[n.id]=true;close();render();queueSync();toast('资料存上了，附件等网好了自动上传');return}if(ins){n.files=v.files.filter(f=>f.vers[0].a);if(!S.items.includes(n))S.items.push(n);S.open[n.id]=true;close();render();toast('资料已经存上了，但有附件没传上（'+(err.message||err)+'）。打开这条点修改，可以再加附件');return}fail(err);return}
     S.items.push(n);S.open[n.id]=true;close();render();toast('证据已入档！');if(wantSnap)snapPage(n,true);
   };
 }
@@ -328,7 +328,7 @@ function exportSheet(kind,rows){
   
   <div class="scroll"><table><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>${data.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`,
   `<button class="btn ghost" id="cpW">复制成文档格式</button><button class="btn acc" id="cpE">复制成表格格式</button>`);
-  const cp=t=>navigator.clipboard.writeText(t).then(()=>toast('已复制，去粘贴吧'),()=>toast('这个浏览器不让复制'));
+  const cp=t=>clip(t).then(()=>toast('已复制，去粘贴吧'),()=>toast('这个浏览器不让复制'));
   $('cpW').onclick=()=>cp(doc);$('cpE').onclick=()=>cp(tsv);
 }
 

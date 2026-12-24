@@ -7,7 +7,7 @@ async function saveItem(it,row,base,ch){
   for(let t=0;t<4;t++){
     let q=sb.from('items').update(ch).eq('id',it.id);q=it._edAt?q.eq('edited_at',it._edAt):q.is('edited_at',null);
     const r=await q.select('*');chk(r);
-    if(r.data&&r.data.length){it._row=row;it._del=!!it.del;it._edAt=r.data[0].edited_at||null;rawPut('items',r.data[0]);return}
+    if(r.data&&r.data.length){it._row=row;it._del='del' in ch?!!ch.del:it._del;it._edAt=r.data[0].edited_at||null;rawPut('items',r.data[0]);return}
     /* 别人刚改过：拿最新的，逐项合并 */
     const g=await sb.from('items').select('*').eq('id',it.id).maybeSingle();chk(g);
     if(!g.data){toast('《'+it.title+'》已经被彻底删除了，你的修改没法存');it._row=row;return}
@@ -36,8 +36,8 @@ const NET={fail:false,t:null};
 const isNetErr=e=>{const m=String(e&&(e.message||e)||'');return (typeof navigator!=='undefined'&&navigator.onLine===false)||/Failed to fetch|NetworkError|Load failed|network|fetch failed|ERR_|timeout|超时|network connection|connection was lost|Network request|aborted|offline|ECONN/i.test(m)};
 const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
 function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
-  const cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
-  if(dirty||cm.length||no.length||hi.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,bdel:!!it._del,priv:privOf(it),cm,no,hi})}return out}
+  const ce=it.cmts.filter(c=>c.id&&c._t!==undefined&&c.t!==c._t).map(c=>({id:c.id,t:c.t})),ne=it.notes.filter(n=>n._s&&n.by===S.me&&(n.t!==n._t||n.k!==n._k)).map(n=>({id:n.id,t:n.t,k:n.k})),rp=it.notes.filter(n=>n._s).flatMap(n=>n.rep.filter(x=>!x._s).map(x=>({nid:n.id,t:x.t,at:x.at}))),cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
+  if(dirty||cm.length||no.length||hi.length||ce.length||ne.length||rp.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,bdel:!!it._del,priv:privOf(it),cm,no,hi,ce,ne,rp})}return out}
 /* 打开网页时，要先把上次没存上的改动读回来，才能再写这份记录；不然一开始的保存会把它清空 */
 let PEND_READY=false;
 function savePending(){try{if(typeof localStorage==='undefined'||!PEND_READY)return;const p=localChanges(),d={},x=extraPending();DQ.forEach(k=>{if((S[k]||[]).length)d[k]=[...S[k]]});if(p.length||Object.keys(d).length||x)localStorage.setItem(pendKey(),JSON.stringify({at:Date.now(),p,d,x}));else localStorage.removeItem(pendKey())}catch(e){console.error(e);if(/quota/i.test(String(e&&(e.name+e.message)))&&!savePending.warned){savePending.warned=1;toast('这台设备的存储空间满了，没网时的改动可能存不住：清一下浏览器缓存，或者先联网')}}}
@@ -47,7 +47,8 @@ function applyPending0(){try{if(typeof localStorage==='undefined'||!ME)return;co
   const nx=applyExtra(j.x);
   if(!j.p||!j.p.length){if(nd||nx){toast(nx?'上次没存上的改动，正在补存':'上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
   for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};else if(!p.del&&p.bdel&&it.del)it.del=null;/* 没网时从回收站恢复的，也要补上 */it.ex={...it.ex,...(p.priv||{})};
-    const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{if(!has(it.notes,x.cid))it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[],_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});n++}
+    const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{if(!has(it.notes,x.cid))it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[],_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});
+    (p.ce||[]).forEach(x=>{const c=it.cmts.find(c=>c.id===x.id);if(c)c.t=x.t});(p.ne||[]).forEach(x=>{const o=it.notes.find(o=>o.id===x.id);if(o){o.t=x.t;o.k=x.k}});(p.rp||[]).forEach(x=>{const o=it.notes.find(o=>o.id===x.nid);if(o&&!o.rep.some(r=>r.t===x.t&&r.at===x.at))o.rep.push({by:ME.id,at:x.at,t:x.t})});n++}
   if(n){toast('上次没存上的 '+n+' 条改动，正在补存');queueSync();render()}}catch(e){console.error(e)}}
 function netUI(){if(typeof document==='undefined')return;let b=document.getElementById('netbar');const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||NET.fail;
   if(!off){b&&b.remove();return}
@@ -78,7 +79,7 @@ function hideDeleted(){const has=k=>new Set(S[k]||[]);const P=has('_purge'),C=ha
 const hasLocal=()=>localChanges().length>0||!!extraPending()||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||DQ.some(k=>(S[k]||[]).length);
 let rtT=null;
 function rtApply(){clearTimeout(rtT);rtT=setTimeout(()=>{
-  if(!RAW||syncing||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
+  if(!RAW||syncing||SYNC_Q||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
   if(RAW_STALE){reload();return}
   try{build(RAW);render()}catch(e){console.error(e);reload()}},500)}
 function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins','item_private'].includes(t)){reload();return}

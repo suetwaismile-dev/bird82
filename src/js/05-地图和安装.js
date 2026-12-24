@@ -55,7 +55,7 @@ function drawMap(el){
   placeGroups().forEach(([p,its])=>{const c=plCoord(p);if(!c)return;const al=plAliasesOf(p);
     L.circleMarker(c,{radius:Math.min(18,7+its.length*1.5),color:'#fff',weight:2,fillColor:acc,fillOpacity:.9}).addTo(m)
       .bindPopup(`<b>${esc(p)}</b>${al.length?`<div class="small">也叫：${al.map(esc).join('、')}</div>`:''}<div class="small">${its.length} 条</div>${its.slice(0,8).map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.title)}</button></div>`).join('')}${its.length>8?`<div class="small">还有 ${its.length-8} 条，看下面的列表</div>`:''}`)
-      .bindTooltip(p)});
+      .bindTooltip(esc(p))});
   if(S.mapPick){el.style.cursor='crosshair';m.on('click',e=>{const p=S.mapPick,c=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];S.mapPick=null;plConfirmSet(p,c,'在地图上点的位置')})}
   m.on('moveend',()=>{S.mapView={c:m.getCenter(),z:m.getZoom()}});
   m.on('popupopen',e=>{e.popup.getElement()?.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();const it=find(+b.dataset.goto);if(!it)return;go(it.sec);revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}})});
@@ -105,7 +105,7 @@ function plRename(p){const its=seen().filter(i=>plAlias(plc(i))===p&&plc(i)===p)
   sheet(`给「${p}」改名`,`<label>新名字<input type="text" id="plNew" value="${esc(p)}" style="width:100%"></label><p class="small" style="margin:0">会把 ${its.length} 条资料里写的“${esc(p)}”一起改成新名字${al.length?`；别名（${al.map(esc).join('、')}）会跟着新名字走`:''}。改错了可以点“撤销”。</p>`,
   `<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">改名</button>`);
   $('plNo').onclick=close;$('plYes').onclick=()=>{const n=$('plNew').value.trim();if(!n||n===p){close();return}
-    if(plCoord(n)&&plCoord(p)){toast('「'+n+'」已经有位置了。想放在一起的话，用“合并成一个”');return}
+    if((plCoord(n)&&plCoord(p))||seen().some(i=>plc(i)===n)||(S.places||{})['≈'+n]){toast('「'+n+'」已经有了。想放在一起的话，用“合并成一个”');return}
     close();plDo(`把「${p}」改名为「${n}」（${its.length} 条资料）`,touch=>{its.forEach(it=>{touch(it);if(String(it.place||'').trim()===p)it.place=n;if(it.ex&&String(it.ex.site||'').trim()===p)it.ex.site=n;it.hist.push({by:S.me,at:nowStr(),w:`地点从“${p}”改成“${n}”`})});
       const o={...(S.places||{})};if(Array.isArray(o[p])){o[n]=o[p];delete o[p]}for(const k in o)if(/^≈/.test(k)&&o[k]===p)o[k]=n;delete o['≈'+n];S.places=o})}}
 

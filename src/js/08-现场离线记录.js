@@ -18,7 +18,7 @@ function obAdd(it,ups){if(it.id<0){const o=OUTBOX.find(x=>x.k==='new'&&x.item===
 async function obRun(){if(obBusy||!OUTBOX.length||offline()||!ME||!SESSION)return;obBusy=true;let done=0;
   try{for(const o of [...OUTBOX]){
     if(o.k==='new'){const n=o.item;if(n.del){OUTBOX.splice(OUTBOX.indexOf(o),1);continue}
-      const local=n.id;const fs=n.files;n.files=[];await insertItem(n);n.files=fs;delete n._local;
+      const local=n.id;const fs=n.files;n.files=[];try{await insertItem(n)}catch(e){n.files=fs;throw e}n.files=fs;delete n._local;
       S.open[n.id]=S.open[local];if(S.stars&&S.stars[S.me])S.stars[S.me]=S.stars[S.me].map(x=>x===local?n.id:x);
       o.k='add';o.id=n.id;o.item=null;await obSave()}
     const it=S.items.find(x=>x.id===o.id);if(!it){OUTBOX.splice(OUTBOX.indexOf(o),1);continue}

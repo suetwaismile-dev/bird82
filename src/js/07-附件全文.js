@@ -31,7 +31,7 @@ async function backfillText(){
   const todo=[];for(const it of S.items)for(const f of it.files)if(f.id&&!f.txtst&&f.vers[0]?.a&&/^(pdf|docx|pptx|xlsx|xls|csv|txt|md|html|htm|json)$/.test(extOf(f.name)))todo.push(f);
   if(!todo.length){toast('旧附件都处理过了');return}
   let ok=0,scan=0,bad=0;for(const [k,f] of todo.entries()){toast(`正在读旧附件里的字：${k+1}/${todo.length}`);
-    try{const r=await fetch(`${CFG.url}/functions/v1/files?raw=${f.vers[0].a}`,{headers:hdr()});if(!r.ok)throw new Error('下载失败 '+r.status);
+    try{const r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${f.vers[0].a}`);if(!r.ok)throw new Error('下载失败 '+r.status);
       const x=await extractText(await r.blob(),f.name);f.txt=x.txt.slice(0,TXT_MAX);f.txtst=x.st;const u=await sb.from('files').update({txt:f.txt,txtst:f.txtst}).eq('id',f.id);if(u.error)throw u.error;x.st==='scan'?scan++:ok++}
     catch(e){console.error(e);bad++}}
   render();toast(`旧附件处理完了：${ok} 个能搜全文${scan?`，${scan} 个是扫描版搜不到`:''}${bad?`，${bad} 个没读成功`:''}`)}
@@ -50,7 +50,7 @@ const fmtB=b=>b==null?'—':b>=1024**3?(b/1024**3).toFixed(2)+' GB':b>=1024**2?(
 async function fetchUsage(){const isA=ME&&ADMIN.includes(ME.id);if(!isA)return;
   const out={at:Date.now()};
   try{const {data,error}=await sb.rpc('db_usage');if(error)throw error;out.db=data}catch(e){out.dbErr=/db_usage/.test(String(e.message||e))?'sql':'err'}
-  try{const r=await fetch(`${CFG.url}/functions/v1/files?usage=1`,{headers:hdr()});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||r.status);out.gh=j}catch(e){out.ghErr='fn'}
+  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?usage=1`);const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||r.status);out.gh=j}catch(e){out.ghErr='fn'}
   USAGE=out;try{localStorage.setItem('bird82_usage',JSON.stringify(out))}catch{}render()}
 function usageWarn(){if(!USAGE||!ME||!ADMIN.includes(ME.id))return [];const w=[];
   if(USAGE.db&&USAGE.db.db>LIM.db*0.8)w.push(`数据库用了 ${fmtB(USAGE.db.db)}，免费额度是 500 MB`);
@@ -65,7 +65,7 @@ HOOK.settings.push(()=>{const isA=ME&&ADMIN.includes(ME.id);if(!isA)return '';co
   ${U?dbRow+ghRow+`<div class="small" style="margin-top:10px">每月流量（免费 5 GB）在 Supabase 后台的 Usage 页面看。上次查看：${new Date(U.at).toLocaleString('zh-CN')}</div>`:'<div class="small">还没查过。</div>'}
   <div><button class="btn lineb" id="usageGo" style="margin-top:8px">现在查一下</button></div></section>`});
 document.addEventListener('click',e=>{const t=e.target.closest('#usageGo,#usageX');if(!t)return;if(t.id==='usageGo'){t.textContent='查询中…';t.disabled=true;fetchUsage()}else{try{localStorage.setItem('bird82_usage_hide',String(USAGE&&USAGE.at))}catch{};render()}});
-function usageAfter(){const w=usageWarn(),old=document.getElementById('usagebar');if(!w.length||localStorage.getItem('bird82_usage_hide')===String(USAGE&&USAGE.at)){old&&old.remove();return}
+function usageAfter(){const w=usageWarn(),old=document.getElementById('usagebar');let hid=false;try{hid=localStorage.getItem('bird82_usage_hide')===String(USAGE&&USAGE.at)}catch(e){}if(!w.length||hid){old&&old.remove();return}
   const main=document.querySelector('main');if(!main)return;const h=`<div id="usagebar" class="zz" style="margin-bottom:12px">⚠ ${w.map(esc).join('；')}。可以去“设置”里看详细用量，或者清理回收站和大文件。<button class="btn ghost" id="usageX" style="margin-left:8px">知道了</button></div>`;
   if(old)old.outerHTML=h;else main.insertAdjacentHTML('afterbegin',h)}
 HOOK.afterRender.push(usageAfter);

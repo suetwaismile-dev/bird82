@@ -67,17 +67,19 @@ function build(R){
 let SHARED=false,PREF_BOARDS=null,PREF_POS=null;
 const prefsOf=()=>JSON.stringify({stars:S.stars[S.me]||[],pins:S.pins[S.me]||[],th:S.th[S.me]||'heibai',cust:(S.cust&&S.cust[S.me])||CUST0,mode:S.mode[S.me]||'auto',bon:S.bon||[],bcur:S.bcur||null,...(SHARED?{}:{boards:(S.boards||[]).map(b=>({id:b.id,n:b.n,on:b.on,pos:b.pos})),pos:S.pos||{}})});
 let syncT=null,syncing=false,again=false;
-function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);syncT=setTimeout(runSync,350);try{savePending()}catch(e){}}
+/* SYNC_Q：有改动排着队还没开始送；SYNCN：已经开始送过几次。后台重新读数据时用来判断读回来的是不是已经过时 */
+let SYNC_Q=false,SYNCN=0;
+function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);SYNC_Q=true;syncT=setTimeout(runSync,350);try{savePending()}catch(e){}}
 /* 点保存后马上关页面或刷新：先把改动存在这台设备上，下次打开自动补存 */
 if(typeof addEventListener==='function'){addEventListener('pagehide',()=>{try{if(ME&&LOADED)savePending()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{if(ME&&LOADED)savePending()}catch(e){}})}
-async function runSync(){if(syncing){again=true;return}syncing=true;
+async function runSync(){if(syncing){again=true;return}clearTimeout(syncT);SYNC_Q=false;syncing=true;SYNCN++;
   try{await syncOnce();SYNC.refreshed=false;if(DEL_FAIL.length){const m=DEL_FAIL.splice(0);toast('有 '+m.length+' 项没删掉：'+m.join('；'));setTimeout(reload,3000)}NET.fail=false;clearTimeout(NET.t);savePending();netUI();setTimeout(textWorker,300)}
   catch(e){console.error(e);
     if(isNetErr(e)){NET.fail=true;savePending();netUI();clearTimeout(NET.t);NET.t=setTimeout(queueSync,15000)}
     else if(/JWT|jwt|token is expired|401|登录过期/.test(String(e&&(e.message||e)))&&!SYNC.refreshed){SYNC.refreshed=true;try{await sb.auth.refreshSession()}catch(x){}setTimeout(queueSync,500)}
     else{const m=String(e.message||e),sig=SYNC.step+'|'+m,now=Date.now();
       /* 同一个问题几分钟内只提示一次，也不反复刷新，免得一直弹 */
-      if(SYNC.last!==sig||now-SYNC.at>10*60000){toast('有改动没存上（'+SYNC.step+'）：'+m);setTimeout(reload,1800)}else setTimeout(reload,30000)
+      if(SYNC.last!==sig||now-SYNC.at>10*60000){toast('有改动没存上（'+SYNC.step+'）：'+m);setTimeout(()=>reload(true),1800)}else setTimeout(()=>reload(true),30000)
       SYNC.last=sig;SYNC.at=now}}
   syncing=false;if(again){again=false;queueSync()}}
 let RAW_STALE=false;
@@ -121,7 +123,7 @@ async function syncOnce(){const ME0=ME;if(!ME0)return;SYNC.step='删除';
       for(const x of n.rep)if(!x._s){chk(await sb.rpc('add_reply',{note_id:n.id,txt:x.t}));x._s=1}}
     for(const h of it.hist)if(!h.id){const r=await insOne('history',{item_id:it.id,what:h.w},h,'id');chk(r);h.id=r.data.id}
     const fb=it._files||(it._files={}),keep=new Set();
-    for(const f of it.files){if(f.vers.some(v=>!v.a))continue;const fr=JSON.stringify(fileRow(f));
+    for(const f of it.files){if(f.vers.some(v=>!v.a)){if(f.id)keep.add(String(f.id));continue}const fr=JSON.stringify(fileRow(f));
       if(!f.id){const r=await insOne('files',{item_id:it.id,...fileRow(f)},f,'id');chk(r);f.id=r.data.id;fb[f.id]=fr}
       else if(fb[f.id]!==fr){chk(await sb.from('files').update(fileRow(f)).eq('id',f.id));fb[f.id]=fr}
       keep.add(String(f.id))}
@@ -136,41 +138,55 @@ async function insertItem(n){
   const r=await insOne('items',{...rowOf(n),author:ME.id},n,'*');chk(r);
   n.id=r.data.id;n.at=fmt(r.data.created_at);n.by=ME.id;n._row=rowOf(n);n._del=false;n._edAt=r.data.edited_at||null;n._priv='{}';n._files={};if(RAW){RAW.items.push(r.data);saveCache()}return n}
 let reloadT=null;
-function reload(){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
-  if(syncing||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload();return}
-  try{await load();render()}catch(e){console.error(e)}},1200)}
+/* 从数据库重新读一遍。以前读的时候刚好有人点了删除、修改或留言，读回来的旧数据会把还没送出去的改动盖掉（提示成功其实没存上）。
+   现在：手上有没送出的改动就先送；读的过程中有新改动或送过东西，这次读到的就不用，过一会儿再读。
+   force：同步出错以后要回到数据库里的样子，这时不等没送出的改动 */
+function reload(force,wait){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
+  if(syncing||SYNC_Q||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload(force);return}
+  if(!force&&hasLocal()){queueSync();reload(false,5000);return}
+  const s0=SYNCN;
+  try{const r=await fetchRaw();
+    if(syncing||SYNC_Q||SYNCN!==s0||(!force&&hasLocal())){reload(force);return}
+    RAW=r;RAW_STALE=false;build(r);saveCache();render()}catch(e){console.error(e)}},wait||1200)}
+/* 先把手上的改动送完，再从数据库读 */
+async function flushThenLoad(){for(let i=0;i<50&&syncing;i++)await new Promise(r=>setTimeout(r,200));await runSync();for(let i=0;i<50&&syncing;i++)await new Promise(r=>setTimeout(r,200));await load()}
 /* 附件 */
 const hdr=()=>({apikey:CFG.key,...(SESSION?{Authorization:'Bearer '+SESSION.access_token}:{})});
+/* 调后台（附件、存档、用量）前先拿最新的登录凭证。电脑睡过、手机切到后台以后，旧凭证会过期，后台就把你当成没登录的人（“这个附件只给组员看”）。
+   万一还是被拒，就换一次新凭证再试一次 */
+async function fresh(){try{const {data}=await sb.auth.getSession();if(data&&data.session)SESSION=data.session}catch(e){}}
+async function fnFetch(url,opt={}){await fresh();const go=()=>fetch(url,{...opt,headers:{...hdr(),...(opt.headers||{})}});let r=await go();
+  if((r.status===401||r.status===403)&&member()){try{const {data}=await sb.auth.refreshSession();if(data&&data.session)SESSION=data.session}catch(e){}r=await go()}return r}
 const UPLOADING={n:0};
 async function uploadFile(itemId,file,clean,onp){UPLOADING.n++;try{return await uploadFile0(itemId,file,clean,onp)}finally{UPLOADING.n--}}
 async function uploadFile0(itemId,file,clean,onp){
-  const blob=file;
+  await fresh();const blob=file;
   const url=`${CFG.url}/functions/v1/files?item=${itemId}&name=${encodeURIComponent(file.name)}`;
-  if(typeof XMLHttpRequest==='undefined'){const r=await fetch(url,{method:'POST',headers:{...hdr(),'Content-Type':blob.type||'application/octet-stream'},body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('上传失败 '+r.status));return {a:j.a,n:j.size,s:size(j.size)}}
+  if(typeof XMLHttpRequest==='undefined'){const r=await fnFetch(url,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('上传失败 '+r.status));return {a:j.a,n:j.size,s:size(j.size)}}
   return await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',url);const h=hdr();for(const k in h)x.setRequestHeader(k,h[k]);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');
     x.timeout=10*60*1000;x.upload.onprogress=e=>{if(onp&&e.lengthComputable)onp(e.loaded/e.total)};
     x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}if(x.status>=200&&x.status<300)res({a:j.a,n:j.size,s:size(j.size)});else rej(new Error(j.error||('上传失败 '+x.status)))};
     x.onerror=()=>rej(new Error('网络断了，上传没成功'));x.ontimeout=()=>rej(new Error('上传超过 10 分钟没反应，先跳过'));x.send(blob)})}
-async function fileURL(a){const r=await fetch(`${CFG.url}/functions/v1/files?a=${a}`,{headers:hdr()});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'拿不到下载链接');return j.url}
+async function fileURL(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?a=${a}`);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'拿不到下载链接');return j.url}
 /* 网页存档 */
 const SNAPPING=new Set();
 async function snapPage(it,quiet){
   if(!it||!it.src||SNAPPING.has(it.id))return;
   SNAPPING.add(it.id);if(!quiet)toast('正在存网页存档，可以先干别的');render();
-  try{const r=await fetch(`${CFG.url}/functions/v1/files?snap=${it.id}`,{method:'POST',headers:{...hdr(),'Content-Type':'application/json'},body:JSON.stringify({url:it.src})});
+  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?snap=${it.id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:it.src})});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('存档失败 '+r.status));
     const at=nowStr();it.snap={kind:'网页存档',at,a:j.a,n:j.n,title:j.title||'',url:j.url||it.src,text:j.text||''};
     it.hist.push({by:S.me,at,w:it.snap&&it.hist.some(h=>h.w==='存了网页存档')?'重新存了网页存档':'存了网页存档'});queueSync();toast('网页存档存好了：'+(it.title||''))}
   catch(e){toast('网页存档没存上：'+(e.message||e)+'。可以把网页存成 PDF 或截图当附件')}
   finally{SNAPPING.delete(it.id);render()}}
-async function snapHTML(a){const r=await fetch(`${CFG.url}/functions/v1/files?sv=${a}`,{headers:hdr()});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'读不到存档')}return await r.text()}
+async function snapHTML(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?sv=${a}`);if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'读不到存档')}return await r.text()}
 function saveBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
 async function downloadFile(f){
   const v=f.vers[0];if(!v||!v.a)throw new Error('这个附件还没上传完');
   const url=await fileURL(v.a);
   if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}
     /* 直接读不了（仓库链接不许网页读）就经后台转一下，这样文件名不会变 */
-    if((v.n||0)<80*1024*1024&&member()){try{const r=await fetch(`${CFG.url}/functions/v1/files?raw=${v.a}`,{headers:hdr()});if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}}}
+    if((v.n||0)<80*1024*1024&&member()){try{const r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${v.a}`);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}}}
   window.open(url,'_blank','noopener')}
 /* 导出 */
 /* 按需加载的工具（表格、地图、PDF）：同一个文件只加载一次；还在下载时别人也等它下完；失败了下次重新下 */

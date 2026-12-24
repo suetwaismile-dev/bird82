@@ -46,13 +46,13 @@ function importSheet(){
     Object.entries(ST.picks).forEach(([n,v])=>{const el=[...$('imEx').querySelectorAll('select')].find(x=>x.dataset.pk===n);if(el)el.value=String(v)})};
   $('imChk').onclick=async()=>{const xf=TABLE;if(!xf){toast('还没认出导入表：把用模版填好的 .xlsx 也一起选进来');return}const files=pickFiles();
     try{ST.rows=await parseBook(xf);ST.files=files;ST.picks={};draw()}catch(e){$('imOut').textContent=zhErr(e.message||String(e))}};
-  $('shB').addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.pk!==undefined){if(t.value==='')delete ST.picks[t.dataset.pk];else ST.picks[t.dataset.pk]=+t.value;draw()}});
+  $('shB').onchange=(e=>{const t=e.target;if(t.dataset&&t.dataset.pk!==undefined){if(t.value==='')delete ST.picks[t.dataset.pk];else ST.picks[t.dataset.pk]=+t.value;draw()}});
   const go1=async()=>{
     const xf=TABLE;if(!xf){toast('还没认出导入表：把用模版填好的 .xlsx 也一起选进来');return}
     const files=pickFiles();
     const log=t=>{IMPORT.log=t;const o=$('imOut');if(o)o.textContent=t};$('imGo').disabled=true;$('imChk').disabled=true;IMPORT.running=true;IMPORT.doneLog=null;clearInterval(IMPORT.tick);IMPORT.tick=setInterval(pillUI,700);$('imNo').textContent='取消';$('imGo').textContent='缩小，先看别的';$('imGo').disabled=false;$('imGo').onclick=()=>{close();pillUI()};$('imProg').scrollIntoView({block:'start'});pillUI();
     let extra=[];try{extra=await runImport(xf,log,files,ST.picks)}catch(e){progUI(null);log('导入停下了：'+zhErr(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
-    IMPORT.running=false;IMPORT.extra=extra;clearInterval(IMPORT.tick);
+    IMPORT.running=false;IMPORT.extra=extra;clearInterval(IMPORT.tick);progUI(null);/* 导完了：去掉“还在导入”那行 */
     if($('imOut')&&$('imChk')){showExtra(extra);$('imNo').textContent='关闭';$('imNo').disabled=false;$('imChk').disabled=false;$('imGo').disabled=false;$('imGo').textContent=IMPORT.failed?'重试没成功的':'再导一次';$('imGo').onclick=go1;IMPORT.doneLog=null}
     else{IMPORT.doneLog=IMPORT.log;toast(IMPORT.failed?'导入停了，有些没成功，点右下角看看':'导入好了！')}
     pillUI();reload()};
@@ -147,7 +147,7 @@ function showExtra(extra){
       const path=(file.webkitRelativePath||file.name).split('/');const dirs=path.slice(1,-1);const title=nfc(file.name).replace(/\.[^.]+$/,'').slice(0,300);
       const topic=dirs.map(nfc).find(d=>TOPICS.includes(d))||'';
       try{const n=I('files',{title,sum:'',body:'',topic,tags:dirs.map(nfc).filter(d=>d&&d!==topic),cols:[],links:[],lang:'zh',vis:'group',anon:false,ex:{folder:path.slice(0,-1).map(nfc).join('/')},files:[],cmts:[],notes:[],hist:[],by:ME.id});
-        await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);n.files=[{name:nfc(file.name),cap:'',clean:false,blur:false,vers:[{...u,at:nowStr(),by:ME.id}]}]}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
+        await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);n.files=[{name:nfc(file.name),cap:'',clean:false,blur:false,_src:file,vers:[{...u,at:nowStr(),by:ME.id}]}]}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
         S.items.push(n);ok++}catch(e){bad.push(file.name+'：'+zhErr(e.message||e))}}
     render();queueSync();box.innerHTML=`<div class="note" style="margin-top:8px">多出来的文件导进来了 ${ok} 个，在“文件整合”里。${bad.length?'<br>没成功的：<br>'+bad.map(esc).join('<br>'):''}</div>`};
 }

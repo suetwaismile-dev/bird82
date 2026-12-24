@@ -84,7 +84,7 @@ function restoreSheet(){
       b.disabled=true;b.querySelector('span').textContent='正在恢复……';
       const r=await sb.rpc('restore_item',{doc:d});
       if(r.error){b.disabled=false;const m=String(r.error.message||r.error);b.querySelector('span').textContent=(r.error.code==='PGRST202'||/restore_item/.test(m))?'这个功能暂时用不了，请告诉管理员':'没恢复成：'+zhErr(m);return}
-      close();toast('《'+d.title+'》已经恢复');await load();render();go(d.sec);const it=find(d.id);if(it){revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}}}}
+      close();toast('《'+d.title+'》已经恢复');await flushThenLoad();render();go(d.sec);const it=find(d.id);if(it){revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}}}}
 /* ===== 旧版本和一键退回：每次改内容前，数据库先存一份旧的（SQL 第 13 段，最多留 20 版，只有组员看得到） ===== */
 async function versSheet(it){
   if(!it)return;sheet('旧版本','<p class="small">正在读……</p>','<button class="btn ghost" id="vsNo">关闭</button>');$('vsNo').onclick=close;

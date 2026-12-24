@@ -29,7 +29,7 @@ document.addEventListener('click',e=>{
   const mk=e.target.closest('mark[data-note]');
   if(mk){const [i,n]=mk.dataset.note.split(':'),el=$('note-'+i+'-'+n);if(el){el.scrollIntoView({block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1500)}return}
   const cut=e.target.closest('[data-cut]');
-  if(cut&&member()){const [a,b]=cut.dataset.cut.split('-').map(Number),A=find(a),B=find(b);sheet('剪断这根红线？',`<p style="margin:0">《${esc(A.title)}》和《${esc(B.title)}》之间的关联会去掉，两边的“相关资料”里也不再显示。</p>`,'<button class="btn ghost" id="cNo">留着</button><button class="btn acc" id="cYes">剪断</button>');$('cNo').onclick=close;$('cYes').onclick=()=>{A.links=A.links.filter(x=>x!==b);B.links=B.links.filter(x=>x!==a);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上剪断和《'+B.title+'》的红线'});close();render();toast('咔嚓，红线剪断了')};return}
+  if(cut&&member()){const [a,b]=cut.dataset.cut.split('-').map(Number),A=find(a),B=find(b);if(!A||!B){toast('这条资料已经不在了');return}sheet('剪断这根红线？',`<p style="margin:0">《${esc(A.title)}》和《${esc(B.title)}》之间的关联会去掉，两边的“相关资料”里也不再显示。</p>`,'<button class="btn ghost" id="cNo">留着</button><button class="btn acc" id="cYes">剪断</button>');$('cNo').onclick=close;$('cYes').onclick=()=>{A.links=A.links.filter(x=>x!==b);B.links=B.links.filter(x=>x!==a);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上剪断和《'+B.title+'》的红线'});close();render();toast('咔嚓，红线剪断了')};return}
   const pn=e.target.closest('[data-pin]');
   if(pn&&!e.target.closest('button')&&S.page==='board'&&S.bmode==='link'&&member()){const id=+pn.dataset.pin;if(!S.bpick){S.bpick=id;render()}else if(S.bpick===id){S.bpick=0;render()}else{bLinkPair(S.bpick,id);S.bpick=0;render()}return}
   const t=e.target.closest('button');if(!t)return;
@@ -39,7 +39,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.purge){const it=find(t.dataset.purge);sheet('彻底删除？',`<p style="margin:0">《${esc(it.title)}》会从 app 里彻底删掉，不能在回收站恢复了。之前的每日备份里还留着。</p>`,'<button class="btn ghost" id="pNo">取消</button><button class="btn acc" id="pYes">彻底删除</button>');$('pNo').onclick=close;$('pYes').onclick=()=>{S._purge.push(it.id);S.items=S.items.filter(i=>i!==it);close();render();save();toast('已彻底删除')};return}
   if(t.dataset.tview){const it=find(t.dataset.tview);sheet('回收站里的内容',`<p style="margin:0"><b>${esc(it.title)}</b></p><div class="small">${esc(SEC[it.sec].n)} · ${esc(author(it))} 添加于 ${esc(it.at)}</div>${it.sum?`<p style="margin:0">${esc(it.sum)}</p>`:''}${it.body?`<div class="txt note">${esc(it.body)}</div>`:''}${it.files.length?`<div class="small">附件：${it.files.map(f=>esc(f.name)).join('、')}</div>`:''}`,`<button class="btn ghost" id="tvX">关闭</button><button class="btn acc" data-undel="${it.id}" id="tvR">恢复</button>`);$('tvX').onclick=close;$('tvR').onclick=()=>close();return}
   if(t.dataset.tr){const id=+t.dataset.tr,it=find(id);S.tr[id]=!S.tr[id];if(S.tr[id]&&!it.tr){it.tr='翻译中……';render();translate(it).then(x=>{it.tr=x||'没翻译出来，稍后再试';render()},()=>{it.tr='翻译服务连不上，稍后再试';render()});return}render();return}
-  if(t.id==='rCopy'){navigator.clipboard.writeText(reportText()).then(()=>toast('已复制，可以粘贴到 Word'),()=>toast('这个浏览器不让复制'));return}
+  if(t.id==='rCopy'){clip(reportText()).then(()=>toast('已复制，可以粘贴到 Word'),()=>toast('这个浏览器不让复制'));return}
   if(t.id==='rWord'&&S.ratt&&repFiles(report().its).length){repZip(t);return}
   if(t.id==='rWord'){try{saveBlob(S.rtitle+'.docx',reportDocx());toast('Word 文件下载好了，每条资料都有脚注')}catch(e){console.error(e);toast('生成 Word 出错：'+(e.message||e))}return}
   if(t.id==='rClear'){S.sel={};render();return}
@@ -71,7 +71,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.caseedit){caseEdit((S.cases||[]).find(x=>x.id===+t.dataset.caseedit));return}
   if(t.dataset.casesec!==undefined){S.caseSec=t.dataset.casesec;render();return}
   if(t.id==='caseRep'){const c=(S.cases||[]).find(x=>x.id===S.caseId);if(!c)return;S.sel={};caseItems(c).forEach(([it])=>S.sel[it.id]=true);go('report');return}
-  if(t.dataset.cite){const it=find(t.dataset.cite),c=citeOf(it)+(it.src?`（来源：${it.src}）`:'');navigator.clipboard.writeText(c).then(()=>toast('引用已复制，去粘贴吧'),()=>sheet('复制这段引用',`<textarea rows="6" style="width:100%" readonly>${esc(c)}</textarea>`,''));return}
+  if(t.dataset.cite){const it=find(t.dataset.cite),c=citeOf(it)+(it.src?`（来源：${it.src}）`:'');clip(c).then(()=>toast('引用已复制，去粘贴吧'),()=>sheet('复制这段引用',`<textarea rows="6" style="width:100%" readonly>${esc(c)}</textarea>`,''));return}
   if(t.dataset.lawall){lawSearch(S.q);return}
   if(t.dataset.lawq){const [,f]=LAWQ[t.dataset.lawq];window.open(f((S.q||'').trim()),'_blank','noopener');return}
   if(t.dataset.snapnow){snapPage(find(t.dataset.snapnow));return}
@@ -107,7 +107,7 @@ document.addEventListener('click',e=>{
   if(t.id==='rename'){sheet('改名字',`<label>你的名字（你写过的所有内容会一起改）<input type="text" id="rn" value="${esc(nm(S.me))}"></label>`,'<button class="btn acc" id="rnOk">保存</button>');$('rnOk').onclick=async()=>{const v=$('rn').value.trim().slice(0,40);if(!v)return;const {error}=await sb.from('profiles').update({name:v}).eq('id',ME.id);if(error){toast('没改成：'+error.message);return}S.people[S.me]=v;ME.name=v;close();render();toast('名字改好了')};return}
 });
 $('scrim').onclick=()=>{close();$('side').classList.remove('on')};
-addEventListener('keydown',e=>{if(e.key==='Escape')close()});
+addEventListener('keydown',e=>{if(e.key==='Escape'){close();$('side').classList.remove('on')}});
 const M=$('main');
 M.addEventListener('change',e=>{
   const t=e.target;
@@ -130,7 +130,7 @@ M.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
 let drag=null;
 document.addEventListener('pointerdown',e=>{const pn=e.target.closest('[data-pin]');if(!pn||e.target.closest('button')||S.page!=='board'||S.bmode!=='move'||!member())return;const id=+pn.dataset.pin,p=S.pos[id];drag={id,el:pn,sx:e.clientX,sy:e.clientY,x:p.x,y:p.y,moved:false};pn.setPointerCapture(e.pointerId);pn.classList.add('lift')});
 document.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/S.bz,dy=(e.clientY-drag.sy)/S.bz;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const x=Math.max(0,Math.min(BW-PW,drag.x+dx)),y=Math.max(0,Math.min(BH-120,drag.y+dy));S.pos[drag.id]={x,y};drag.el.style.left=x+'px';drag.el.style.top=y+'px';$('bsv').innerHTML=boardSVG()});
-document.addEventListener('pointerup',()=>{if(!drag)return;drag.el.classList.remove('lift');drag=null;save()});
+['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{if(!drag)return;drag.el.classList.remove('lift');drag=null;save()}));
 /* 中文输入法：打拼音时不刷新页面，选好字再搜 */
 document.addEventListener('compositionend',e=>{if(e.target&&(e.target.id==='pq'||e.target.id==='gq'))e.target.dispatchEvent(new Event('input',{bubbles:true}))},true);
 $('gq').addEventListener('input',e=>{if(e.isComposing)return;S.gq=e.target.value;if(S.gq.trim()){S.page='search';render();$('gq').focus()}else go('home')});

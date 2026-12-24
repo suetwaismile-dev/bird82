@@ -138,7 +138,7 @@ function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了�
     const lab=l?(l.d===1?(l.leap?'闰':'')+LMNAME(l.m):LDAY(l.d)):'';
     return `<button type="button" class="cd${ds===t?' today':''}${out?' out':''}${f?' fest':''}" data-cday="${ds}" aria-label="${ds}${es.length?'，'+es.length+' 项':''}">
       <span class="cdn">${+ds.slice(8)}</span><span class="cdl">${esc(f||lab)}</span>${ly?`<span class="cly" title="去年同期有放生记录">去年 ${ly}</span>`:''}
-      <span class="cde">${es.slice(0,mode==='month'?3:20).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}${e.L==='cal'&&claimsOf(e.it.id,ds).length?' 👀'+claimsOf(e.it.id,ds).length:''}</i>`).join('')}${es.length>(mode==='month'?3:20)?`<i class="ev more">还有 ${es.length-3} 项</i>`:''}</span></button>`};
+      <span class="cde">${es.slice(0,mode==='month'?3:20).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}${e.L==='cal'&&claimsOf(e.it.id,ds).length?' 👀'+claimsOf(e.it.id,ds).length:''}</i>`).join('')}${es.length>(mode==='month'?3:20)?`<i class="ev more">还有 ${es.length-(mode==='month'?3:20)} 项</i>`:''}</span></button>`};
   let grid='';
   if(mode==='month'){const d0=new Date(from+'T12:00:00'),wd=(d0.getDay()+6)%7;let ds=addDays(from,-wd);const cells=[];do{cells.push(ds);ds=addDays(ds,1)}while(ds<=to||cells.length%7);grid=`<div class="cgrid">${['一','二','三','四','五','六','日'].map(w=>`<div class="cw">${w}</div>`).join('')}${cells.map(cell).join('')}</div>`}
   else{const cells=[];for(let k=0;k<7;k++)cells.push(addDays(from,k));grid=`<div class="cweek">${cells.map(ds=>`<div class="cwrow"><div class="cwd">周${'一二三四五六日'[(new Date(ds+'T12:00:00').getDay()+6)%7]}<b>${+ds.slice(5,7)}/${+ds.slice(8)}</b></div>${cell(ds)}</div>`).join('')}</div>`}
@@ -168,7 +168,7 @@ if(typeof document!=='undefined'){
 function calICS(){const from=today(),to=addDays(from,365),ev=seen().filter(i=>i.sec==='calendar').flatMap(i=>calOcc(i,from,to));
   if(!ev.length){toast('接下来一年里没有能导出的日子');return}
   const esc2=s=>String(s||'').replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\r?\n/g,'\\n');
-  const fold=l=>{const out=[];let s=l;while(new TextEncoder().encode(s).length>73){let k=Math.min(s.length,60);while(new TextEncoder().encode(s.slice(0,k)).length>73)k--;out.push(s.slice(0,k));s=' '+s.slice(k)}out.push(s);return out.join('\r\n')};
+  const fold=l=>{const out=[];let s=l;while(new TextEncoder().encode(s).length>73){let k=Math.min(s.length,60);while(new TextEncoder().encode(s.slice(0,k)).length>73)k--;if(/[\uD800-\uDBFF]/.test(s[k-1]||''))k--;out.push(s.slice(0,k));s=' '+s.slice(k)}out.push(s);return out.join('\r\n')};
   const st=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//xiaoniao//bird82//ZH','CALSCALE:GREGORIAN','X-WR-CALNAME:小鸟重案组 放生日历','X-WR-TIMEZONE:Asia/Shanghai'];
   ev.forEach(e=>{const it=e.it,d=e.ds.replace(/-/g,''),d2=addDays(e.ds,1).replace(/-/g,''),site=(it.ex&&it.ex.site)||plc(it)||'';

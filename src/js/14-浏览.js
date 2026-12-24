@@ -75,7 +75,7 @@ if(typeof document!=='undefined'&&document.getElementById('sheet'))ovWatch();
 
 /* —— 跳到划线原文：点划线备注里引用的那段，跳回原文那一处并闪一下；正文折叠着就先展开 —— */
 function jumpNote(id,nid){
-  const it=find(id);if(!it)return;const n=it.notes.find(x=>x.id===+nid);if(!n)return;
+  const it=find(id);if(!it)return;const n=it.notes.find(x=>String(x.id)===String(nid));if(!n)return;
   if($('sheet').classList.contains('on'))close();
   if(S.page!==it.sec&&S.page!=='search'){go(it.sec);revealItem(it)}
   S.open[it.id]=true;S.hideHL=false;if(nf(n)==='body'&&needFold(it.body)&&n.e>foldCut(it.body,foldLim()))(S.full||(S.full={}))[it.id]=true;
@@ -102,7 +102,7 @@ async function vURL(f){const v=f.vers[0];if(f._src)return URL.createObjectURL(f.
 async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k])return VIEW.blob[k];const b=await fetchFileBlob(v);if(k&&b.size<60*1048576)VIEW.blob[k]=b;return b}
 async function fetchFileBlob(v){if(!v||!v.a)throw new Error('这个附件还没上传完');let r=null;
   try{r=await fetch(await vURL({vers:[v]}));if(!r.ok)r=null}catch(e){r=null}
-  if(!r&&member()){r=await fetch(`${CFG.url}/functions/v1/files?raw=${v.a}`,{headers:hdr()});if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('读不到附件（'+r.status+'）'))}}
+  if(!r&&member()){r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${v.a}`);if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('读不到附件（'+r.status+'）'))}}
   if(!r)throw new Error('网络不通，读不到这个附件');return await r.blob()}
 function viewFile(it,fi){
   if(!it||!it.files.length)return;fi=Math.max(0,Math.min(it.files.length-1,+fi||0));const f=it.files[fi],k=vKind(f.name),big=(f.vers[0]&&f.vers[0].n||0)>80*1048576;
@@ -151,7 +151,7 @@ function gotoItem(it){if(!it||it.del)return;if($('sheet').classList.contains('on
   const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}}
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
-  const [k,v]=h.split('/').map(x=>decodeURIComponent(x||''));
+  const [k,v]=h.split('/').map(x=>{try{return decodeURIComponent(x||'')}catch(e){return x||''}});
   if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
   if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;
     if(!it||it.del||!(member()||it.vis==='public')){go('home');toast(it&&it.del?'这条资料（No.'+String(id).padStart(4,'0')+'）已经被删除，在回收站里':member()?'找不到这条资料（No.'+String(id).padStart(4,'0')+'），可能已经被彻底删除':'这条资料只给组内看，先登录再打开这个网址');return false}
