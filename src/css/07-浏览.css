@@ -84,3 +84,6 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .cweek{display:flex;flex-direction:column;gap:4px}.cwrow{display:grid;grid-template-columns:54px 1fr;gap:6px;align-items:stretch}.cwd{display:flex;flex-direction:column;justify-content:center;font-size:.8rem;color:var(--mut)}.cwd b{color:var(--ink);font-size:.95rem}.cweek .cd{min-height:54px}.cweek .ev{white-space:normal}
 @media (max-width:600px){.cd{min-height:64px;padding:3px}.cgrid .ev{font-size:.62rem;padding:0 2px}.cgrid .cdl{font-size:.62rem}}
 .cweek .cdn{display:none}
+.ckbox{margin:8px 0 10px}.ckbox .lab{font-size:.92rem;margin-bottom:2px}
+.tgrp{display:grid;grid-template-columns:5.2em 1fr;gap:6px;align-items:start;margin:0 0 6px}.tgl{padding-top:6px;color:var(--mut)}@media (max-width:600px){.tgrp{grid-template-columns:1fr;gap:2px}.tgl{padding-top:0}}
+.lrb summary{cursor:pointer;list-style:none}.lrb summary::-webkit-details-marker{display:none}.lrl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:8px;max-height:50vh;overflow:auto}

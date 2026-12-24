@@ -100,7 +100,7 @@ async function runImport(xf,log,files,picks){
     let n=S.items.find(i=>i.sec===sec&&i.title===title&&!i.del);
     const cz=o.cases?matchCases(o.cases):{ids:[],unknown:[]};cz.unknown.forEach(x=>caseUnknown.set(x,(caseUnknown.get(x)||0)+1));
     /* 已经导过的：不重复加，只把这次写的案件补上 */
-    if(n){skip++;const old=(n.ex&&n.ex.cases)||[],nw=[...new Set([...old,...cz.ids])];if(nw.length>old.length){n.ex={...n.ex,cases:nw};caseFilled++}}else{
+    if(n){skip++;const old=(n.ex&&n.ex.cases)||[],nw=[...new Set([...old,...cz.ids])];if(nw.length>old.length){n.ex={...n.ex,cases:nw};n.hist.push({by:S.me,at:nowStr(),w:'导入时补上了案件'});caseFilled++}}else{
     const ex={};(SEC[sec].ex||[]).forEach(([x])=>{const v=o[x];if(v!==undefined&&v!=='')ex[x]=x==='done'?nfc(v)==='是':(x==='due'?ymd(v):nfc(v))});
     if(cz.ids.length)ex.cases=cz.ids;
     const cols=sec==='cols'?splitL(o.cols):[];cols.forEach(c=>{if(!S.colList.includes(c))S.colList.push(c)});

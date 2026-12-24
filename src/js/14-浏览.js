@@ -175,12 +175,16 @@ function fxApply(a){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=>F[k]
   const me=exc('mem');if(me.length)a=a.filter(i=>i.anon||!me.includes(i.by));
   return a}
 function fxChip(k,v,label,cnt){const s=k==='place'&&S.place===v?1:fxOf(k,v);return `<button type="button" data-fx="${k}" data-fv="${esc(String(v))}" aria-pressed="${s>0}" class="${s<0?'fxno':''}" title="${s>0?'只看这个，再点一下排除':s<0?'排除这个，再点一下取消':'点一下只看，再点一下排除'}">${s>0?'✓ ':s<0?'✕ ':''}${esc(label)}${cnt!=null?` <span class="small">${cnt}</span>`:''}</button>`}
-function fxRows(sec){const list=seen().filter(i=>i.sec===sec&&(sec!=='contacts'||!S.ctab||ctKind(i)===S.ctab)),out=[];
+function fxRows(sec){const list=seen().filter(i=>i.sec===sec&&(sec!=='contacts'||!S.ctab||ctHas(i,S.ctab))),out=[];
   if((S.cases||[]).length){const cs=S.cases.map(c=>[c,list.filter(i=>caseHit(c,i)).length]).filter(([c,n])=>n||fxOf('case',c.id));
     if(cs.length)out.push(`<div class="small" style="margin-bottom:4px">案件（点一下只看，再点一下排除，第三下取消；可以几个一起选）</div><div class="chips" style="margin-bottom:10px">${cs.map(([c,n])=>fxChip('case',c.id,c.n,n)).join('')}</div>`)}
   const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
-  let tags=Object.keys(tc).sort((x,y)=>tc[y]-tc[x]);const tsel=Object.keys((S.fx||{}).tag||{});const tn=tags.length;if(!S.fxAllT)tags=[...new Set([...tags.slice(0,20),...tsel])];
-  if(tn)out.push(`<div class="small" style="margin-bottom:4px">标签</div><div class="chips" style="margin-bottom:10px">${tags.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${tn>20?`<button type="button" class="exp" data-fxmore="T">${S.fxAllT?'收起':'全部 '+tn+' 个标签'}</button>`:''}</div>`);
+  /* 标签按类别分行；每类里按用得多少排，一样多的按名字排 */
+  const tsel=Object.keys((S.fx||{}).tag||{}),tn=Object.keys(tc).length,G={};Object.keys(tc).forEach(t=>(G[tagGroup(t)]||(G[tagGroup(t)]=[])).push(t));
+  const lim=S.fxAllT?1e9:12;let hidden=0;
+  if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));const show=[...new Set([...all.slice(0,lim),...all.filter(t=>tsel.includes(t))])];hidden+=all.length-show.length;
+      return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div>`});
+    out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分开）</div><div style="margin-bottom:10px">${rows.join('')}${hidden||S.fxAllT?`<button type="button" class="exp" data-fxmore="T">${S.fxAllT?'收起':'全部 '+tn+' 个标签'}</button>`:''}</div>`)}
   const pc={};list.forEach(i=>{const p=plc(i);if(p)pc[p]=(pc[p]||0)+1});let ps=Object.keys(pc).sort((x,y)=>pc[y]-pc[x]);const psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];const pn=ps.length;if(!S.fxAllP)ps=[...new Set([...ps.slice(0,15),...psel])];
   if(pn)out.push(`<div class="small" style="margin-bottom:4px">地点</div><div class="chips" style="margin-bottom:10px">${ps.map(p=>fxChip('place',p,p,pc[p]||0)).join('')}${pn>15?`<button type="button" class="exp" data-fxmore="P">${S.fxAllP?'收起':'全部 '+pn+' 个地点'}</button>`:''}</div>`);
   return out.join('')}
@@ -249,7 +253,14 @@ function qStep(d){const hits=[...document.querySelectorAll('#main mark.qhit')];i
 HOOK.afterRender.push(()=>{try{qMark()}catch(e){console.error(e)}});
 
 /* —— 联系人和组织分开看：个人放“联系人”，政府部门、组织、媒体等放“组织和部门”；下面的标签也只列这一类里用到的 —— */
-const ctKind=i=>/个人|联系人|个体|记者本人|志愿者个人/.test(String(i.ex&&i.ex.kind||''))?'person':'org';
-function ctTabs(){const all=seen().filter(i=>i.sec==='contacts'),n=k=>all.filter(i=>ctKind(i)===k).length;
+/* 联系人和组织的类型可以多选（用“、”连起来存）：有“个人”就算联系人，有别的类型就算组织和部门，两样都有就两边都显示 */
+const CT_PERSON=/个人|联系人|个体|记者本人|志愿者个人/;
+const ctParts=i=>String(i.ex&&i.ex.kind||'').split(/[、，,;；\/|]+/).map(x=>x.trim()).filter(Boolean);
+const ctHas=(i,k)=>{const ps=ctParts(i);if(!ps.length)return k==='org';return k==='person'?ps.some(x=>CT_PERSON.test(x)):ps.some(x=>!CT_PERSON.test(x))};
+const ctKind=i=>ctHas(i,'person')?'person':'org';
+if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest('[data-ckk]');if(!b)return;e.preventDefault();e.stopPropagation();const inp=$('x-kind');if(!inp)return;
+  const ps=inp.value.split(/[、，,;；\/|]+/).map(x=>x.trim()).filter(Boolean),k=b.dataset.ckk,on=ps.includes(k);const nx=on?ps.filter(x=>x!==k):[...ps,k];inp.value=nx.join('、');b.setAttribute('aria-pressed',String(!on))},true);
+if(typeof document!=='undefined')document.addEventListener('input',e=>{if(e.target.id!=='x-kind')return;const ps=e.target.value.split(/[、，,;；\/|]+/).map(x=>x.trim());document.querySelectorAll('[data-ckk]').forEach(b=>b.setAttribute('aria-pressed',String(ps.includes(b.dataset.ckk))))},true);
+function ctTabs(){const all=seen().filter(i=>i.sec==='contacts'),n=k=>all.filter(i=>ctHas(i,k)).length;
   return `<div class="chips" style="margin-bottom:10px">${[['','全部',all.length],['org','组织和部门',n('org')],['person','联系人（个人）',n('person')]].map(([k,l,c])=>`<button type="button" data-ctab="${k}" aria-pressed="${(S.ctab||'')===k}">${l} <span class="small">${c}</span></button>`).join('')}</div>`}
 if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest('[data-ctab]');if(!b)return;e.stopPropagation();S.ctab=b.dataset.ctab;S.fx={};render()},true);

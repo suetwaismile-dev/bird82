@@ -105,7 +105,7 @@ const pinned=sec=>(S.pins[S.me]||[]).includes(sec);
 const edits=it=>it.hist.filter((h,i)=>!(i===0&&h.w==='添加'));
 const seen=()=>S.items.filter(i=>!i.del&&(member()||i.vis==='public'));
 const actions=it=>[{t:'add',by:it.by,at:it.at,w:'添加'},...edits(it).map(h=>({t:'edit',by:h.by,at:h.at,w:h.w})),...it.cmts.map(c=>({t:'cmt',by:c.by,at:c.at,w:'留言：'+c.t})),...it.notes.flatMap(n=>[{t:'cmt',by:n.by,at:n.at,w:'划线'+n.k+'：'+n.t},...n.rep.map(r=>({t:'cmt',by:r.by,at:r.at,w:'回复划线：'+r.t}))])];
-const ACT={add:'添加',edit:'修改',cmt:'留言'};
+const ACT={add:'添加',edit:'修改',cmt:'留言',del:'删除'};
 const lastEd=it=>it.ed||it.at;
 /* 自动摘要：在浏览器里从正文挑最有代表性的一两句，不联网、不花钱 */
 const AUTOSUM={};
@@ -138,7 +138,7 @@ function filtered(sec){
   const q=S.q.trim().toLowerCase();
   let a=seen().filter(i=>i.sec===sec);
   if(sec==='cols'&&S.col)a=a.filter(i=>(i.cols||[]).includes(S.col));
-  if(sec==='contacts'&&S.ctab)a=a.filter(i=>ctKind(i)===S.ctab);
+  if(sec==='contacts'&&S.ctab)a=a.filter(i=>ctHas(i,S.ctab));
   if(q)a=a.filter(i=>text(i).includes(q));
   if(S.topic&&SEC[sec].b===0)a=a.filter(i=>i.topic===S.topic);
   if(S.place)a=a.filter(i=>plc(i)===S.place);
@@ -155,7 +155,7 @@ function filtered(sec){
 function linkBadge(it){const l=(S.linkSt||{})[it.id];if(!l||l.url!==String(it.src||'').trim().split(/\s+/)[0])return '';
   if(l.st==='dead')return `<div class="small" style="color:var(--acc);margin-top:4px">⚠ 链接可能失效了：${esc(l.note)}（${esc(String(l.at).slice(0,10))} 查的）${it.snap?'。还好有网页存档。':'。如果还能打开，记得存一份网页存档。'}</div>`;
   if(l.st==='unsure')return `<div class="small" style="margin-top:4px">${esc(String(l.at).slice(0,10))} 自动检查没打开：${esc(l.note)}</div>`;return ''}
-const tagsHTML=(it,s)=>{const seen1=new Set(),out=[];const add=(t,c='tag')=>{t=String(t||'').trim();if(!t||seen1.has(t))return;seen1.add(t);out.push(`<span class="${c}">${esc(t)}</span>`)};if((S.linkSt||{})[it.id]&&S.linkSt[it.id].st==='dead'&&S.linkSt[it.id].url===String(it.src||'').trim().split(/\s+/)[0])out.push('<span class="tag" title="原始来源的网页可能已经失效">链接失效？</span>');if(it.id<0)out.push('<span class="tag" style="background:var(--acc);color:#fff;border-color:var(--acc)" title="现在没网，存在这台设备上，有网自动上传">等网上传</span>');if(it.vis==='public')out.push(visB('public'));if(it.topic&&s.b===0)add(it.topic,'tag tpk');(it.cols||[]).forEach(c=>add(c,'tag tpk'));const rest=(it.tags||[]).filter(t=>!seen1.has(String(t).trim()));rest.slice(0,3).forEach(t=>add(t));if(rest.length>3)out.push(`<span class="tag more">+${rest.length-3}</span>`);return out.length?`<div class="tgs">${out.join('')}</div>`:''};
+const tagsHTML=(it,s)=>{const seen1=new Set(),out=[];const add=(t,c='tag')=>{t=String(t||'').trim();if(!t||seen1.has(t))return;seen1.add(t);out.push(`<span class="${c}">${esc(t)}</span>`)};if((S.linkSt||{})[it.id]&&S.linkSt[it.id].st==='dead'&&S.linkSt[it.id].url===String(it.src||'').trim().split(/\s+/)[0])out.push('<span class="tag" title="原始来源的网页可能已经失效">链接失效？</span>');if(it.id<0)out.push('<span class="tag" style="background:var(--acc);color:#fff;border-color:var(--acc)" title="现在没网，存在这台设备上，有网自动上传">等网上传</span>');if(it.vis==='public')out.push(visB('public'));if(it.topic&&s.b===0)add(it.topic,'tag tpk');(it.cols||[]).forEach(c=>add(c,'tag tpk'));const rest=sortTags(it.sec,(it.tags||[]).filter(t=>!seen1.has(String(t).trim())));rest.slice(0,3).forEach(t=>add(t));if(rest.length>3)out.push(`<span class="tag more">+${rest.length-3}</span>`);return out.length?`<div class="tgs">${out.join('')}</div>`:''};
 const visB=v=>v==='group'?'<span class="vis g">只给组内</span>':'<span class="vis p">公开</span>';
 const exVal=(k,v)=>k==='priv'?(member()?(v||'无'):'（只给组内看）'):k==='done'?(v?'已完成':'未完成'):v;
 
@@ -231,7 +231,7 @@ function filtersHTML(sec){
   ${fxRows(sec)}
   <div class="fgrid"><label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
   <div class="small" style="margin-bottom:4px">成员（可多选）：点一下“只看”他们添加、修改或留言过的条目，展开后只显示他们的划线和留言；再点一下“排除”他们添加的条目；第三下取消</div><div class="chips">${Object.keys(S.people).map(k=>{const x=fxOf('mem',k)<0;return `<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}" class="${x?'fxno':''}">${S.mem.includes(k)?'✓ ':x?'✕ ':''}${dot(k)}${esc(nm(k))}</button>`}).join('')}</div>
-  <div class="small" style="margin:10px 0 4px">只看这些动作（可多选）</div><div class="chips" style="padding-bottom:12px">${Object.entries(ACT).map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}${n?'<button data-clear="1">清除筛选</button>':''}</div></details>`;
+  <div class="small" style="margin:10px 0 4px">只看这些动作（可多选）</div><div class="chips" style="padding-bottom:12px">${Object.entries(ACT).filter(([k])=>k!=='del').map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}${n?'<button data-clear="1">清除筛选</button>':''}</div></details>`;
 }
 
 const citeOf=it=>{const st=(it.ex.statute||'').trim(),ar=(it.ex.article||'').trim(),body=(it.body||'').replace(/\s+/g,' ').trim();const q=body.length>300?body.slice(0,300)+'……':body;return (st?`《${st.replace(/^《|》$/g,'')}》`:`《${it.title}》`)+(ar?ar:'')+(q?`：「${q}」`:'')};
