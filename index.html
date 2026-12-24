@@ -401,6 +401,7 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .ckbox{margin:8px 0 10px}.ckbox .lab{font-size:.92rem;margin-bottom:2px}
 .tgrp{display:grid;grid-template-columns:5.2em 1fr;gap:6px;align-items:start;margin:0 0 6px}.tgl{padding-top:6px;color:var(--mut)}@media (max-width:600px){.tgrp{grid-template-columns:1fr;gap:2px}.tgl{padding-top:0}}
 .lrb summary{cursor:pointer;list-style:none}.lrb summary::-webkit-details-marker{display:none}.lrl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:8px;max-height:50vh;overflow:auto}
+/* 回收站：按钮放到标题下面，不盖住标题 */.ihead.trh .badges{position:static;display:flex!important;flex-wrap:wrap;gap:6px;justify-content:flex-start!important;margin-top:8px}
 </style>
 </head>
 <body>
@@ -852,7 +853,7 @@ function trashPage(){
   const del=S.items.filter(i=>i.del).sort((a,b)=>b.del.at.localeCompare(a.del.at)),adm=ADMIN.includes(S.me);
   return `<div class="ph"><h1>回收站</h1><p class="desc">删掉的内容先放这里，大家都看得到标题。发布人和管理员能打开内容，30 天内能恢复，过期自动清掉。${adm?'你是管理员，可以恢复任何一条，也可以提前彻底删除。':'只有管理员能提前彻底删除。'}</p><div class="zz">手滑了也不怕，都还在。</div></div>
   ${(()=>{const back=(S.undone||[]).map(find).filter(x=>x&&!x.del).slice(0,8);return back.length?`<div class="note" style="margin-top:12px"><b>刚恢复的</b>${back.map(x=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px"><span>${esc(SEC[x.sec].n)} · ${esc(x.title)}</span><button class="btn acc" type="button" data-goitem="${x.id}">去看看</button></div>`).join('')}</div>`:''})()}
-  <div class="list" style="margin-top:14px">${del.map(i=>`<div class="item"><div class="ihead" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(i.title)}</b><div class="meta">${S.me===i.by||adm?`<span>${esc(SEC[i.sec].n)}</span>`:''}<span>${esc(anm(i.del.by,i))} 删除于 ${esc(i.del.at)}</span><span>还剩 ${daysLeft(i.del)} 天</span></div></div><div class="badges">${S.me===i.by||adm?`<button class="btn ghost" data-tview="${i.id}">看内容</button><button class="btn acc" data-undel="${i.id}">恢复</button>`:'<span class="small">只能看标题，发布人和管理员能打开和恢复</span>'}${adm?`<button class="btn ghost" data-purge="${i.id}">彻底删除</button>`:''}</div></div></div>`).join('')||'<div class="empty"><b>这里干净得可疑。</b><br>回收站是空的</div>'}</div>
+  <div class="list" style="margin-top:14px">${del.map(i=>`<div class="item"><div class="ihead trh" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(i.title)}</b><div class="meta">${S.me===i.by||adm?`<span>${esc(SEC[i.sec].n)}</span>`:''}<span>${esc(anm(i.del.by,i))} 删除于 ${esc(i.del.at)}</span><span>还剩 ${daysLeft(i.del)} 天</span></div></div><div class="badges">${S.me===i.by||adm?`<button class="btn ghost" data-tview="${i.id}">看内容</button><button class="btn ghost" data-undel="${i.id}">恢复</button>`:'<span class="small">只能看标题，发布人和管理员能打开和恢复</span>'}${adm?`<button class="btn acc" data-purge="${i.id}">彻底删除</button>`:''}</div></div></div>`).join('')||'<div class="empty"><b>这里干净得可疑。</b><br>回收站是空的</div>'}</div>
   <p class="small">过了 30 天的内容会在每天备份后自动清掉；备份里还能找回。</p>`;
 }
 function report(){
@@ -1948,7 +1949,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-24 18:43（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-24 18:49（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
