@@ -114,7 +114,7 @@ function secPage(sec){
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 
-const logRow=a=>a.t==='merge'?`<button class="lr" data-goto="${a.it.id}"><span class="k">合并</span><b>${esc(anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${/^合并了/.test(a.w)?esc(a.w.replace(/^合并了/,'把'))+'合进了《'+esc(a.it.title)+'》':esc(a.w.replace(/分出去了$/,'从《'+a.it.title+'》分出去了'))}<span class="small" style="display:block">${esc(a.at)}</span></button>`:a.t==='del'?`<button class="lr" data-p="trash"><span class="k">删除</span><b>${esc(anm(a.by,a.it))}</b> 把「${SEC[a.it.sec].n}」的《${esc(a.it.title)}》移到了回收站<span class="small" style="display:block">${esc(a.at)}</span></button>`:`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
+const logRow=a=>a.t==='merge'?`<button class="lr" data-goto="${a.it.id}"><span class="k">合并</span><b>${esc(anonAct(a)?'匿名发布人':nm(a.by))}</b> 在「${SEC[a.it.sec].n}」${/^合并了/.test(a.w)?esc(a.w.replace(/^合并了/,'把'))+'合进了《'+esc(a.it.title)+'》':esc(a.w.replace(/分出去了$/,'从《'+a.it.title+'》分出去了'))}<span class="small" style="display:block">${esc(a.at)}</span></button>`:a.t==='del'?`<button class="lr" data-p="trash"><span class="k">删除</span><b>${esc(anm(a.by,a.it))}</b> 把「${SEC[a.it.sec].n}」的《${esc(a.it.title)}》移到了回收站<span class="small" style="display:block">${esc(a.at)}</span></button>`:`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
 function homePage(){
   const ps=seen(),recent=ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
   const lv=S.last[S.me]||'',neu=member()?ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
@@ -130,14 +130,14 @@ function homePage(){
 function logPage(){
   /* 动态：添加、修改、留言、划线、回复，还有移到回收站（回收站里的只露标题）。
      一个人几分钟内连着做了一大批同样的事（比如导入、多选删除），合成一行，点开看清单，免得把别的动态挤下去 */
-  const okMem=a=>(!S.mem.length||(S.mem.includes(a.by)&&!isAnonBy(a.by,a.it)))&&(!S.act.length||S.act.includes(a.t));
+  const okMem=a=>(!S.mem.length||(S.mem.includes(a.by)&&!anonAct(a)))&&(!S.act.length||S.act.includes(a.t));
   const live=seen().flatMap(i=>actions(i).map(a=>({...a,it:i})));
   const gone=member()?S.items.filter(i=>i.del&&i.id>0&&!(i.ex&&i.ex.mergedInto)).map(i=>({t:'del',by:i.del.by,at:i.del.at||'',w:'移到回收站',it:i})):[];
   const rows=[...live,...gone].filter(okMem).sort((a,b)=>b.at.localeCompare(a.at));
   const mins=s=>{const d=new Date(String(s).replace(' ','T')+':00');return isNaN(d)?0:d.getTime()/60000};
   const kind=a=>a.t+'|'+a.by+'|'+(a.t==='edit'?a.w.slice(0,8):'');
-  const out=[];for(let k=0;k<rows.length;){const a=rows[k];if(a.it.anon&&a.by===a.it.by){out.push(a);k++;continue}
-    let e=k+1;while(e<rows.length&&kind(rows[e])===kind(a)&&!(rows[e].it.anon&&rows[e].by===rows[e].it.by)&&mins(rows[e-1].at)-mins(rows[e].at)<=3)e++;
+  const out=[];for(let k=0;k<rows.length;){const a=rows[k];if(anonAct(a)){out.push(a);k++;continue}
+    let e=k+1;while(e<rows.length&&kind(rows[e])===kind(a)&&!anonAct(rows[e])&&mins(rows[e-1].at)-mins(rows[e].at)<=3)e++;
     if(e-k>=4)out.push({batch:rows.slice(k,e)});else for(let x=k;x<e;x++)out.push(rows[x]);k=e}
   return `<div class="ph"><h1>动态</h1><p class="desc">全部栏目里谁添加、修改、留言、删除了什么，最新的在上面。</p><div class="zz">大家都在努力呢。</div></div>
   <div class="tools" style="display:grid;gap:8px"><div class="chips">${Object.keys(S.people).map(k=>`<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}">${dot(k)}${esc(nm(k))}</button>`).join('')}</div><div class="chips">${Object.entries(ACT).map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}</div></div>

@@ -42,13 +42,16 @@ function dupFor(sec,v,pf){const t=dupTitle(v.title),TB=t.length>=4?dupBig(t):nul
 /* 表单里提醒：第一次点“添加”时有可能重复的，就先在表单底下列出来，再点一次才真的添加 */
 function dupCheckForm(sec,v,pf){if(S._dupOk)return true;const c=dupFor(sec,v,pf);if(!c.length)return true;
   const box=$('fDup')||($('shB').insertAdjacentHTML('beforeend','<div id="fDup"></div>'),$('fDup'));
-  box.innerHTML=`<div class="note dupw"><b>可能已经有人加过了</b><div class="small" style="margin:2px 0 6px">下面这些和你填的很像。确定不是同一份的话，点“照样添加”。</div>${c.map(({i,why})=>`<div class="dupc"><a href="#/item/${i.id}" target="_blank" rel="noopener">${esc(SEC[i.sec].n)}《${esc(i.title)}》</a><div class="small">${esc(anm(i.by,i))} · ${esc(i.at)} · ${why.map(esc).join('、')}</div><div class="dupbtns"><button type="button" class="btn ghost" data-dupadd="${i.id}">添加后合并到这条</button></div></div>`).join('')}
+  box.innerHTML=`<div class="note dupw"><b>可能已经有人加过了</b><div class="small" style="margin:2px 0 6px">下面这些和你填的很像。确定不是同一份的话，点“照样添加”。</div>${c.map(({i,why})=>`<div class="dupc"><a href="#/item/${i.id}" target="_blank" rel="noopener">《${esc(i.title)}》</a><div class="small">${esc(SEC[i.sec].n)} · No.${String(i.id).padStart(4,'0')} · ${esc(anm(i.by,i))} · ${esc(i.at)} · ${why.map(esc).join('、')}</div><div class="dupbtns"><button type="button" class="btn ghost" data-dupadd="${i.id}">添加后合并到这条</button></div></div>`).join('')}
     <div class="dupbtns"><button type="button" class="btn" id="dupGo">照样添加</button></div></div>`;
   box.scrollIntoView({block:'center'});
   const go=m=>{S._dupOk=true;S._mergeAfter=m||0;$('fOk').click()};
   $('dupGo').onclick=()=>go(0);box.querySelectorAll('[data-dupadd]').forEach(b=>b.onclick=()=>go(+b.dataset.dupadd));
   return false}
 
+/* 匿名：合并的人正好是其中一条的匿名发布人，就不写他的名字 */
+const mergeWho=(by,...its)=>its.some(it=>it&&isAnonBy(by,it))?'匿名发布人':nm(by);
+function anonAct(a){if(isAnonBy(a.by,a.it))return true;if(a.t!=='merge')return false;const n=+((String(a.w).match(/No\.(\d+)/)||[])[1]||0);return !!n&&isAnonBy(a.by,find(n))}
 /* 疑似重复页 */
 let MERGES=null;
 async function mergesLoad(){try{const r=await sb.from('item_merges').select('*').order('id',{ascending:false}).limit(100);if(r.error)throw r.error;MERGES=r.data||[]}catch(e){MERGES=false}if(S.page==='dups'||S.page==='trash')render()}
@@ -61,18 +64,20 @@ function dupsPage(){if(!member())return '<div class="empty">只有组员能看</
   <div class="list">${ps.slice(0,60).map((p,k)=>`<div class="item dupp"><div class="dupwhy">${p.why.map(w=>`<span class="tag">${esc(w)}</span>`).join('')}</div><div class="dupab">${card(p.a)}${card(p.b)}</div>
     <div class="dupbtns"><button type="button" class="btn acc" data-dupm="${p.a.id}|${p.b.id}">看看怎么合并</button><button type="button" class="btn ghost" data-dupnot="${p.a.id}|${p.b.id}">不是重复</button></div></div>`).join('')}</div>
   ${ps.length>60?`<p class="small">先显示 60 对，处理完会再出来。</p>`:''}
-  ${recent.length?`<h2 style="margin-top:22px">最近合并的</h2><div class="list">${recent.map(g=>{const m=S.items.find(i=>i.id===g.main_id),o=S.items.find(i=>i.id===g.other_id);return `<div class="item"><div>${esc(nm(g.merged_by))} 把《${esc(o?o.title:'No.'+g.other_id)}》合进了《${esc(m?m.title:'No.'+g.main_id)}》</div><div class="small">${esc(fmt(g.merged_at))}</div>${canUnmerge(g)?`<div class="dupbtns"><button type="button" class="btn ghost" data-unmerge="${g.id}">撤销合并</button></div>`:''}</div>`}).join('')}</div>`:''}`}
+  ${recent.length?`<h2 style="margin-top:22px">最近合并的</h2><div class="list">${recent.map(g=>{const m=S.items.find(i=>i.id===g.main_id),o=S.items.find(i=>i.id===g.other_id);return `<div class="item"><div>${esc(mergeWho(g.merged_by,o,m))} 把《${esc(o?o.title:'No.'+g.other_id)}》合进了《${esc(m?m.title:'No.'+g.main_id)}》</div><div class="small">${esc(fmt(g.merged_at))}</div>${canUnmerge(g)?`<div class="dupbtns"><button type="button" class="btn ghost" data-unmerge="${g.id}">撤销合并</button></div>`:''}</div>`}).join('')}</div>`:''}`}
 
 /* 合并：两条并排看，选一条为主 */
 function mergeSheet(aId,bId,mainId){const A=find(aId),B=find(bId);if(!A||!B){toast('这条资料已经不在了');return}
   const size=it=>(it.body||'').length+it.files.length*500+it.cmts.length*200+it.notes.length*200;
   const M=find(mainId||(size(B)>size(A)?bId:aId)),O=M===A?B:A;
   const col=(it,main)=>`<div class="mcol${main?' mmain':''}"><div class="small">${main?'留下（主条目）':'合进去后放进回收站'}</div><b>${esc(it.title)}</b><div class="small">${esc(SEC[it.sec].n)} · ${esc(anm(it.by,it))} · ${esc(it.at)}</div>
-    <div class="small">附件 ${it.files.length} · 留言 ${it.cmts.length} · 划线 ${it.notes.length} · 标签 ${it.tags.length}</div>${it.sum?`<p class="small" style="margin:4px 0 0">${esc(it.sum.slice(0,120))}</p>`:''}${it.body?`<p class="small mbody">${esc(it.body.slice(0,160))}${it.body.length>160?'……':''}</p>`:''}</div>`;
+    <div class="small">${it.vis==='public'?'公开':'只给组内'}${it.anon?' · 匿名发布':''} · 附件 ${it.files.length} · 留言 ${it.cmts.length} · 划线 ${it.notes.length} · 标签 ${it.tags.length}</div>${it.sum?`<p class="small" style="margin:4px 0 0">${esc(it.sum.slice(0,120))}</p>`:''}${it.body?`<p class="small mbody">${esc(it.body.slice(0,160))}${it.body.length>160?'……':''}</p>`:''}</div>`;
+  const vn=v=>v==='public'?'公开':'只给组内';
+  const visNote=M.vis!==O.vis?`<div class="mvis">· “谁能看”不一样：《${esc(M.vis==='group'?M.title:O.title)}》只给组内。合并后《${esc(M.title)}》会是“只给组内”（原来是${vn(M.vis)}），免得组内的内容变成公开。撤销合并会改回来</div>`:'';
   sheet('把这两条合成一条',`<div class="mgrid">${col(M,true)}${col(O,false)}</div>
     <div class="note" style="margin-top:10px">合并以后：
       <div>· 《${esc(O.title)}》的附件、留言、划线、标签、关联都搬到《${esc(M.title)}》里</div>
-      <div>· 它的摘要和正文接在《${esc(M.title)}》正文后面，写明“合并自”谁的哪一条</div>
+      <div>· 它的摘要和正文接在《${esc(M.title)}》正文后面，写明合并自谁的哪一条${O.anon?'（它是匿名发布的，不写名字）':''}</div>${visNote}
       <div>· 指向它的关联、线索板上的卡片、大家的收藏都改成指向《${esc(M.title)}》</div>
       <div>· 它本身放进回收站。合错了，30 天内你、它的发布人或管理员都能撤销合并</div></div>`,
     `<button class="btn ghost" id="mgSw">换一下主条目</button><button class="btn ghost" id="mgNo">取消</button><button class="btn acc" id="mgOk">合并</button>`);
