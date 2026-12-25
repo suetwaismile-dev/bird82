@@ -114,7 +114,7 @@ function secPage(sec){
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 
-const logRow=a=>a.t==='del'?`<button class="lr" data-p="trash"><span class="k">删除</span><b>${esc(anm(a.by,a.it))}</b> 把「${SEC[a.it.sec].n}」的《${esc(a.it.title)}》移到了回收站<span class="small" style="display:block">${esc(a.at)}</span></button>`:`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
+const logRow=a=>a.t==='merge'?`<button class="lr" data-goto="${a.it.id}"><span class="k">合并</span><b>${esc(anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${/^合并了/.test(a.w)?esc(a.w.replace(/^合并了/,'把'))+'合进了《'+esc(a.it.title)+'》':esc(a.w.replace(/分出去了$/,'从《'+a.it.title+'》分出去了'))}<span class="small" style="display:block">${esc(a.at)}</span></button>`:a.t==='del'?`<button class="lr" data-p="trash"><span class="k">删除</span><b>${esc(anm(a.by,a.it))}</b> 把「${SEC[a.it.sec].n}」的《${esc(a.it.title)}》移到了回收站<span class="small" style="display:block">${esc(a.at)}</span></button>`:`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
 function homePage(){
   const ps=seen(),recent=ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
   const lv=S.last[S.me]||'',neu=member()?ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
@@ -132,7 +132,7 @@ function logPage(){
      一个人几分钟内连着做了一大批同样的事（比如导入、多选删除），合成一行，点开看清单，免得把别的动态挤下去 */
   const okMem=a=>(!S.mem.length||(S.mem.includes(a.by)&&!isAnonBy(a.by,a.it)))&&(!S.act.length||S.act.includes(a.t));
   const live=seen().flatMap(i=>actions(i).map(a=>({...a,it:i})));
-  const gone=member()?S.items.filter(i=>i.del&&i.id>0).map(i=>({t:'del',by:i.del.by,at:i.del.at||'',w:'移到回收站',it:i})):[];
+  const gone=member()?S.items.filter(i=>i.del&&i.id>0&&!(i.ex&&i.ex.mergedInto)).map(i=>({t:'del',by:i.del.by,at:i.del.at||'',w:'移到回收站',it:i})):[];
   const rows=[...live,...gone].filter(okMem).sort((a,b)=>b.at.localeCompare(a.at));
   const mins=s=>{const d=new Date(String(s).replace(' ','T')+':00');return isNaN(d)?0:d.getTime()/60000};
   const kind=a=>a.t+'|'+a.by+'|'+(a.t==='edit'?a.w.slice(0,8):'');
@@ -143,7 +143,7 @@ function logPage(){
   <div class="tools" style="display:grid;gap:8px"><div class="chips">${Object.keys(S.people).map(k=>`<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}">${dot(k)}${esc(nm(k))}</button>`).join('')}</div><div class="chips">${Object.entries(ACT).map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}</div></div>
   <div class="log">${out.slice(0,300).map(r=>r.batch?logBatch(r.batch):logRow(r)).join('')||'<div class="empty"><b>风平浪静。</b><br>没有符合条件的动态</div>'}${out.length>300?'<p class="small">只显示最近 300 条动态。</p>':''}</div>`;
 }
-const logBatch=g=>{const a=g[0],by={};g.forEach(x=>{const n=SEC[x.it.sec].n;by[n]=(by[n]||0)+1});const verb=a.t==='add'?'添加了':a.t==='del'?'移到回收站':a.t==='cmt'?'留言':'修改了';
+const logBatch=g=>{const a=g[0],by={};g.forEach(x=>{const n=SEC[x.it.sec].n;by[n]=(by[n]||0)+1});const verb=a.t==='add'?'添加了':a.t==='merge'?'合并了':a.t==='del'?'移到回收站':a.t==='cmt'?'留言':'修改了';
   return `<details class="lr lrb"><summary><span class="k">${ACT[a.t]}</span><b>${esc(anm(a.by,a.it))}</b> 一次${verb} ${g.length} 条${a.t==='edit'?'（'+esc(a.w.replace(/\n[\s\S]*/,'').slice(0,30))+'）':''}：${Object.entries(by).map(([n,c])=>esc(n)+' '+c).join('、')}<span class="small" style="display:block">${esc(g[g.length-1].at)}${g[g.length-1].at!==a.at?' — '+esc(a.at.slice(11)):''} · 点开看是哪些</span></summary>
     <div class="lrl">${g.map(x=>`<button type="button" class="exp" ${x.t==='del'?'data-p="trash"':`data-goto="${x.it.id}"`}>${esc(SEC[x.it.sec].n)}《${esc(x.it.title)}》</button>`).join('')}</div></details>`};
 function mapPage(){
@@ -177,11 +177,12 @@ function boardPage(){
 function bLinkPair(a,b){const A=find(a),B=find(b);if(!A||!B){toast('这条资料已经不在了');return}if(A.links.includes(b)||B.links.includes(a)){toast('这两条早就连上了');return}A.links.push(b);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上连到《'+B.title+'》'});A.ed=nowStr();toast('红线拉好了：《'+A.title+'》↔《'+B.title+'》')}
 const daysLeft=d=>{const t=new Date(d.at.replace(' ','T')+':00');return Math.max(0,30-Math.floor((Date.now()-t)/864e5))};
 function trashPage(){
+  if(member()&&MERGES===null&&typeof mergesLoad==='function')mergesLoad();
   if(!member())return '<div class="empty">只有组员能看回收站</div>';
   const del=S.items.filter(i=>i.del).sort((a,b)=>b.del.at.localeCompare(a.del.at)),adm=ADMIN.includes(S.me);
   return `<div class="ph"><h1>回收站</h1><p class="desc">删掉的内容先放这里，大家都看得到标题。发布人和管理员能打开内容，30 天内能恢复，过期自动清掉。${adm?'你是管理员，可以恢复任何一条，也可以提前彻底删除。':'只有管理员能提前彻底删除。'}</p><div class="zz">手滑了也不怕，都还在。</div></div>
   ${(()=>{const back=(S.undone||[]).map(find).filter(x=>x&&!x.del).slice(0,8);return back.length?`<div class="note" style="margin-top:12px"><b>刚恢复的</b>${back.map(x=>`<div style="display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:6px"><span>${esc(SEC[x.sec].n)} · ${esc(x.title)}</span><button class="btn acc" type="button" data-goitem="${x.id}">去看看</button></div>`).join('')}</div>`:''})()}
-  <div class="list" style="margin-top:14px">${del.map(i=>`<div class="item"><div class="ihead trh" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(i.title)}</b><div class="meta">${S.me===i.by||adm?`<span>${esc(SEC[i.sec].n)}</span>`:''}<span>${esc(anm(i.del.by,i))} 删除于 ${esc(i.del.at)}</span><span>还剩 ${daysLeft(i.del)} 天</span></div></div><div class="badges">${S.me===i.by||adm?`<button class="btn ghost" data-tview="${i.id}">看内容</button><button class="btn ghost" data-undel="${i.id}">恢复</button>`:'<span class="small">只能看标题，发布人和管理员能打开和恢复</span>'}${adm?`<button class="btn acc" data-purge="${i.id}">彻底删除</button>`:''}</div></div></div>`).join('')||'<div class="empty"><b>这里干净得可疑。</b><br>回收站是空的</div>'}</div>
+  <div class="list" style="margin-top:14px">${del.map(i=>`<div class="item"><div class="ihead trh" style="grid-template-columns:minmax(0,1fr) auto"><div><b>${esc(i.title)}</b><div class="meta">${S.me===i.by||adm?`<span>${esc(SEC[i.sec].n)}</span>`:''}<span>${esc(anm(i.del.by,i))} 删除于 ${esc(i.del.at)}</span><span>还剩 ${daysLeft(i.del)} 天</span>${i.ex&&i.ex.mergedInto?`<span>合并进了《${esc((find(i.ex.mergedInto)||{}).title||'No.'+i.ex.mergedInto)}》</span>`:''}</div></div><div class="badges">${(()=>{const g=(MERGES||[]).find(g=>g.other_id===i.id&&!g.undone_at);return g&&canUnmerge(g)?`<button class="btn ghost" data-unmerge="${g.id}">撤销合并</button>`:''})()}${S.me===i.by||adm?`<button class="btn ghost" data-tview="${i.id}">看内容</button><button class="btn ghost" data-undel="${i.id}">恢复</button>`:'<span class="small">只能看标题，发布人和管理员能打开和恢复</span>'}${adm?`<button class="btn acc" data-purge="${i.id}">彻底删除</button>`:''}</div></div></div>`).join('')||'<div class="empty"><b>这里干净得可疑。</b><br>回收站是空的</div>'}</div>
   <p class="small">过了 30 天的内容会在每天备份后自动清掉；备份里还能找回。</p>`;
 }
 function report(){
@@ -236,7 +237,7 @@ function render(){
   $('side').innerHTML=navHTML();
   $('acct').textContent=ME?ME.name:SESSION?'加入小组':'登录';
   $('gq').value=S.gq;
-  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
+  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='dups'?dupsPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
   if(!member()&&S.page==='home')$('main').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${SESSION?'你已经登录，再输入加入码就能看到组内资料。':'你还没登录，现在只能看公开的内容。'}</span><button class="btn acc" data-login="1">${SESSION?'输入加入码':'登录或注册'}</button></div>`);
   if($('sort'))$('sort').value=S.sort;
   $('hlBtn').style.display='none';
@@ -255,7 +256,7 @@ const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic=
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
-  const s=SEC[sec],d=it||I(sec,{by:S.me});if(!it)uid--;
+  const s=SEC[sec],d=it||I(sec,{by:S.me});if(!it)uid--;S._dupOk=false;S._mergeAfter=0;
   const f=(id,l,v,t='text')=>`<label>${l}<input type="${t}" id="${id}" value="${esc(v)}"></label>`;
   sheet(it?'修改':'添加到「'+s.n+'」',`
   <div><div class="sec">附件（任何类型，可以放好几个）</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><label class="btn ghost" style="display:grid;place-items:center;min-height:56px;font-size:16px;color:var(--ink)">拍照<input type="file" id="fCam" accept="image/*" capture="environment" hidden></label><label class="btn ghost" style="display:grid;place-items:center;min-height:56px;font-size:16px;color:var(--ink)">选文件<input type="file" id="fF" multiple hidden></label></div>
@@ -313,6 +314,7 @@ function form(sec,it){
     if(sec==='timeline'){const sp=readSp();if(sp.length){v.ex.sp=sp;v.ex.species=spText(sp);const k=sp.filter(r=>r.c!=null);if(k.length)v.ex.count=String(k.reduce((a,r)=>a+r.c,0));else delete v.ex.count}else{delete v.ex.sp;v.ex.species='';delete v.ex.count}
       ['who','from'].forEach(k=>{const x=$('x-'+k);if(!x)return;v.ex[k]=x.value==='__o'?$('x-'+k+'-o').value.trim():x.value})}
     if(!v.title.trim()){toast('证物还没贴标签：标题要填');$('fT').focus();return}
+    if(!it&&typeof dupCheckForm==='function'&&!dupCheckForm(sec,v,pf))return;
     const ok=$('fOk');ok.disabled=true;ok.textContent='保存中……';
     const upAll=async id=>{for(const [k,[g,file]] of ups.entries()){ok.textContent=`上传附件 ${k+1}/${ups.length}……`;const u=await uploadFile(id,file,g.clean,v=>{ok.textContent=`上传附件 ${k+1}/${ups.length}（${Math.round(v*100)}%）`});g.vers=[{...g.vers[0],...u}];g._src=file}};
     const fail=err=>{ok.disabled=false;ok.textContent=it?'保存修改':'添加';toast('没存上：'+(err.message||err))};
@@ -328,7 +330,7 @@ function form(sec,it){
     const keepLocal=msg=>{n.files=v.files;obNew(n,ups);S.open[n.id]=true;close();render();toast(msg)};
     if(offline()){keepLocal('没网：先存在这台设备上，有网会自动上传');return}
     let ins=false;try{await insertItem(n);ins=true;n.files=v.files;await upAll(n.id)}catch(err){if(isNetErr(err)){if(!ins){keepLocal('网不好：先存在这台设备上，有网会自动上传');return}n.files=v.files;const rest=ups.filter(([g])=>!g.vers[0].a);if(rest.length)obAdd(n,rest);if(!S.items.includes(n))S.items.push(n);S.open[n.id]=true;close();render();queueSync();toast('资料存上了，附件等网好了自动上传');return}if(ins){n.files=v.files.filter(f=>f.vers[0].a);if(!S.items.includes(n))S.items.push(n);S.open[n.id]=true;close();render();toast('资料已经存上了，但有附件没传上（'+(err.message||err)+'）。打开这条点修改，可以再加附件');return}fail(err);return}
-    S.items.push(n);S.open[n.id]=true;close();render();toast('证据已入档！');if(wantSnap)snapPage(n,true);
+    S.items.push(n);S.open[n.id]=true;close();render();toast('证据已入档！');if(S._mergeAfter){const m=S._mergeAfter;S._mergeAfter=0;setTimeout(()=>mergeSheet(m,n.id,m),350)}if(wantSnap)snapPage(n,true);
   };
 }
 

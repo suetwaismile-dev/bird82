@@ -85,7 +85,7 @@ function mergeCases(list){let add=0,upd=0;S.cases=S.cases||[];
 function matchCases(v){const ids=[],unknown=[];for(const n of splitCase(v)){const c=(S.cases||[]).find(x=>caseNames(x).includes(n));if(c){if(!ids.includes(c.id))ids.push(c.id)}else unknown.push(n)}return {ids,unknown}}
 const junk=f=>/^(\.|~\$)|^(Thumbs\.db|desktop\.ini)$/i.test(f.name);
 function cmpText(rows,M){return `表里 ${rows.length} 条，写到的附件 ${M.names.length} 个；选的附件 ${M.use.length+M.ignored.length} 个。\n自动配上：${M.map.size} 个；${M.already&&M.already.length?`已经在 app 里（以前导过，不用再选）：${M.already.length} 个；`:''}没配上：${M.missing.length} 个；选了但表里没写到：${M.extra.length} 个`+(M.ignored.length?`；按你说的不导入：${M.ignored.length} 个。`:'。')}
-async function runImport(xf,log,files,picks){
+async function runImport(xf,log,files,picks){const BEFORE=new Set(S.items.map(i=>i.id));
   const rows=await parseBook(xf);const M=buildMatch(rows,files||[],picks||{});
   const have=new Set(S.items.map(i=>i.sec+'\u0000'+i.title));
   const LANG={'英文':'en','日文':'ja','其他外文':'other'};
@@ -134,6 +134,7 @@ async function runImport(xf,log,files,picks){
   progUI(null);render();
   if(caseFilled){P.phase=`正在把补上的案件存进去（${caseFilled} 条），可能要一两分钟……`;progUI(P);log(P.phase);try{await runSync()}catch(e){console.error(e)}P.phase='';progUI(null)}
   log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+(caseMsg?caseMsg+`\n`:'')+(caseFilled?`给已经导过的 ${caseFilled} 条补上了案件。\n`:'')+(caseUnknown.size?`案件名单里没有的名字（先放进了标签，管理员在“案件”页加上以后会自动算进去）：${[...caseUnknown].map(([n,k])=>n+(k>1?'（'+k+' 条）':'')).join('、')}\n`:'')+`\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n选的附件里没找到的（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
+  try{const nw=new Set(S.items.filter(i=>!BEFORE.has(i.id)).map(i=>i.id));const dn=nw.size&&typeof dupPairs==='function'?dupPairs().filter(p=>nw.has(p.a.id)||nw.has(p.b.id)).length:0;if(dn)log(IMPORT.log+`\n\n这次新加的里面，有 ${dn} 对可能和已有资料重复（网页、附件或标题对得上），可以去“疑似重复”里看看要不要合并。`)}catch(e){console.error(e)}
   IMPORT.failed=failed.length;setTimeout(textWorker,500);return stopped?[]:M.extra;
 }
 const IMPORT={cancel:false,running:false,failed:0};

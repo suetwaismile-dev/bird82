@@ -88,3 +88,10 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .tgrp{display:grid;grid-template-columns:5.2em 1fr;gap:6px;align-items:start;margin:0 0 6px}.tgl{padding-top:6px;color:var(--mut)}@media (max-width:600px){.tgrp{grid-template-columns:1fr;gap:2px}.tgl{padding-top:0}}
 .lrb summary{cursor:pointer;list-style:none}.lrb summary::-webkit-details-marker{display:none}.lrl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:8px;max-height:50vh;overflow:auto}
 /* 回收站：按钮放到标题下面，不盖住标题 */.ihead.trh .badges{position:static;display:flex!important;flex-wrap:wrap;gap:6px;justify-content:flex-start!important;margin-top:8px}
+/* 查重和合并 */
+.dupw{margin-top:10px}.dupc{padding:6px 0;border-top:1px dashed var(--line)}.dupc:first-of-type{border-top:0}
+.dupwhy{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.dupab{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dupi{background:var(--soft);border-radius:10px;padding:8px 10px;min-width:0}
+.dupt{font-weight:700;text-align:left;font-size:inherit;display:block;margin:2px 0}.dups{margin-top:2px;color:var(--mut)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mcol{border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}.mcol.mmain{border:2px solid var(--acc)}.mbody{white-space:pre-wrap;margin:4px 0 0;color:var(--mut)}
+@media (max-width:600px){.dupab,.mgrid{grid-template-columns:1fr}}
+.dupbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
