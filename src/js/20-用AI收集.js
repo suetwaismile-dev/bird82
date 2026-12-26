@@ -138,15 +138,15 @@ function aiCheck(r,k,all){const o=r.o,sec=secByName(o[CN('sec')]),w=[...(r.w||[]
 function aiCheckAll(){(S.aiRows||[]).forEach((r,k,a)=>{if(!r.done)aiCheck(r,k,a)})}
 const AI_ST={new:['新的','positive'],dup:['可能重复','attention'],chk:['待核对','attention'],chg:['旧条目变动','neutral']};
 const aiSafeUrl=u=>/^https?:\/\/[^\s"'<>]+$/i.test(String(u||'').trim())?String(u).trim():'';
-function aiRowHTML(r,k){const o=r.o,u=aiSafeUrl(o[CN('src')]),f=(key,wide)=>{const n=CN(key);return `<label class="${wide?'aiw':''}">${esc(n)}<input type="text" data-air="${k}" data-f="${esc(n)}" value="${esc(o[n]||'')}"></label>`};
+function aiRowHTML(r,k){const o=r.o,u=aiSafeUrl(o[CN('src')]),f=(key,wide)=>{const n=CN(key);return `<label class="${wide===3?'aiw3':wide?'aiw':''}">${esc(n)}<input type="text" data-air="${k}" data-f="${esc(n)}" value="${esc(o[n]||'')}"></label>`};
   return `<div class="item airow ai-${r.st}${r.chk?' on':''}"><div class="airh"><label class="chk"><input type="checkbox" data-aichk="${k}"${r.chk?' checked':''}${r.block.length?' disabled':''}> 第 ${k+1} 条</label><span class="tag aist-${r.st}">${AI_ST[r.st][0]}</span>${o[CN('who')]?`<span class="small">${esc(o[CN('who')])}${o[CN('task')]?' · 第 '+esc(o[CN('task')])+' 项':''}</span>`:''}</div>
     ${r.block.map(x=>`<div class="aib">${esc(x)}</div>`).join('')}${r.warn.map(x=>`<div class="aiwn">${esc(x)}</div>`).join('')}
     ${r.st==='chg'?`<div class="aiwn">AI 说这是旧条目变动，不会自动改库。${r.old?`<a href="#/item/${r.old.id}" target="_blank" rel="noopener">去看《${esc(r.old.title)}》</a>，要改就在那条里改。`:''}</div>`:''}
     ${r.like.length?`<div class="ailike">像这些：${r.like.map(x=>x.it?`<a href="#/item/${x.it.id}" target="_blank" rel="noopener">《${esc(x.it.title)}》</a><span class="small">（${esc(SEC[x.it.sec].n)} · No.${String(x.it.id).padStart(4,'0')} · ${esc(x.why)}）</span>`:`<span class="small">${esc(x.why)}</span>`).join('、')}</div>`:''}
-    <div class="aigrid"><label>栏目<select data-air="${k}" data-f="${esc(CN('sec'))}"><option value="">请选</option>${AI_SECS.map(s=>`<option${r.sec===s?' selected':''}>${esc(SEC[s].n)}</option>`).join('')}</select></label>${f('title',1)}${f('sum',1)}
-      <label class="aiw">${esc(CN('src'))}<input type="text" data-air="${k}" data-f="${esc(CN('src'))}" value="${esc(o[CN('src')]||'')}">${u?`<a class="small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打开看看</a>`:''}</label>${f('d1')}${f('place')}${f('cat')}${f('tags')}</div>
+    <div class="aigrid"><label>栏目<select data-air="${k}" data-f="${esc(CN('sec'))}"><option value="">请选</option>${AI_SECS.map(s=>`<option${r.sec===s?' selected':''}>${esc(SEC[s].n)}</option>`).join('')}</select></label>${f('title',3)}
+      <label class="aiw">${esc(CN('src'))}<input type="text" data-air="${k}" data-f="${esc(CN('src'))}" value="${esc(o[CN('src')]||'')}">${u?`<a class="small" href="${esc(u)}" target="_blank" rel="noopener noreferrer">打开看看</a>`:''}</label><label class="aiw">${esc(CN('quote'))}<textarea data-air="${k}" data-f="${esc(CN('quote'))}" rows="2">${esc(o[CN('quote')]||'')}</textarea></label>${f('sum',1)}${f('d1')}${f('place')}${f('cat')}${f('tags')}</div>
     <details class="aimore"><summary>更多</summary><div class="aigrid">${f('d2')}${f('species')}${f('count')}${f('statute',1)}${f('article')}${f('pub',1)}
-      <label class="aiw">${esc(CN('body'))}<textarea data-air="${k}" data-f="${esc(CN('body'))}" rows="4">${esc(o[CN('body')]||'')}</textarea></label><label class="aiw">${esc(CN('quote'))}<textarea data-air="${k}" data-f="${esc(CN('quote'))}" rows="2">${esc(o[CN('quote')]||'')}</textarea></label></div></details></div>`}
+      <label class="aiw">${esc(CN('body'))}<textarea data-air="${k}" data-f="${esc(CN('body'))}" rows="4">${esc(o[CN('body')]||'')}</textarea></label></div></details></div>`}
 
 /* ---------- 入库 ---------- */
 function aiItem(r){const o=r.o,sec=r.sec,v=k=>col(o,k),ex={};
