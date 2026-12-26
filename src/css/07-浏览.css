@@ -88,16 +88,14 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .tgrp{display:grid;grid-template-columns:5.2em 1fr;gap:6px;align-items:start;margin:0 0 6px}.tgl{padding-top:6px;color:var(--mut)}@media (max-width:600px){.tgrp{grid-template-columns:1fr;gap:2px}.tgl{padding-top:0}}
 .lrb summary{cursor:pointer;list-style:none}.lrb summary::-webkit-details-marker{display:none}.lrl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:8px;max-height:50vh;overflow:auto}
 /* 回收站：按钮放到标题下面，不盖住标题 */.ihead.trh .badges{position:static;display:flex!important;flex-wrap:wrap;gap:6px;justify-content:flex-start!important;margin-top:8px}
-/* 查重和合并 */
+/* 重复提醒 */
 .dupw{margin-top:10px}.dupc{padding:6px 0;border-top:1px dashed var(--line)}.dupc:first-of-type{border-top:0}
 .dupwhy{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.dupab{display:grid;grid-template-columns:1fr 1fr;gap:10px}.dupi{background:var(--soft);border-radius:10px;padding:8px 10px;min-width:0}
 .dupt{font-weight:700;text-align:left;font-size:inherit;display:block;margin:2px 0}.dups{margin-top:2px;color:var(--mut)}
-.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mcol{border:1px solid var(--line);border-radius:12px;padding:10px;min-width:0}.mcol.mmain{border:2px solid var(--acc)}.mbody{white-space:pre-wrap;margin:4px 0 0;color:var(--mut)}
-@media (max-width:600px){.dupab,.mgrid{grid-template-columns:1fr}}
+@media (max-width:600px){.dupab{grid-template-columns:1fr}}
 .dupbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .item.dupp{padding:12px}.dupt{padding:0;background:none;min-height:0;border-radius:0;color:var(--ink)}
 .dupc a{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:3px}
-.mvis{color:var(--acc);margin-top:2px}
 .dupw .btn.ghost{border:1px solid var(--line);background:var(--card,transparent)}
 .aibtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .aibox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--card,transparent)}
@@ -105,4 +103,14 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .aiskip{margin-top:8px}.aiskip summary{cursor:pointer;color:var(--acc)}.aisk{margin-top:4px}
 .aipv{margin-top:10px}.aipv summary{cursor:pointer}.aipre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.55;max-height:55vh;overflow:auto;background:var(--soft);border-radius:10px;padding:10px;margin:8px 0 0}
 .aig{padding:0;background:none;min-height:0;text-decoration:underline;text-decoration-color:var(--acc);font-size:inherit}
-.aiopt{border-style:dashed}.aitk{margin-top:8px;display:grid;gap:6px}.aitr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px}
+.aitr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;border-top:1px dashed var(--line);padding:6px 0 0;margin-top:6px}
+/* 用 AI 收集 */
+.dupg{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+#aiPaste{width:100%;margin-top:8px;font-size:14px}
+.aiout{margin-top:8px}.aiprob{margin-top:10px;border-left:3px solid var(--acc);padding-left:10px}.airaw{font-family:ui-monospace,monospace;color:var(--mut);word-break:break-all}
+.airow{padding:12px}.airow.on{border-color:var(--acc)}.airh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:6px}.airh .chk{margin:0;font-weight:700}
+.aist-new{background:var(--accs);color:var(--lock)}.aist-dup,.aist-chk{border:1px solid var(--acc);color:var(--acc)}
+.aib{color:var(--acc);font-weight:700;margin:2px 0}.aiwn{color:var(--mut);font-size:13px;margin:2px 0}.aiwn::before{content:'· '}.ailike{font-size:13px;margin:4px 0}.ailike a,.aiwn a{color:var(--ink);text-decoration:underline;text-decoration-color:var(--acc)}
+.aigrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:8px}.aigrid label{display:flex;flex-direction:column;font-size:12px;color:var(--mut);gap:2px;min-width:0}.aigrid .aiw{grid-column:span 2}.aigrid input,.aigrid select,.aigrid textarea{font-size:14px;width:100%}
+.aimore{margin-top:6px}.aimore summary{cursor:pointer;font-size:13px;color:var(--mut)}
+@media (max-width:600px){.aigrid{grid-template-columns:1fr 1fr}.aigrid .aiw{grid-column:1/-1}}
