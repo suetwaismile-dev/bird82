@@ -37,23 +37,31 @@ function dropBox(compact){const d=dropState(),plan=dropPlan(),n=plan.length,many
     ${n?`<div class="dpplan"><span>会存成 <b>${n}</b> 条</span>${many?`<label class="chk"><input type="checkbox" id="dpSp"${d.split?' checked':''}>每个文件、每个链接各存一条</label>`:''}</div>
       ${n>1?`<ol class="dplist">${plan.map(e=>`<li>${esc(tdyTitle('',e.text,e.links,e.files))}</li>`).join('')}</ol>`:''}
       ${plan.map(e=>tdyDup(e.links.join('\n'),e.files.map(f=>String(f.name).toLowerCase()+'|'+f.size),0)).flat().slice(0,3).map(x=>`<div class="dpdup">可能已经有了：<a href="#/item/${x.i.id}" target="_blank" rel="noopener">《${esc(x.i.title)}》</a><span class="small">（${esc(SEC[x.i.sec].n)} · ${tdyNo(x.i.id)} · ${x.why.join('、')}）</span></div>`).join('')}`:''}
-    <div class="aibtns"><button type="button" class="btn acc" id="dpGo"${n?'':' disabled'}>丢进待整理</button>${compact?`<button type="button" class="btn ghost" data-p="tidy">看待整理（${tdyItems().length}）</button>`:''}</div></div>`}
+    <div class="aibtns"><button type="button" class="btn acc" id="dpGo"${n&&!DROP.busy?'':' disabled'}>${DROP.busy?esc(DROP.busy):'丢进待整理'}</button>${compact?`<button type="button" class="btn ghost" data-p="tidy">看待整理（${tdyItems().length}）</button>`:''}</div></div>`}
 async function dropAdd(list){const d=dropState();for(const f of list){if(!f||!f.size&&!f.name)continue;if(f.size>100*1048576){toast(f.name+' 超过 100 MB，传不上去');continue}
     if(/\.xlsx$/i.test(f.name)){try{await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',bookSheets:true});if(wb.SheetNames.some(n=>IMAP[n]))f._tpl=true}catch(e){}}
     d.files.push(f)}render();setTimeout(()=>{const t=$('dpT');if(t&&!t.value)t.focus()},30)}
-async function dropGo(){const d=dropState(),plan=dropPlan();if(!plan.length)return;const b=$('dpGo');b.disabled=true;let made=0,bad=[];
-  for(const [k,e] of plan.entries()){b.textContent=plan.length>1?`正在存第 ${k+1} 条，共 ${plan.length} 条……`:'正在存……';
+/* 正在存的时候页面会被别的更新重画：按钮跟着显示“正在存”，也不能再点一次（不然会存两份） */
+const DROP={busy:'',cid:{}};
+const dropSig=e=>[e.text,...e.links,...e.files.map(f=>f.name+':'+f.size)].join('\u0000');
+async function dropGo(){if(DROP.busy)return;const d=dropState(),plan=dropPlan();if(!plan.length)return;let made=0,bad=[];const keep=[],note=d.note,split=d.split;
+  const setB=t=>{DROP.busy=t;const b=$('dpGo');if(b){b.disabled=true;b.textContent=t}};
+  try{for(const [k,e] of plan.entries()){setB(plan.length>1?`正在存第 ${k+1} 条，共 ${plan.length} 条……`:'正在存……');
     const title=tdyTitle(d.note.trim(),e.text,e.links,e.files);
     const n=I('inbox',{title,sum:d.note.trim(),body:e.text,src:e.links.join('\n'),vis:'group',anon:false,ex:{drop:{note:d.note.trim()}},files:[],cmts:[],notes:[],hist:[],links:[],tags:[],by:ME.id});
-    const q=await sb.from('items').insert({...rowOf(n),author:ME.id}).select('*').single();if(q.error){bad.push(title+'：'+zhErr(q.error.message));continue}
+    /* 同一份东西再丢一次（上次网断了、不知道存上没有）用同一个记号：服务器上已经有了就直接用那条，不会多出一条 */
+    const sig=dropSig(e);n._cid=DROP.cid[sig]||(DROP.cid[sig]=newCid());
+    let q;try{q=await insOne('items',{...rowOf(n),author:ME.id},n,'*')}catch(x){q={error:x}}if(q.error){bad.push(title+'：'+(isNetErr(q.error)?'连不上服务器，没存上':zhErr(q.error.message||q.error)));keep.push(e);continue}delete DROP.cid[sig];
     n.id=q.data.id;n.at=fmt(q.data.created_at);n._row=rowOf(n);n._del=false;n._priv='{}';n._files={};S.items.push(n);made++;
-    for(const file of e.files){b.textContent=`正在传 ${file.name}……`;
-      try{const u=await uploadFile(n.id,file,/^image\//.test(file.type),v=>{b.textContent=`正在传 ${file.name}（${Math.round((v||0)*100)}%）`});
+    for(const file of e.files){setB(`正在传 ${file.name}……`);
+      try{const u=await uploadFile(n.id,file,/^image\//.test(file.type),v=>{setB(`正在传 ${file.name}（${Math.round((v||0)*100)}%）`)});
         const fr={name:nfc(file.name),cap:'',clean:false,blur:false,vers:[{...u,at:nowStr(),by:ME.id}],_src:file};
         const r=await sb.from('files').insert({item_id:n.id,...fileRow(fr)}).select('id').single();if(r.error)throw r.error;fr.id=r.data.id;n.files.push(fr);n._files[fr.id]=JSON.stringify(fileRow(fr))}
-      catch(x){bad.push(file.name+'：'+zhErr(x.message||x))}}}
-  S.drop={text:'',note:'',files:[],split:false};render();setTimeout(textWorker,500);
-  if(bad.length)sheet('有些没存上',`<p class="small" style="margin:0">存好了 ${made} 条。下面这些没成功，可以再丢一次：</p><p class="small">${bad.map(esc).join('<br>')}</p>`,'<button class="btn acc" id="dpOk">好的</button>'),$('dpOk').onclick=close;
+      catch(x){bad.push(`${file.name}：${zhErr(x.message||x)}（那条已经存上了，打开 ${tdyNo(n.id)} 再补传这个文件）`)}}}}
+  finally{DROP.busy=''}
+  /* 没存上的留在框里，不用重新贴一遍 */
+  S.drop={text:keep.map(e=>[e.text,...e.links.filter(l=>!e.text.includes(l))].filter(Boolean).join('\n')).filter(Boolean).join('\n\n'),note:keep.length?note:'',files:keep.flatMap(e=>e.files),split:keep.length?split:false};render();setTimeout(textWorker,500);
+  if(bad.length)sheet('有些没存上',`<p class="small" style="margin:0">存好了 ${made} 条。下面这些没成功${keep.length?'，没存上的还留在“丢进来”的框里，网好了再点一次就行':''}：</p><p class="small">${bad.map(esc).join('<br>')}</p>`,'<button class="btn acc" id="dpOk">好的</button>'),$('dpOk').onclick=close;
   else toast(made>1?`丢进来了 ${made} 条，等整理`:'丢进来了，等整理')}
 
 /* ---------- 待整理页 ---------- */
@@ -153,10 +161,14 @@ async function tdyReadFile(file){await loadScript('vendor/xlsx.full.min.js');con
 function tdyPlanOf(rows){const out=[],seenNo={};
   for(const o of rows){const id=tdyNum(o['编号']),it=id?S.items.find(i=>i.id===id):null,act=o['处理']||'收入',secN=o['栏目'],sec=(SECS.find(s=>s.n===secN)||{}).id||'',w=[],block=[];
     const first=!seenNo[id];seenNo[id]=(seenNo[id]||0)+1;
-    if(!id)block.push('没写编号');else if(!it)block.push('找不到这个编号');else if(it.del)block.push('这条已经在回收站');else if(it.sec!=='inbox')block.push('这条已经不在待整理（在「'+(SEC[it.sec]?SEC[it.sec].n:it.sec)+'」），不会导入。补旧条目以后另外做');
+    if(!id)block.push('没写编号');else if(!it)block.push('找不到这个编号');else if(it.del)block.push('这条已经在回收站');else if(it.sec!=='inbox'&&!(act==='拆分'&&!first&&it.ex&&it.ex.drop))block.push('这条已经不在待整理（在「'+(SEC[it.sec]?SEC[it.sec].n:it.sec)+'」），不会导入。补旧条目以后另外做');
+    /* 上次导入停在半路：原来那条整理好了，但后面拆出来的几行还没加，这次照常补上 */
+    else if(it.sec!=='inbox')w.push('原来那条已经整理过了，这一行只会新加一条');
     if(!TDY_ACT.includes(act))block.push('“处理”只能写：'+TDY_ACT.join('、'));
     if(['收入','拆分'].includes(act)&&!sec)block.push(secN?'栏目“'+secN+'”不对':'没写栏目');
     let tgt=null;if(['并入','重复'].includes(act)){const t=tdyNum(o['并入到']);tgt=t?S.items.find(i=>i.id===t&&!i.del):null;if(!tgt)block.push('“并入到”找不到');else if(tgt.id===id)block.push('不能并入自己')}
+    /* 上次导入到一半停了：已经拆出来的那几行，这次不再多加一条 */
+    if(it&&act==='拆分'&&!first){const done=S.items.find(i=>i.ex&&i.ex.drop&&i.ex.drop.no===id&&i.title===String(o['标题']||'').slice(0,300));if(done)block.push(done.del?'这一行上次拆出来的那条在回收站，不会再加一条':'这一行上次已经拆出来了（'+tdyNo(done.id)+'），不会再加一条')}
     if(act==='拆分'&&!first)w.push('拆出来的新条目发布人记成你，正文最后会写明原来是谁丢的');else if(act!=='拆分'&&!first)block.push('同一个编号写了好几行，只有“拆分”可以这样');
     if(it&&o['版本']&&tdyVer(it)&&o['版本']!==tdyVer(it))w.push('导出以后有人改过这条，导入会盖掉那次修改');
     ['开始日期','结束日期'].forEach(h=>{if(o[h]&&!ymd(o[h]))w.push(h+'写法不对，会空着')});
@@ -187,10 +199,13 @@ function tdyPreview(plan){S.tdyPlan=plan;const n=plan.filter(p=>p.chk).length;
 const TDY_UNDO='bird82.tidyUndo';
 const tdyUndoGet=()=>{try{const u=JSON.parse(localStorage.getItem(TDY_UNDO)||'null');return u&&u.n?u:null}catch(e){return null}};
 async function tdyApply(){const plan=(S.tdyPlan||[]).filter(p=>p.chk&&!p.block.length);if(!plan.length)return;const b=$('tdpGo');if(b){b.disabled=true;b.textContent='正在导入……'}
-  const at=nowStr(),snap={},made=[],moves=[],touched=new Set(),err=[];const keep=it=>{if(!snap[it.id])snap[it.id]={row:rowOf(it),del:it.del||null,cmts:it.cmts.length,hist:it.hist.length}};
+  const at=nowStr(),snap={},made=[],moves=[],cids=[],touched=new Set(),err=[];let doneN=0;
+  /* 撤回记录一开始就换成这一次的，每处理一行就存一次：中途关掉网页或出错，“撤回”也只撤这一次已经做了的，不会撤到上一次 */
+  try{localStorage.removeItem(TDY_UNDO)}catch(e){}
+  const saveU=()=>{try{localStorage.setItem(TDY_UNDO,JSON.stringify({at,n:doneN,snap,made,moves,cids}))}catch(e){}};const keep=it=>{if(!snap[it.id])snap[it.id]={row:rowOf(it),del:it.del||null,cmts:it.cmts.length,hist:it.hist.length}};
   const dropper=it=>nm(it.by),origin=it=>`待整理 ${tdyNo(it.id)}（${dropper(it)}，${String(it.at).slice(0,10)}）`;
   const moveFile=async(f,from,to)=>{const r=await sb.from('files').update({item_id:to.id}).eq('id',f.id);if(r.error)throw r.error;from.files=from.files.filter(x=>x!==f);to.files.push(f);const s=(from._files||{})[f.id];if(s){delete from._files[f.id];(to._files||(to._files={}))[f.id]=s}moves.push({fid:f.id,from:from.id,to:to.id})};
-  const ask=(it,o,who)=>{if(!o['要问的'])return;const w=who||it.by;it.ex={...it.ex,ask:o['要问的'],askWho:w};it.cmts.push({by:S.me,at,t:`【整理时想问】${o['要问的']} @${nm(w)}`})};
+  const ask=(it,o,who)=>{if(!o['要问的'])return;const w=who||it.by;/* 同一个问题已经问过（比如同一张表导了两次），不再留第二条 */if(it.ex&&it.ex.ask===o['要问的'])return;it.ex={...it.ex,ask:o['要问的'],askWho:w};const c={by:S.me,at,t:`【整理时想问】${o['要问的']} @${nm(w)}`};cids.push(cidOf(c));it.cmts.push(c)};
   for(const p of plan){const it=p.it,o=p.o;try{
     if(p.act==='收入'||(p.act==='拆分'&&p.first)){keep(it);const {v,ex}=tdyFields(o,p.sec,it);const old=it.ex||{};
       it.sec=p.sec;it.title=(v.title||it.title).slice(0,300);if(v.sum!=null)it.sum=v.sum;if(v.body!=null&&v.body.trim())it.body=v.body;['src','place','topic','d1','d2','lang'].forEach(k=>{if(v[k]!=null)it[k]=v[k]});
@@ -202,18 +217,23 @@ async function tdyApply(){const plan=(S.tdyPlan||[]).filter(p=>p.chk&&!p.block.l
       if(n.ex.priv){const pr=await sb.from('item_private').upsert({item_id:n.id,data:{priv:n.ex.priv}});if(!pr.error)n._priv=JSON.stringify({priv:n.ex.priv})}
       const want=splitL(o['附件']);for(const f of it.files.filter(f=>want.includes(f.name)))await moveFile(f,it,n);ask(n,o,it.by);touched.add(n.id)}
     else if(p.act==='并入'){keep(it);keep(p.tgt);const t=p.tgt,mine=String(o['详细内容']||'').trim(),txt=mine||[it.body&&it.body.trim(),(it.ex.drop&&it.ex.drop.note)||''].filter(Boolean).join('\n');
+      /* 先搬附件，搬完了再补正文：搬到一半断网，再导一次不会把同一段话补两遍 */
+      for(const f of it.files.slice())await moveFile(f,it,t);
       t.body=(t.body||'')+`\n\n—— 补充，来自${origin(it)} ——\n`+txt;const ls=String(o['原始网页或文件链接']||it.src||'').split(/\n|；|;/).map(x=>x.trim()).filter(Boolean);if(ls.length)t.src=[...new Set([...String(t.src||'').split('\n').filter(Boolean),...ls])].join('\n');
-      for(const f of it.files.slice())await moveFile(f,it,t);t.hist.push({by:S.me,at,w:'整理时并进了'+origin(it)});it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时并进了《'+t.title+'》（'+tdyNo(t.id)+'）'});touched.add(t.id)}
+      t.hist.push({by:S.me,at,w:'整理时并进了'+origin(it)});it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时并进了《'+t.title+'》（'+tdyNo(t.id)+'）'});touched.add(t.id)}
     else if(p.act==='重复'){keep(it);it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时认作重复：和《'+p.tgt.title+'》（'+tdyNo(p.tgt.id)+'）一样'})}
     else if(p.act==='不收'){keep(it);it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时没有收'})}
     else if(p.act==='先问'){keep(it);ask(it,o);if(!o['要问的'])p.w.push('“先问”但没写要问的')}
-  }catch(e){err.push((p.id?tdyNo(p.id):'第 '+p.o._ln+' 行')+'：'+zhErr(e.message||e))}}
-  try{localStorage.setItem(TDY_UNDO,JSON.stringify({at,n:plan.length,snap,made,moves}))}catch(e){}
+  }catch(e){err.push((p.id?tdyNo(p.id):'第 '+p.o._ln+' 行')+'：'+zhErr(e.message||e))}doneN++;saveU()}
+  if(!Object.keys(snap).length&&!made.length)try{localStorage.removeItem(TDY_UNDO)}catch(e){}
   queueSync();close();render();
   sheet('导入好了',`<p style="margin:0">处理了 ${plan.length-err.length} 行${made.length?`，拆出来新加 ${made.length} 条`:''}。</p>${err.length?`<p class="small" style="color:var(--acc)">没成功的：<br>${err.map(esc).join('<br>')}</p>`:''}<p class="small">弄错了可以在“待整理”页点“撤回上次整理导入”。</p>`,'<button class="btn acc" id="tdOk">好的</button>');$('tdOk').onclick=close}
 async function tdyUndo(){const u=tdyUndoGet();if(!u)return;
   for(const m of u.moves.slice().reverse()){const f=S.items.flatMap(i=>i.files).find(x=>x.id===m.fid),to=find(m.to),from=find(m.from);if(!f||!to||!from)continue;const r=await sb.from('files').update({item_id:from.id}).eq('id',f.id);if(r.error)continue;to.files=to.files.filter(x=>x!==f);from.files.push(f);const s=(to._files||{})[f.id];if(s){delete to._files[f.id];(from._files||(from._files={}))[f.id]=s}}
-  for(const [id,s] of Object.entries(u.snap)){const it=find(+id);if(!it)continue;putRow(it,s.row);it.del=s.del;it.cmts=it.cmts.slice(0,s.cmts);it.hist.push({by:S.me,at:nowStr(),w:'撤回了整理导入'})}
+  /* 只拿掉那次导入自己留的“整理时想问”，别人后来的留言不动；已经存上的也从服务器删掉 */
+  const cs=new Set(u.cids||[]);
+  for(const [id,s] of Object.entries(u.snap)){const it=find(+id);if(!it)continue;putRow(it,s.row);it.del=s.del;it.cmts=it.cmts.filter(c=>{if(!(c._cid&&cs.has(c._cid)))return true;if(c.id)(S._delCmts||(S._delCmts=[])).push(c.id);return false});it.hist.push({by:S.me,at:nowStr(),w:'撤回了整理导入'})}
+  for(const id of u.made){const it=find(id);if(it)it.cmts=it.cmts.filter(c=>{if(!(c._cid&&cs.has(c._cid)))return true;if(c.id)(S._delCmts||(S._delCmts=[])).push(c.id);return false})}
   for(const id of u.made){const it=find(id);if(it&&!it.del){it.del={by:S.me,at:nowStr()};it.hist.push({by:S.me,at:nowStr(),w:'撤回整理导入：拆出来的这条移到回收站'})}}
   localStorage.removeItem(TDY_UNDO);queueSync();render();toast('撤回好了')}
 

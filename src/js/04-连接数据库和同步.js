@@ -120,7 +120,12 @@ async function syncOnce(){const ME0=ME;if(!ME0)return;SYNC.step='删除';
     for(const n of it.notes){
       if(!n._s){const r=await insOne('notes',{item_id:it.id,s:n.s,e:n.e,q:n.q,kind:n.k||'备注',body:n.t,...(n.f&&n.f!=='body'?{fld:n.f}:{})},n,'id');chk(r);n.id=r.data.id;n._s=1;n._t=n.t;n._k=n.k}
       else if(n.by===ME0.id&&(n.t!==n._t||n.k!==n._k)){chk(await sb.from('notes').update({body:n.t,kind:n.k||'备注'}).eq('id',n.id));n._t=n.t;n._k=n.k}
-      for(const x of n.rep)if(!x._s){chk(await sb.rpc('add_reply',{note_id:n.id,txt:x.t}));x._s=1}}
+      for(const x of n.rep)if(!x._s){
+        /* 回复没有编号：送出去时网断了，就不知道服务器收到没有。送之前先数一数服务器上我写的同样的话有几条（_k）；
+           再送之前重新数：多了一条就是上次已经收到，不再送第二次。同一个人真的连写两条一样的，也会各送一次 */
+        const srvN=async()=>{const q=await sb.from('notes').select('replies').eq('id',n.id).maybeSingle();if(q.error)throw q.error;return ((q.data&&q.data.replies)||[]).filter(r=>r.by===ME0.id&&r.t===x.t).length};
+        if(x._try){if(await srvN()>x._k){x._s=1;delete x._try;continue}}else{x._k=await srvN();x._try=1;savePending()}
+        chk(await sb.rpc('add_reply',{note_id:n.id,txt:x.t}));x._s=1;delete x._try}}
     for(const h of it.hist)if(!h.id){const r=await insOne('history',{item_id:it.id,what:h.w},h,'id');chk(r);h.id=r.data.id}
     const fb=it._files||(it._files={}),keep=new Set();
     for(const f of it.files){if(f.vers.some(v=>!v.a)){if(f.id)keep.add(String(f.id));continue}const fr=JSON.stringify(fileRow(f));
@@ -143,13 +148,14 @@ let reloadT=null;
    force：同步出错以后要回到数据库里的样子，这时不等没送出的改动 */
 function reload(force,wait){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
   if(syncing||SYNC_Q||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload(force);return}
-  if(!force&&hasLocal()){queueSync();reload(false,5000);return}
+  /* 网断了或者连不上服务器：不要每 5 秒催一次，等那边 15 秒后自己重试（网一通也会马上送） */
+  if(!force&&hasLocal()){if(!NET.fail&&!(typeof navigator!=='undefined'&&navigator.onLine===false))queueSync();reload(false,5000);return}
   const s0=SYNCN;
   try{const r=await fetchRaw();
     if(syncing||SYNC_Q||SYNCN!==s0||(!force&&hasLocal())){reload(force);return}
     RAW=r;RAW_STALE=false;build(r);saveCache();render()}catch(e){console.error(e)}},wait||1200)}
 /* 先把手上的改动送完，再从数据库读 */
-async function flushThenLoad(){for(let i=0;i<50&&syncing;i++)await new Promise(r=>setTimeout(r,200));await runSync();for(let i=0;i<50&&syncing;i++)await new Promise(r=>setTimeout(r,200));await load()}
+async function flushThenLoad(){const idle=async()=>{for(let i=0;i<75&&(syncing||again||SYNC_Q);i++){if(!syncing&&(again||SYNC_Q)){again=false;await runSync()}else await new Promise(r=>setTimeout(r,200))}};await idle();await runSync();await idle();await load()}
 /* 附件 */
 const hdr=()=>({apikey:CFG.key,...(SESSION?{Authorization:'Bearer '+SESSION.access_token}:{})});
 /* 调后台（附件、存档、用量）前先拿最新的登录凭证。电脑睡过、手机切到后台以后，旧凭证会过期，后台就把你当成没登录的人（“这个附件只给组员看”）。
@@ -163,10 +169,12 @@ async function uploadFile0(itemId,file,clean,onp){
   await fresh();const blob=file;
   const url=`${CFG.url}/functions/v1/files?item=${itemId}&name=${encodeURIComponent(file.name)}`;
   if(typeof XMLHttpRequest==='undefined'){const r=await fnFetch(url,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('上传失败 '+r.status));return {a:j.a,n:j.size,s:size(j.size)}}
-  return await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',url);const h=hdr();for(const k in h)x.setRequestHeader(k,h[k]);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');
+  /* 凭证过期被拒（401/403）时，后台还没存文件：换一次新凭证再传一次，不会传成两份 */
+  const once=()=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',url);const h=hdr();for(const k in h)x.setRequestHeader(k,h[k]);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');
     x.timeout=10*60*1000;x.upload.onprogress=e=>{if(onp&&e.lengthComputable)onp(e.loaded/e.total)};
-    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}if(x.status>=200&&x.status<300)res({a:j.a,n:j.size,s:size(j.size)});else rej(new Error(j.error||('上传失败 '+x.status)))};
-    x.onerror=()=>rej(new Error('网络断了，上传没成功'));x.ontimeout=()=>rej(new Error('上传超过 10 分钟没反应，先跳过'));x.send(blob)})}
+    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}if(x.status>=200&&x.status<300)res({a:j.a,n:j.size,s:size(j.size)});else{const er=new Error(j.error||('上传失败 '+x.status));er.status=x.status;rej(er)}};
+    x.onerror=()=>rej(new Error('网络断了，上传没成功'));x.ontimeout=()=>rej(new Error('上传超过 10 分钟没反应，先跳过'));x.send(blob)});
+  try{return await once()}catch(e){if((e.status===401||e.status===403)&&member()){try{const {data}=await sb.auth.refreshSession();if(data&&data.session)SESSION=data.session}catch(x){}if(onp)onp(0);return await once()}throw e}}
 async function fileURL(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?a=${a}`);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'拿不到下载链接');return j.url}
 /* 网页存档 */
 const SNAPPING=new Set();
@@ -218,7 +226,7 @@ async function doExport(rows,sec,fm){
 /* 翻译（免费的 MyMemory，机器翻译） */
 async function translate(it){
   const src=it.lang==='ja'?'ja':'en',text=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
-  (text.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(s=>{if((cur+s).length>450){parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
+  (text.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(s=>{if((cur+s).length>450){if(cur)parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
   const out=[];for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair='+src+'|zh-CN');const j=await r.json();out.push(j?.responseData?.translatedText||'')}
   return out.join('')}
 /* 登录、加入 */
@@ -270,7 +278,7 @@ let RT=null;
 async function boot(){
   const {data}=await sb.auth.getSession();
   const uid0=data.session?.user?.id,cached=uid0?await loadCache(uid0):null;
-  if(cached){try{ME={id:uid0};S.me=uid0;SESSION=data.session;RAW=cached;build(cached);render();$('boot')?.remove()}catch(e){console.error(e)}}
+  if(cached){try{ME={id:uid0,name:((cached.profiles||[]).find(x=>x.id===uid0)||{}).name||''};S.me=uid0;SESSION=data.session;RAW=cached;build(cached);render();$('boot')?.remove()}catch(e){console.error(e)}}
   await setSession(data.session);
   try{await load()}catch(e){console.error(e);if(isNetErr(e)&&cached){NET.fail=true;netUI()}else toast('连不上数据库：'+(e.message||e))}
   await obLoad();render();$('boot')?.remove();applyPending();netUI();obRun();

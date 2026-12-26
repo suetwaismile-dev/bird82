@@ -97,7 +97,9 @@ const ST_N={sp:'物种',site:'地点',who:'谁放的',from:'动物从哪来',yea
 /* —— 附件在 app 里打开：能预览的直接看，旁边就能下载 —— */
 const VIEW={url:{},blob:{}};
 const vKind=n=>{const e=extOf(n);return /^(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif|avif)$/.test(e)?'img':e==='pdf'?'pdf':/^(mp4|mov|webm|m4v|ogv)$/.test(e)?'video':/^(m4a|mp3|wav|aac|ogg|oga|flac|opus|amr)$/.test(e)?'audio':/^(txt|md|csv|tsv|json|srt|vtt|xml|log)$/.test(e)?'text':/^(docx|pptx|xlsx|xls|ods)$/.test(e)?'office':/^(html|htm)$/.test(e)?'html':'none'};
-async function vURL(f){const v=f.vers[0];if(f._src)return URL.createObjectURL(f._src);if(!v||!v.a)throw new Error('这个附件还没上传完');if(VIEW.url[v.a]&&Date.now()-VIEW.url[v.a].t<50*60000)return VIEW.url[v.a].u;const u=await fileURL(v.a);VIEW.url[v.a]={u,t:Date.now()};return u}
+/* 本机还没传完的文件：每个文件只做一个预览地址，反复打开不会越积越多 */
+const SRCURL=typeof WeakMap!=='undefined'?new WeakMap():null;
+async function vURL(f){const v=f.vers[0];if(f._src){if(!SRCURL)return URL.createObjectURL(f._src);if(!SRCURL.has(f._src))SRCURL.set(f._src,URL.createObjectURL(f._src));return SRCURL.get(f._src)}if(!v||!v.a)throw new Error('这个附件还没上传完');if(VIEW.url[v.a]&&Date.now()-VIEW.url[v.a].t<50*60000)return VIEW.url[v.a].u;const u=await fileURL(v.a);VIEW.url[v.a]={u,t:Date.now()};return u}
 /* 仓库给的临时链接不许网页直接读内容（只能整个下载），所以先试直接读，读不了就经我们自己的后台转一下 */
 async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k])return VIEW.blob[k];const b=await fetchFileBlob(v);if(k&&b.size<60*1048576)VIEW.blob[k]=b;return b}
 async function fetchFileBlob(v){if(!v||!v.a)throw new Error('这个附件还没上传完');let r=null;
