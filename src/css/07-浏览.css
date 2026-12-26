@@ -88,3 +88,5 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .tgrp{display:grid;grid-template-columns:5.2em 1fr;gap:6px;align-items:start;margin:0 0 6px}.tgl{padding-top:6px;color:var(--mut)}@media (max-width:600px){.tgrp{grid-template-columns:1fr;gap:2px}.tgl{padding-top:0}}
 .lrb summary{cursor:pointer;list-style:none}.lrb summary::-webkit-details-marker{display:none}.lrl{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin-top:8px;max-height:50vh;overflow:auto}
 /* 回收站：按钮放到标题下面，不盖住标题 */.ihead.trh{display:flex!important;flex-wrap:wrap;align-items:flex-start;column-gap:14px;row-gap:8px}.ihead.trh>div:first-child{flex:1 1 340px;min-width:0}.ihead.trh .badges{position:static;flex:0 0 auto;display:flex!important;flex-direction:row!important;flex-wrap:wrap;gap:6px;align-items:center!important;justify-content:flex-start!important;margin:0;max-width:100%}
+
+/* 导入前的提醒：红字是要改的地方 */.imwarn{margin-top:8px;display:grid;gap:3px}.imwarn .aib{color:var(--acc);font-weight:700}.imwarn .imn{color:var(--mut);font-weight:400}
