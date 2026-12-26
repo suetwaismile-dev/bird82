@@ -146,7 +146,7 @@ function tdyDownload(i){const b=TDY_LAST[i];if(!b)return;const a=document.create
 
 /* ---------- 导入整理结果（只给管理员） ---------- */
 const tdyNum=v=>{const m=String(v||'').match(/(\d+)/);return m?+m[1]:0};
-async function tdyReadFile(file){await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.read(await file.arrayBuffer(),{type:'array',raw:false});
+async function tdyReadFile(file){await loadScript('vendor/xlsx.full.min.js');const wb=xlDates(XLSX.read(await file.arrayBuffer(),{type:'array',cellNF:true}));
   const ws=wb.Sheets['整理结果']||wb.Sheets[wb.SheetNames[0]];const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
   const hi=a.findIndex(r=>r.map(x=>nfc(x)).includes('编号'));if(hi<0)throw new Error('表里没有“编号”这一列');const H=a[hi].map(x=>nfc(x).replace(/\*$/,''));
   return a.slice(hi+1).map((r,k)=>{const o={};H.forEach((h,j)=>{if(h)o[h]=nfc(r[j])});o._ln=hi+k+2;return o}).filter(o=>o['编号']||o['标题'])}
