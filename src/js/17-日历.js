@@ -33,13 +33,21 @@ const FEST_SHOW=FEST.filter(f=>['观音圣诞','观音成道','观音出家','�
 const cnNum=s=>{s=String(s).trim();if(/^\d+$/.test(s))return +s;if(s==='十')return 10;if(s.startsWith('廿'))return 20+(cnNum(s.slice(1))||0);if(s.startsWith('三十'))return 30;
   if(s.startsWith('初'))return cnNum(s.slice(1));if(s.startsWith('十'))return 10+(CN_NUM.indexOf(s[1])||0);if(s.length===2&&s[1]==='十')return CN_NUM.indexOf(s[0])*10;
   if(s.length===3&&s[1]==='十')return CN_NUM.indexOf(s[0])*10+CN_NUM.indexOf(s[2]);return CN_NUM.indexOf(s)>0?CN_NUM.indexOf(s):0};
-const DTOK='初[一二三四五六七八九十]|十[一二三四五六七八九]?|二十|廿[一二三四五六七八九]?|三十|\\d{1,2}';
+const DTOK='初[一二三四五六七八九十]|十[一二三四五六七八九]?|二十[一二三四五六七八九]?|廿[一二三四五六七八九]?|三十|\\d{1,2}';
 /* 把“重复规律”的文字读成能算的规则；读不懂的部分原样列出来 */
 function parseRepeat(t){t=String(t||'').trim();const rules=[],unknown=[];if(!t)return {rules,unknown};
   const tmOf=x=>((x.match(/(\d{1,2}[:：]\d{2}(?:\s*[—–~～-]+\s*\d{1,2}[:：]\d{2})?)/)||[])[1]||'').replace(/\s+/g,'');
   const parts=t.split(/[；;]/).map(x=>x.trim()).filter(Boolean);
   for(const part of parts){const time=tmOf(part);
     /* 每月……：初一、十五 / 农历初八 */
+    /* 每周几（公历） */
+    if(/每周|每星期|每礼拜|每個?禮拜/.test(part)){const W={'日':0,'天':0,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6};const ws=[...new Set([...part.replace(/每周|每星期|每礼拜|每個?禮拜/g,' ').matchAll(/[日天一二三四五六]/g)].map(m=>W[m[0]]))];
+      if(ws.length){rules.push({k:'wk',days:ws,name:'每周'+ws.map(d=>'日一二三四五六'[d]).join('、'),time});continue}unknown.push(part);continue}
+    /* 每月1日、每月15号：没写“农历”的阿拉伯数字加日/号，按公历 */
+    if(/每月/.test(part)&&!/农历/.test(part)&&/\d{1,2}\s*[日号]/.test(part)){const ds=[...part.matchAll(/(\d{1,2})\s*[日号]/g)].map(m=>+m[1]).filter(d=>d>=1&&d<=31);
+      if(ds.length){rules.push({k:'smon',days:[...new Set(ds)],name:'每月公历'+ds.join('、')+'日',time});continue}}
+    /* 每年5月1日：没写“农历”的阿拉伯数字月日，按公历 */
+    if(/每年/.test(part)&&!/农历/.test(part)){const m=part.match(/(\d{1,2})\s*月\s*(\d{1,2})\s*[日号]?/);if(m&&+m[1]>=1&&+m[1]<=12&&+m[2]>=1&&+m[2]<=31){rules.push({k:'yr',m:+m[1],d:+m[2],name:`每年公历${+m[1]}月${+m[2]}日`,time});continue}}
     if(/每月/.test(part)){const ds=[...part.matchAll(new RegExp(DTOK,'g'))].map(m=>cnNum(m[0])).filter(d=>d>=1&&d<=30);
       if(ds.length){rules.push({k:'mon',days:[...new Set(ds)],name:'每月农历'+ds.map(LDAY).join('、'),time});continue}
       unknown.push(part);continue}
@@ -69,6 +77,9 @@ function calOcc(it,from,to){const out=[];
     if(r.k==='lun')ds=lunarToSolar(y,r.m,r.d);
     else if(r.k==='term')ds=y>=y1?[termDate(y,r.n)]:[];
     else if(r.k==='mon')for(let m=1;m<=12;m++)r.days.forEach(d=>ds.push(...lunarToSolar(y,m,d)));
+    else if(r.k==='smon')for(let m=1;m<=12;m++)r.days.forEach(d=>{const last=new Date(y,m,0).getDate();if(d<=last)ds.push(`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`)});
+    else if(r.k==='yr'){const last=new Date(y,r.m,0).getDate();if(r.d<=last)ds.push(`${y}-${String(r.m).padStart(2,'0')}-${String(r.d).padStart(2,'0')}`)}
+    else if(r.k==='wk'&&y===y1){let a=from,n=0;while(a<=to&&n++<800){if(r.days.includes(new Date(a+'T12:00:00').getDay()))ds.push(a);a=addDays(a,1)}}
     ds.filter(d=>d>=from&&d<=to&&!out.some(o=>o.ds===d)).forEach(d=>out.push({ds:d,it,src:'calc',rule:r}))}
   return out}
 

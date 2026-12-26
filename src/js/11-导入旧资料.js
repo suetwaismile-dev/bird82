@@ -10,7 +10,7 @@ function xlDates(wb){const d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workboo
 const splitL=v=>nfc(v).split(/[；;\n]+/).map(x=>x.trim()).filter(Boolean);
 function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);return m?{name:m[1].trim(),cap:m[2].trim()}:{name:x,cap:''}})}
 /* 导入模板：换新版时改这里，文件名带日期，旧的网址也换成新内容，缓存不会给旧版 */
-const IM_TPL={file:'templates/import-template-2026-12-26-v3.xlsx',name:'小鸟重案组_资料导入模板_2026-12-26第3版.xlsx'};
+const IM_TPL={file:'templates/import-template-2026-12-26-v2.xlsx',name:'小鸟重案组_资料导入模板_2026-12-26第2版.xlsx'};
 function importSheet(){
   if(!ME||!member()){toast('只有组员能导入');return}
   if(IMPORT.running||IMPORT.doneLog){progSheet();return}
