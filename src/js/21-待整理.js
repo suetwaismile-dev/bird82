@@ -155,7 +155,7 @@ function tdyPlanOf(rows){const out=[],seenNo={};
     if(!TDY_ACT.includes(act))block.push('“处理”只能写：'+TDY_ACT.join('、'));
     if(['收入','拆分'].includes(act)&&!sec)block.push(secN?'栏目“'+secN+'”不对':'没写栏目');
     let tgt=null;if(['并入','重复'].includes(act)){const t=tdyNum(o['并入到']);tgt=t?S.items.find(i=>i.id===t&&!i.del):null;if(!tgt)block.push('“并入到”找不到');else if(tgt.id===id)block.push('不能并入自己')}
-    if(act==='拆分'&&!first)w.push('拆出来的新条目，丢的人会记成你');else if(act!=='拆分'&&!first)block.push('同一个编号写了好几行，只有“拆分”可以这样');
+    if(act==='拆分'&&!first)w.push('拆出来的新条目发布人记成你，正文最后会写明原来是谁丢的');else if(act!=='拆分'&&!first)block.push('同一个编号写了好几行，只有“拆分”可以这样');
     if(it&&o['版本']&&tdyVer(it)&&o['版本']!==tdyVer(it))w.push('导出以后有人改过这条，导入会盖掉那次修改');
     ['开始日期','结束日期'].forEach(h=>{if(o[h]&&!ymd(o[h]))w.push(h+'写法不对，会空着')});
     out.push({o,id,it,act,sec,tgt,first,w,block,chk:!block.length&&!w.some(x=>/改过/.test(x))})}
@@ -190,7 +190,7 @@ async function tdyApply(){const plan=(S.tdyPlan||[]).filter(p=>p.chk&&!p.block.l
       if(v.tags)it.tags=[...new Set([...(it.tags||[]),...v.tags])];if(v.links)it.links=[...new Set([...(it.links||[]),...v.links])];if(v.vis)it.vis=v.vis;
       it.ex={...ex,...(v.cases&&v.cases.length?{cases:v.cases}:{}),drop:old.drop||{},...(old.dupNot?{dupNot:old.dupNot}:{})};
       it.hist.push({by:S.me,at,w:'整理好了：从待整理放进「'+SEC[p.sec].n+'」'});ask(it,o);touched.add(it.id)}
-    else if(p.act==='拆分'){const {v,ex}=tdyFields(o,p.sec,it);const n=I(p.sec,{title:(v.title||it.title).slice(0,300),sum:v.sum||'',body:(v.body||'')+'\n\n—— 拆自'+origin(it),src:v.src||'',place:v.place||'',d1:v.d1||'',d2:v.d2||'',topic:v.topic||'',tags:v.tags||[],links:v.links||[],vis:v.vis||'group',anon:false,ex:{...ex,...(v.cases&&v.cases.length?{cases:v.cases}:{})},files:[],cmts:[],notes:[],hist:[],by:ME.id});
+    else if(p.act==='拆分'){const {v,ex}=tdyFields(o,p.sec,it);const n=I(p.sec,{title:(v.title||it.title).slice(0,300),sum:v.sum||'',body:((v.body||'')+'\n\n—— 由 '+anm(it.by,it)+' 丢进来（'+String(it.at).slice(0,10)+'），拆自待整理 '+tdyNo(it.id)).trim(),src:v.src||'',place:v.place||'',d1:v.d1||'',d2:v.d2||'',topic:v.topic||'',tags:v.tags||[],links:v.links||[],vis:v.vis||'group',anon:false,ex:{...ex,...(v.cases&&v.cases.length?{cases:v.cases}:{}),drop:{from:it.by,at:it.at,no:it.id}},files:[],cmts:[],notes:[],hist:[],by:ME.id});
       const q=await sb.from('items').insert({...rowOf(n),author:ME.id}).select('*').single();if(q.error)throw q.error;n.id=q.data.id;n.at=fmt(q.data.created_at);n._row=rowOf(n);n._del=false;n._priv='{}';n._files={};S.items.push(n);made.push(n.id);
       const want=splitL(o['附件']);for(const f of it.files.filter(f=>want.includes(f.name)))await moveFile(f,it,n);ask(n,o);touched.add(n.id)}
     else if(p.act==='并入'){keep(it);keep(p.tgt);const t=p.tgt,txt=[it.body&&it.body.trim(),(it.ex.drop&&it.ex.drop.note)||''].filter(Boolean).join('\n');

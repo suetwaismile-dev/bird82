@@ -99,7 +99,7 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .dupw .btn.ghost{border:1px solid var(--line);background:var(--card,transparent)}
 .dupg{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
 /* 丢进来 + 待整理 */
-.dropz{border:2px dashed var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--card)}.dropz.over{border-color:var(--acc);background:var(--accs)}
+.dropz{border:2px dashed var(--line);border-radius:14px;padding:12px;margin:12px 0;background:var(--card)}.ph+.dropz,.dropz.dropc{margin-top:16px}.dropz.over{border-color:var(--acc);background:var(--accs)}
 .dropc{margin-top:0}.dph{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;margin-bottom:6px}.dph b{font-size:16px}
 #dpT{width:100%;font-size:15px;resize:vertical}.dpbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.dpbar input[type=text]{flex:1 1 180px;min-width:0}
 .dpbtn{cursor:pointer}.dpf{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dpchip{display:inline-flex;gap:4px;align-items:center;background:var(--soft);border-radius:999px;padding:3px 4px 3px 10px;font-size:13px;max-width:100%;overflow:hidden}.dpchip.tpl{outline:1px solid var(--acc)}.dpchip .exp{min-height:26px;padding:0 8px}
