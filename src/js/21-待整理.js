@@ -101,7 +101,7 @@ const TDY_DOC=()=>`整理结果表的写法（一行一条，按“编号”填�
 - 整理说明：给自己看的，不导入。`;
 async function tdyExport(){const ids=(S.tdySel||[]).slice(),its=ids.map(find).filter(x=>x&&x.sec==='inbox'&&!x.del);if(!its.length)return;
   sheet('正在打包……','<p id="tdxP" class="small" style="margin:0">正在准备清单……</p>','');const say=t=>{const e=$('tdxP');if(e)e.textContent=t};
-  await loadScript('vendor/xlsx.full.min.js');const day=nowStr().slice(0,10),stamp=nowStr().replace(/[: ]/g,'').slice(0,12);
+  await loadScript('vendor/xlsx.full.min.js');const day=nowStr().slice(0,10),stamp=day+'_'+nowStr().slice(11,16).replace(':','');
   const files=[],skipped=[],failed=[];let k=0;
   for(const it of its)for(const f of it.files){k++;say(`正在取附件 ${k}：${f.name}`);const n=(f.vers&&f.vers[0]&&f.vers[0].n)||0;const fn=`附件/${tdyNo(it.id).replace('.','')}_${tdySafe(f.name)}`;
     if(n>TDY_PART){skipped.push({it,f,fn});continue}
