@@ -17,7 +17,7 @@ const dupKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
 const dupNotSet=()=>{const s=new Set();S.items.forEach(i=>{const a=i.ex&&i.ex.dupNot;if(Array.isArray(a))a.forEach(x=>s.add(dupKey(i.id,+x)))});return s};
 /* 找出一对对可能重复的资料；资料没变就不重算 */
 const DUPC={key:'',pairs:[],groups:[]};
-function dupPairs(){const list=seen().filter(i=>i.id>0);
+function dupPairs(){const list=seen().filter(i=>i.id>0&&i.sec!=='inbox');
   const key=list.map(i=>i.id+'\u0001'+i.title+'\u0001'+i.src+'\u0001'+i.files.length+'\u0001'+i.links.join(',')).join('\u0002')+'\u0003'+[...dupNotSet()].join(',');
   if(key===DUPC.key)return DUPC.pairs;
   const not=dupNotSet(),P=new Map(),add=(a,b,why,w)=>{if(a.id===b.id)return;const k=dupKey(a.id,b.id);if(not.has(k))return;if(a.links.includes(b.id)||b.links.includes(a.id))return;

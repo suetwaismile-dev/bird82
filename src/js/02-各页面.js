@@ -220,7 +220,6 @@ function backupPage(){
   <div class="places">
   ${ADMIN.includes(S.me)?`<div class="place"><h2>导入资料</h2><div class="small">用整理好的导入表，把资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。</div><div><button class="btn ghost" id="impBtn">导入资料</button></div></div>`:''}
   ${ADMIN.includes(S.me)?`<div class="place"><h2>从备份恢复一条</h2><div class="small">误删、彻底删除了也能找回来：在备份仓库里打开那条资料的备份，复制粘贴进来，或者下载文件再选进来，都行。步骤在“备份恢复步骤”那份说明里。</div><div><button class="btn ghost" id="rstBtn">粘贴或选备份</button></div></div>`:''}
-  ${member()?`<div class="place"><h2>用 AI 收集</h2><div class="small">把“库里已有”清单复制给 AI，再把它交回的表贴回来，核对后勾选入库。手机上也能用。</div><div><button class="btn ghost" data-p="aicollect">打开</button></div></div>`:''}
   <div class="place"><h2>备份</h2><div class="small">每次有人发帖、留言、划线或修改，都会马上同步一份到私密仓库；每天凌晨 3 点再完整导出一次。每条内容只有一个备份文件，更新时覆盖，仓库会记下每次改了什么。文件本来就在私密仓库里。</div></div>
   <div class="place"><h2>保持在线</h2><div>每天自动访问一次</div><div class="small">免费的 Supabase 项目一周没人用会暂停。自动访问能避免这种情况；万一暂停了，在 Supabase 后台点一下就能恢复，一年内都可以。</div></div>
   <div class="place"><h2>导出</h2><div class="small">每个栏目页右上角的“导出”能把这一栏下载成 Word、PDF、Markdown、Excel 或 CSV；附件在每条资料里下载。</div></div>
@@ -229,7 +228,7 @@ function backupPage(){
 function searchPage(){
   const q=S.gq.trim().toLowerCase(),hits=seen().filter(i=>text(i).includes(q));
   return `<div class="ph"><h1>搜索「${esc(S.gq)}」</h1><p class="desc">在所有栏目里找到 ${hits.length} 条。</p></div>
-  ${SECS.map(s=>{const h=hits.filter(i=>i.sec===s.id);return h.length?`<h2 style="font-size:16px;margin:18px 0 8px">${s.n}</h2><div class="list">${h.map(itemHTML).join('')}</div>`:''}).join('')||'<div class="empty" style="margin-top:14px">没找到，换个词试试</div>'}`;
+  ${[...SECS,SEC.inbox].map(s=>{const h=hits.filter(i=>i.sec===s.id);return h.length?`<h2 style="font-size:16px;margin:18px 0 8px">${s.n}</h2><div class="list">${h.map(itemHTML).join('')}</div>`:''}).join('')||'<div class="empty" style="margin-top:14px">没找到，换个词试试</div>'}`;
 }
 
 function render(){
@@ -237,7 +236,8 @@ function render(){
   $('side').innerHTML=navHTML();
   $('acct').textContent=ME?ME.name:SESSION?'加入小组':'登录';
   $('gq').value=S.gq;
-  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='dups'?dupsPage():S.page==='aicollect'?aiPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
+  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='dups'?dupsPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
+  if(member()&&S.page==='home'&&typeof dropBox==='function'){const ph=$('main').querySelector('.ph');(ph||$('main')).insertAdjacentHTML(ph?'afterend':'afterbegin',dropBox(true))}
   if(!member()&&S.page==='home')$('main').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${SESSION?'你已经登录，再输入加入码就能看到组内资料。':'你还没登录，现在只能看公开的内容。'}</span><button class="btn acc" data-login="1">${SESSION?'输入加入码':'登录或注册'}</button></div>`);
   if($('sort'))$('sort').value=S.sort;
   $('hlBtn').style.display='none';
