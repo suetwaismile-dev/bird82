@@ -109,5 +109,5 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .tdyt{display:block;margin-top:4px;font-size:16px}.tdyb{white-space:pre-wrap;margin-top:4px;color:var(--ink);font-size:14px}.tdyl{margin-top:4px;font-size:13px;word-break:break-all}.tdyl a{color:var(--ink)}
 .tdyask{margin-top:8px;border-left:3px solid var(--acc);padding-left:10px;font-size:14px}.tdyar{display:flex;gap:6px;margin-top:6px}.tdyar input{flex:1;min-width:0}
 .aist-dup{border:1px solid var(--acc);color:var(--acc)}.aib{color:var(--acc);font-weight:700}.aiwn{color:var(--mut);font-size:13px}
-.tdyrows{display:grid;gap:8px}.tdyrow{display:flex;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px}.tdyrow.bad{opacity:.75}.tdyrow input{margin-top:3px}
+.tdyrows{display:grid;gap:8px}.tdyrow{display:flex!important;flex-direction:row!important;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px}.tdyrow.bad{opacity:.75}.tdyrow input{margin-top:3px;width:auto!important;flex:none}.tdyrow>span{flex:1;min-width:0}
 .pick .pickin{border:2px dashed var(--acc);margin-bottom:8px}
