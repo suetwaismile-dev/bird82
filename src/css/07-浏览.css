@@ -99,3 +99,10 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .dupc a{color:var(--ink);font-weight:700;text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:3px}
 .mvis{color:var(--acc);margin-top:2px}
 .dupw .btn.ghost{border:1px solid var(--line);background:var(--card,transparent)}
+.aibtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.aibox{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:12px;background:var(--card,transparent)}
+.aibox .sec{font-weight:700;margin-bottom:8px}.aino{margin-top:10px}.aino>div{margin-top:3px}
+.aiskip{margin-top:8px}.aiskip summary{cursor:pointer;color:var(--acc)}.aisk{margin-top:4px}
+.aipv{margin-top:10px}.aipv summary{cursor:pointer}.aipre{white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.55;max-height:55vh;overflow:auto;background:var(--soft);border-radius:10px;padding:10px;margin:8px 0 0}
+.aig{padding:0;background:none;min-height:0;text-decoration:underline;text-decoration-color:var(--acc);font-size:inherit}
+.aiopt{border-style:dashed}.aitk{margin-top:8px;display:grid;gap:6px}.aitr{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:space-between;border-top:1px dashed var(--line);padding-top:6px}
