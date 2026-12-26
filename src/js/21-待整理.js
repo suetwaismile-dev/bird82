@@ -32,7 +32,7 @@ function dropBox(compact){const d=dropState(),plan=dropPlan(),n=plan.length,many
   return `<div class="dropz${compact?' dropc':''}" id="dropZ"><div class="dph"><b>丢进来</b><span class="small">链接、一段话、AI 的回答、照片、文件都行，不用选栏目，丢完就走。</span></div>
     <textarea id="dpT" rows="${compact?2:3}" placeholder="把链接或文字贴在这里，也可以把文件拖进这个框">${esc(d.text)}</textarea>
     ${d.files.length?`<div class="dpf">${d.files.map((f,k)=>`<span class="dpchip${f._tpl?' tpl':''}">${/^image\//.test(f.type)?'🖼':'📄'} ${esc(f.name)} <span class="small">${size(f.size)}</span><button type="button" class="exp" data-dprm="${k}" aria-label="去掉">✕</button></span>`).join('')}</div>`:''}
-    ${tpl.length?`<div class="note dptpl">${tpl.map(f=>esc(f.name)).join('、')} 是我们的导入模板，${ADMIN.includes(S.me)?'用原来的“导入资料”导进去更快。<button type="button" class="btn ghost" id="dpTpl">去导入</button>':'请交给管理员用“导入资料”导进去；它不会丢进待整理。'}</div>`:''}
+    ${tpl.length?`<div class="note dptpl">${tpl.map(f=>esc(f.name)).join('、')} 是我们的导入模板，用“导入资料”导进去更快。<button type="button" class="btn ghost" id="dpTpl">去导入</button></div>`:''}
     <div class="dpbar"><label class="btn ghost dpbtn">📎 照片或文件<input type="file" id="dpIn" multiple hidden></label><input type="text" id="dpN" placeholder="一句话说明（可以不填）" value="${esc(d.note)}"></div>
     ${n?`<div class="dpplan"><span>会存成 <b>${n}</b> 条</span>${many?`<label class="chk"><input type="checkbox" id="dpSp"${d.split?' checked':''}>每个文件、每个链接各存一条</label>`:''}</div>
       ${n>1?`<ol class="dplist">${plan.map(e=>`<li>${esc(tdyTitle('',e.text,e.links,e.files))}</li>`).join('')}</ol>`:''}
