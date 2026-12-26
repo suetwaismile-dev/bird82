@@ -9,13 +9,16 @@ function xlDates(wb){const d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workboo
   return wb}
 const splitL=v=>nfc(v).split(/[；;\n]+/).map(x=>x.trim()).filter(Boolean);
 function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);return m?{name:m[1].trim(),cap:m[2].trim()}:{name:x,cap:''}})}
+/* 导入模板：换新版时改这里，文件名带日期，旧的网址也换成新内容，缓存不会给旧版 */
+const IM_TPL={file:'templates/import-template-2026-12-26-v3.xlsx',name:'小鸟重案组_资料导入模板_2026-12-26第3版.xlsx'};
 function importSheet(){
   if(!ME||!member()){toast('只有组员能导入');return}
   if(IMPORT.running||IMPORT.doneLog){progSheet();return}
-  sheet('导入资料',`<p style="margin:0">用整理好的导入表，一次把资料放进来。请在电脑上操作。</p>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_旧资料导入模板_2026-12-23更新.xlsx">下载AI模版</a><span class="small">第一次用先看下面的说明</span></div>
+  sheet('导入资料',`<p style="margin:0">用整理好的导入表，一次把资料放进来。每个组员都能用，发布人记成你自己。</p>${matchMedia('(max-width:700px)').matches||('ontouchstart' in window&&!matchMedia('(pointer:fine)').matches)?'<div class="note">在手机上可以先下载模板、看说明；填表和导入请用电脑，手机上选不了文件夹，大表也容易卡住。</div>':''}
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="${IM_TPL.file}" download="${IM_TPL.name}">下载AI模版</a><span class="small">第一次用先看下面的说明</span></div>
   <details class="note"><summary><b>怎么填、怎么导</b></summary>
   <p style="margin:8px 0 0">下载AI模版（人手填也行），只有标题必填，出问题会转手动输入，同文件导入不会重复。附件找不到的，核对时可以在下拉框手动选。</p>
+  <p style="margin:8px 0 0">导入前先点“先核对数量”：红字是表里要改的地方（选项、日期、案件、关联写错，漏了标题，列名被改等），改好再导入。直接点“开始导入”也会先核对一次。导错了，导完可以把这次新加的一起移到回收站。</p>
   </details>
   <div id="imDrop" style="border:2px dashed var(--line);border-radius:14px;padding:16px;text-align:center;margin:10px 0"><b>把导入表和附件一起拖到这里</b><div class="small">文件、文件夹都可以，混在一起也行。会自动认出哪个是导入表，其他的当附件。</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px"><button type="button" class="btn lineb" id="imPickF">选文件</button><button type="button" class="btn ghost" id="imPickD">选文件夹</button><button type="button" class="btn ghost" id="imClr" hidden>清空重选</button></div>
@@ -72,10 +75,18 @@ function importSheet(){
 async function parseBook(xf){
   await loadScript('vendor/xlsx.full.min.js');
   const wb=xlDates(XLSX.read(await xf.arrayBuffer(),{type:'array',cellNF:true}));
-  const rows=[];
+  const rows=[],meta={otherSheets:[],badHeads:[],noTitle:[],samples:0};
+  /* 模板里本来就有的说明页，不算多出来的表 */
+  const KNOWN=['先看这里','给AI的说明','允许值','自检','怎么填','成员名单','案件名单'];
+  wb.SheetNames.forEach(n=>{if(!IMAP[nfc(n)]&&!KNOWN.includes(nfc(n)))meta.otherSheets.push(nfc(n))});
   for(const [sn,m] of Object.entries(IMAP)){const ws=wb.Sheets[sn];if(!ws||!SEC[m.id])continue;
-    const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});const H=(a[1]||[]).map(h=>m.h[nfc(h).replace(/\*$/,'')]||'');
-    for(let r=4;r<a.length;r++){const o={};H.forEach((k,j)=>{if(k)o[k]=a[r][j]});const t=nfc(o.title);if(!t||t.startsWith('【示例】'))continue;rows.push({sec:m.id,o})}}
+    const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:true});const raw=(a[1]||[]).map(h=>nfc(h).replace(/\*$/,''));const H=raw.map(h=>m.h[h]||'');
+    raw.forEach((h,j)=>{if(h&&!m.h[h]&&a.slice(4).some(r=>nfc(r[j])))meta.badHeads.push(`「${sn}」的“${h}”`)});
+    for(let r=4;r<a.length;r++){const o={};H.forEach((k,j)=>{if(k)o[k]=a[r][j]});const t=nfc(o.title);
+      if(!t){if((a[r]||[]).some(x=>nfc(x)))meta.noTitle.push(`「${sn}」第 ${r+1} 行`);continue}
+      if(t.startsWith('【示例】')){meta.samples++;continue}
+      rows.push({sec:m.id,o,sn,ln:r+1})}}
+  rows.meta=meta;
   rows.caseList=readCaseSheet(wb);
   if(!rows.length&&!rows.caseList.length)throw new Error('表里没找到要导入的行，确认选的是整理好的导入表');
   return rows}
@@ -150,15 +161,29 @@ async function runImport(xf,log,files,picks){const BEFORE=new Set(S.items.map(i=
 }
 const IMPORT={cancel:false,running:false,failed:0,made:[]};
 /* 导入前的提醒：可能重复、案件和关联对不上、组员填了添加人/添加日期 */
-function imWarn(rows,M){const out=[],adm=ADMIN.includes(S.me),inTable=new Set(rows.map(r=>nfc(r.o.title)));let atN=0;
+const IM_OPT={vis:['谁能看',['只给组内','公开']],anon:['匿名发布',['是','否']],lang:['原文语言',['中文','英文','日文','其他外文']],done:['完成',['是','否']],alien:['是否外来物种',['是','否','不确定']],topic:['主题',TOPICS]};
+function imWarn(rows,M){const out=[],adm=ADMIN.includes(S.me),inTable=new Set(rows.map(r=>nfc(r.o.title)));let atN=0;const meta=rows.meta||{},seenT=new Set();
+  (meta.otherSheets||[]).forEach(n=>out.push({red:1,t:`表里多了一页「${n}」，app 不认识，这一页不会导入`}));
+  (meta.badHeads||[]).forEach(h=>out.push({red:1,t:`${h}这一列 app 不认识（可能列名被改了），这一列不会导入`}));
+  (meta.noTitle||[]).forEach(x=>out.push({red:1,t:`${x}有内容但没写标题，不会导入`}));
+  if(meta.samples)out.push({t:`有 ${meta.samples} 行以“【示例】”开头，不会导入`});
   for(const {sec,o} of rows){const t=nfc(o.title).slice(0,300),tag=`《${t}》`;
+    const k2=sec+'\u0000'+t;if(seenT.has(k2)){out.push({red:1,t:tag+'：同一栏目里写了两次，只会导第一条'});continue}seenT.add(k2);
     if(S.items.some(i=>i.sec===sec&&i.title===t&&!i.del)){out.push({t:tag+'：这个栏目已经有一样标题的条目，会跳过（只补案件）'});continue}
+    for(const [k,[h,ok]] of Object.entries(IM_OPT)){const v=nfc(o[k]);if(v&&!ok.includes(v))out.push({red:1,t:`${tag}：“${h}”写了“${v}”，只能写 ${ok.join('／')}`})}
+    [['d1','开始日期'],['d2','结束日期'],['at','添加日期'],['due','截止日期']].forEach(([k,h])=>{const v=o[k];if(v!=null&&nfc(v)&&!ymd(v))out.push({red:1,t:`${tag}：“${h}”写成“${nfc(v)}”认不出，会空着（写成 2026-12-13）`})});
+    [['tags','标签'],['links','关联']].forEach(([k,h])=>{const v=nfc(o[k]);if(/[、，,]/.test(v)&&!/[；;]/.test(v))out.push({red:1,t:`${tag}：“${h}”像是用顿号或逗号分开的，会当成一整个；几个请用；分开`})});
+    if(o.count!=null&&nfc(o.count)&&!/^\d+(\.\d+)?$/.test(nfc(o.count)))out.push({red:1,t:`${tag}：“数量”写成“${nfc(o.count)}”，只写数字，单位写在“物种”里`});
+    if(o.repeat&&typeof parseRepeat==='function'){const pr=parseRepeat(nfc(o.repeat));if(pr.unknown.length)out.push({red:1,t:`${tag}：“重复规律”里“${pr.unknown.join('、')}”认不出，app 算不出日期`})}
+    if(typeof dupFor!=='function'){const u=nfc(o.src).split(/\s+/)[0];if(/^https?:\/\//.test(u)){const d=S.items.find(i=>i.sec===sec&&!i.del&&String(i.src||'').split(/\s+/).includes(u));if(d)out.push({red:1,t:`${tag}：可能和已有的《${d.title}》（No.${String(d.id).padStart(4,'0')}）重复，网页链接一样`})}}
     if(typeof dupFor==='function'){const pf=parseFiles(o.files).map(f=>({name:f.name,file:((M&&M.map.get(f.name))||[])[0]}));dupFor(sec,{title:t,src:nfc(o.src)},pf).slice(0,2).forEach(c=>out.push({red:1,t:`${tag}：可能和已有的《${c.i.title}》（${SEC[c.i.sec]?SEC[c.i.sec].n:''} · No.${String(c.i.id).padStart(4,'0')}）重复，${c.why.join('、')}`}))}
     if(o.cases){const cz=matchCases(o.cases);cz.unknown.forEach(x=>out.push({red:1,t:`${tag}：案件“${x}”对不上，会先放进标签`}))}
     splitL(o.links).forEach(x=>{if(!inTable.has(x)&&!S.items.some(i=>i.title===x&&!i.del))out.push({red:1,t:`${tag}：关联“${x}”对不上，会丢掉`})});
     if(!adm&&((o.at!=null&&o.at!=='')||(o.by!=null&&o.by!=='')))atN++}
   if(atN)out.push({t:`有 ${atN} 行填了“添加人”或“添加日期”：只有管理员导入时才按表里的，你导入时发布人写你、日期用今天。`});
-  return out}
+  /* 同一个问题出现在很多行：并成一条，列出前几行的标题 */
+  const grp=new Map(),res=[];for(const x of out){const m=x.t.match(/^(《.*?》)：(.*)$/);if(!m){res.push(x);continue}const k=m[2];if(!grp.has(k)){grp.set(k,{red:x.red,ts:[]});res.push({key:k})}grp.get(k).ts.push(m[1])}
+  return res.map(x=>{if(!x.key)return x;const g=grp.get(x.key);return {red:g.red,t:g.ts.length>3?`${g.ts.length} 行：${x.key}（${g.ts.slice(0,3).join('')}等）`:`${g.ts.join('')}：${x.key}`}})}
 /* 一次误导很多条：这次导入新加的条目，导入的人可以一起移到回收站（发布人是自己，所以有权限） */
 async function imTrash(){const ids=(IMPORT.made||[]).filter(id=>{const i=find(id);return i&&!i.del});if(!ids.length){toast('这次导入的已经都不在了');return}
   sheet('这次导入的移到回收站？',`<p style="margin:0">把这次导入新加的 ${ids.length} 条移到回收站。30 天内可以在回收站恢复。以前就有、这次只补了案件的条目不动。</p>`,'<button class="btn ghost" id="imtNo">先不要</button><button class="btn acc" id="imtGo">移到回收站</button>');
