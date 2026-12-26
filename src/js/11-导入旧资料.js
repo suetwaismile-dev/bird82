@@ -1,4 +1,4 @@
-/* ===== 导入资料（管理员，在电脑上用） ===== */
+/* ===== 导入资料（所有组员都能用，在电脑上用；添加日期只有管理员导入时按表里的） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "文件夹": "folder", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "谁放的": "who", "动物从哪来": "from", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}};
 const nfc=s=>String(s||'').normalize('NFC').trim();
 const ymd=v=>{if(v==null||v==='')return '';if(v instanceof Date){v=new Date(v.getTime()+43200000);return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`}const m=String(v).match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);return m?`${m[1]}-${pad(+m[2])}-${pad(+m[3])}`:''};
@@ -10,7 +10,7 @@ function xlDates(wb){const d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workboo
 const splitL=v=>nfc(v).split(/[；;\n]+/).map(x=>x.trim()).filter(Boolean);
 function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);return m?{name:m[1].trim(),cap:m[2].trim()}:{name:x,cap:''}})}
 function importSheet(){
-  if(!ME||!ADMIN.includes(ME.id)){toast('只有管理员能导入');return}
+  if(!ME||!member()){toast('只有组员能导入');return}
   if(IMPORT.running||IMPORT.doneLog){progSheet();return}
   sheet('导入资料',`<p style="margin:0">用整理好的导入表，一次把资料放进来。请在电脑上操作。</p>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="templates/import-template.xlsx" download="小鸟重案组_旧资料导入模板_2026-12-23更新.xlsx">下载AI模版</a><span class="small">第一次用先看下面的说明</span></div>
@@ -21,7 +21,7 @@ function importSheet(){
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:8px"><button type="button" class="btn lineb" id="imPickF">选文件</button><button type="button" class="btn ghost" id="imPickD">选文件夹</button><button type="button" class="btn ghost" id="imClr" hidden>清空重选</button></div>
     <input type="file" id="imFs" multiple hidden><input type="file" id="imD" webkitdirectory multiple hidden>
     <div id="imSel" class="small" style="margin-top:8px"></div></div>
-  <div class="small">每条都是“只给组内”（表里写了“公开”的除外），发布人写你，添加日期按表里的。标题和栏目都一样的条目已经在 app 里的会跳过，所以同一张表导两次也不会重复。超过 100 MB 的附件先不传，导完会列出来。</div>
+  <div class="small">每条都是“只给组内”（表里写了“公开”的除外），发布人写你${ADMIN.includes(S.me)?'，添加日期按表里的':'；表里的“添加人”“添加日期”只有管理员导入时才算，你导入会用今天'}。标题和栏目都一样的条目已经在 app 里的会跳过，所以同一张表导两次也不会重复。超过 100 MB 的附件先不传，导完会列出来。</div>
   <div id="imProg"></div><div id="imOut" class="small" style="white-space:pre-wrap"></div><div id="imEx"></div>`,'<button class="btn ghost" id="imNo">关闭</button><button class="btn ghost" id="imChk">先核对数量</button><button class="btn acc" id="imGo">开始导入</button>');
   $('imNo').onclick=()=>{if(IMPORT.running){IMPORT.cancel=true;$('imNo').textContent='正在停下…';$('imNo').disabled=true;return}close()};
   const ST={picks:{},rows:null,files:null};
@@ -44,13 +44,14 @@ function importSheet(){
       else if(ent.isDirectory){const rd=ent.createReader();for(;;){const batch=await new Promise((res,rej)=>rd.readEntries(res,rej));if(!batch.length)break;for(const x of batch)await walk(x)}}};
     $('imSel').textContent='正在读拖进来的文件……';for(const it of items)await walk(it);addFiles(out)};
   const draw=()=>{const M=buildMatch(ST.rows,ST.files,ST.picks);ST.M=M;
-    $('imOut').textContent='只核对，还没导入：\n'+cmpText(ST.rows,M);
+    $('imOut').textContent='只核对，还没导入：\n'+cmpText(ST.rows,M);const wn=imWarn(ST.rows,M);
+    $('imOut').insertAdjacentHTML('beforeend',wn.length?`<div class="imwarn"><b>导入前请看（${wn.length} 条）：</b>${wn.map(x=>`<div class="${x.red?'aib':'small'}">${esc(x.t)}</div>`).join('')}</div>`:'');
     $('imEx').innerHTML=(M.missing.length?`<div class="sec" style="margin-top:10px">表里写了、但没自动找到的附件（${M.missing.length} 个）：可以在右边手动选对应的文件</div>`+M.missing.map(n=>`<label style="display:grid;gap:4px;margin-top:6px"><span class="small">${esc(n)}</span><select data-pk="${esc(n)}"><option value="">（先不配）</option><option value="-2">不要这个附件</option>${M.sugg[n].map(i=>`<option value="${i}">${esc(M.use[i].webkitRelativePath||M.use[i].name)}</option>`).join('')}<optgroup label="选的全部附件">${M.use.map((f,i)=>`<option value="${i}">${esc(f.webkitRelativePath||f.name)}</option>`).join('')}</optgroup></select></label>`).join(''):'')
       +(M.extra.length?`<div class="sec" style="margin-top:10px">选的附件里有、表里没写到（${M.extra.length} 个）</div><div class="small" style="white-space:pre-wrap">${M.extra.map(f=>'· '+esc(f.webkitRelativePath||f.name)).join('\n')}</div><div class="small">配对好以后还剩下的，导完可以一键各自导成新资料。</div>`:'')
       +(M.ignored.length?`<div class="small" style="margin-top:8px">“帮助理解的聊天记录”里的 ${M.ignored.length} 张图片按你之前说的不导入。</div>`:'');
     Object.entries(ST.picks).forEach(([n,v])=>{const el=[...$('imEx').querySelectorAll('select')].find(x=>x.dataset.pk===n);if(el)el.value=String(v)})};
   $('imChk').onclick=async()=>{const xf=TABLE;if(!xf){toast('还没认出导入表：把用模版填好的 .xlsx 也一起选进来');return}const files=pickFiles();
-    try{ST.rows=await parseBook(xf);ST.files=files;ST.picks={};draw()}catch(e){$('imOut').textContent=zhErr(e.message||String(e))}};
+    try{ST.rows=await parseBook(xf);ST.rowsFor=xf;ST.files=files;ST.picks={};draw()}catch(e){$('imOut').textContent=zhErr(e.message||String(e))}};
   $('shB').onchange=(e=>{const t=e.target;if(t.dataset&&t.dataset.pk!==undefined){if(t.value==='')delete ST.picks[t.dataset.pk];else ST.picks[t.dataset.pk]=+t.value;draw()}});
   const go1=async()=>{
     const xf=TABLE;if(!xf){toast('还没认出导入表：把用模版填好的 .xlsx 也一起选进来');return}
@@ -58,10 +59,15 @@ function importSheet(){
     const log=t=>{IMPORT.log=t;const o=$('imOut');if(o)o.textContent=t};$('imGo').disabled=true;$('imChk').disabled=true;IMPORT.running=true;IMPORT.doneLog=null;clearInterval(IMPORT.tick);IMPORT.tick=setInterval(pillUI,700);$('imNo').textContent='取消';$('imGo').textContent='缩小，先看别的';$('imGo').disabled=false;$('imGo').onclick=()=>{close();pillUI()};$('imProg').scrollIntoView({block:'start'});pillUI();
     let extra=[];try{extra=await runImport(xf,log,files,ST.picks)}catch(e){progUI(null);log('导入停下了：'+zhErr(e.message||e)+'\n已经导入的不会丢，修好问题再导一次会接着补。')}
     IMPORT.running=false;IMPORT.extra=extra;clearInterval(IMPORT.tick);progUI(null);/* 导完了：去掉“还在导入”那行 */
-    if($('imOut')&&$('imChk')){showExtra(extra);$('imNo').textContent='关闭';$('imNo').disabled=false;$('imChk').disabled=false;$('imGo').disabled=false;$('imGo').textContent=IMPORT.failed?'重试没成功的':'再导一次';$('imGo').onclick=go1;IMPORT.doneLog=null}
+    if($('imOut')&&$('imChk')){showExtra(extra);if(IMPORT.made&&IMPORT.made.length&&$('imEx')){$('imEx').insertAdjacentHTML('afterbegin',`<div style="margin-top:10px"><button type="button" class="btn ghost" id="imTrash">导错了？这次新加的 ${IMPORT.made.length} 条移到回收站</button></div>`);$('imTrash').onclick=imTrash}$('imNo').textContent='关闭';$('imNo').disabled=false;$('imChk').disabled=false;$('imGo').disabled=false;$('imGo').textContent=IMPORT.failed?'重试没成功的':'再导一次';$('imGo').onclick=go1;IMPORT.doneLog=null}
     else{IMPORT.doneLog=IMPORT.log;toast(IMPORT.failed?'导入停了，有些没成功，点右下角看看':'导入好了！')}
     pillUI();reload()};
-  $('imGo').onclick=go1;
+  /* 第一次点“开始导入”：没核对过就先核对；有要看的提醒就先停在这里，再点一次才真的导入 */
+  const go0=async()=>{const xf=TABLE;if(!xf){toast('还没认出导入表：把用模版填好的 .xlsx 也一起选进来');return}
+    if(ST.okFor!==xf){try{if(ST.rowsFor!==xf){ST.rows=await parseBook(xf);ST.files=pickFiles();ST.rowsFor=xf}draw()}catch(e){$('imOut').textContent=zhErr(e.message||String(e));return}
+      ST.okFor=xf;if(imWarn(ST.rows,ST.M).some(x=>x.red)){$('imGo').textContent='看过了，开始导入';const w=document.querySelector('.imwarn');if(w)w.scrollIntoView({block:'center'});return}}
+    go1()};
+  $('imGo').onclick=go0;
 }
 async function parseBook(xf){
   await loadScript('vendor/xlsx.full.min.js');
@@ -110,7 +116,7 @@ async function runImport(xf,log,files,picks){
     if(cz.ids.length)ex.cases=cz.ids;
     const cols=sec==='cols'?splitL(o.cols):[];cols.forEach(c=>{if(!S.colList.includes(c))S.colList.push(c)});
     n=I(sec,{title,sum:nfc(o.sum),body:String(o.body||''),src:nfc(o.src),place:nfc(o.place),d1:ymd(o.d1),d2:ymd(o.d2),topic:nfc(o.topic),tags:[...new Set([...splitL(o.tags),...cz.unknown])],cols,links:[],lang:LANG[nfc(o.lang)]||'zh',vis:nfc(o.vis)==='公开'?'public':'group',anon:nfc(o.anon)==='是',ex,files:[],cmts:[],notes:[],hist:[],by:ME.id});
-    const at=ymd(o.at),row={...rowOf(n),author:ME.id};if(at)row.created_at=at+'T12:00:00+08:00';
+    const at=ADMIN.includes(ME.id)?ymd(o.at):'',row={...rowOf(n),author:ME.id};if(at)row.created_at=at+'T12:00:00+08:00';
     let r=await sb.from('items').insert(row).select('*').single();
     if(r.error&&at){delete row.created_at;r=await sb.from('items').insert(row).select('*').single()}
     if(r.error){failed.push(title+'：'+zhErr(r.error.message));continue}
@@ -139,9 +145,24 @@ async function runImport(xf,log,files,picks){
   progUI(null);render();
   if(caseFilled){P.phase=`正在把补上的案件存进去（${caseFilled} 条），可能要一两分钟……`;progUI(P);log(P.phase);try{await runSync()}catch(e){console.error(e)}P.phase='';progUI(null)}
   log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+(caseMsg?caseMsg+`\n`:'')+(caseFilled?`给已经导过的 ${caseFilled} 条补上了案件。\n`:'')+(caseUnknown.size?`案件名单里没有的名字（先放进了标签，管理员在“案件”页加上以后会自动算进去）：${[...caseUnknown].map(([n,k])=>n+(k>1?'（'+k+' 条）':'')).join('、')}\n`:'')+`\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n选的附件里没找到的（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
-  IMPORT.failed=failed.length;setTimeout(textWorker,500);return stopped?[]:M.extra;
+  IMPORT.made=made.map(([n])=>n.id);IMPORT.failed=failed.length;setTimeout(textWorker,500);return stopped?[]:M.extra;
 }
-const IMPORT={cancel:false,running:false,failed:0};
+const IMPORT={cancel:false,running:false,failed:0,made:[]};
+/* 导入前的提醒：可能重复、案件和关联对不上、组员填了添加人/添加日期 */
+function imWarn(rows,M){const out=[],adm=ADMIN.includes(S.me),inTable=new Set(rows.map(r=>nfc(r.o.title)));let atN=0;
+  for(const {sec,o} of rows){const t=nfc(o.title).slice(0,300),tag=`《${t}》`;
+    if(S.items.some(i=>i.sec===sec&&i.title===t&&!i.del)){out.push({t:tag+'：这个栏目已经有一样标题的条目，会跳过（只补案件）'});continue}
+    if(typeof dupFor==='function'){const pf=parseFiles(o.files).map(f=>({name:f.name,file:((M&&M.map.get(f.name))||[])[0]}));dupFor(sec,{title:t,src:nfc(o.src)},pf).slice(0,2).forEach(c=>out.push({red:1,t:`${tag}：可能和已有的《${c.i.title}》（${SEC[c.i.sec]?SEC[c.i.sec].n:''} · No.${String(c.i.id).padStart(4,'0')}）重复，${c.why.join('、')}`}))}
+    if(o.cases){const cz=matchCases(o.cases);cz.unknown.forEach(x=>out.push({red:1,t:`${tag}：案件“${x}”对不上，会先放进标签`}))}
+    splitL(o.links).forEach(x=>{if(!inTable.has(x)&&!S.items.some(i=>i.title===x&&!i.del))out.push({red:1,t:`${tag}：关联“${x}”对不上，会丢掉`})});
+    if(!adm&&((o.at!=null&&o.at!=='')||(o.by!=null&&o.by!=='')))atN++}
+  if(atN)out.push({t:`有 ${atN} 行填了“添加人”或“添加日期”：只有管理员导入时才按表里的，你导入时发布人写你、日期用今天。`});
+  return out}
+/* 一次误导很多条：这次导入新加的条目，导入的人可以一起移到回收站（发布人是自己，所以有权限） */
+async function imTrash(){const ids=(IMPORT.made||[]).filter(id=>{const i=find(id);return i&&!i.del});if(!ids.length){toast('这次导入的已经都不在了');return}
+  sheet('这次导入的移到回收站？',`<p style="margin:0">把这次导入新加的 ${ids.length} 条移到回收站。30 天内可以在回收站恢复。以前就有、这次只补了案件的条目不动。</p>`,'<button class="btn ghost" id="imtNo">先不要</button><button class="btn acc" id="imtGo">移到回收站</button>');
+  $('imtNo').onclick=close;$('imtGo').onclick=()=>{const at=nowStr();for(const id of ids){const i=find(id);if(i&&!i.del){i.del={by:S.me,at};i.hist.push({by:S.me,at,w:'撤回导入：移到回收站'})}}
+    IMPORT.made=[];IMPORT.doneLog=null;pillUI();queueSync();render();close();toast(`移到回收站了：${ids.length} 条`)}}
 
 function showExtra(extra){
   const box=$('imEx');if(!box)return;
@@ -172,7 +193,7 @@ function pillUI(){let el=document.getElementById('imPill');
     :`<span>${IMPORT.failed?'导入停了，有些没成功':'导入好了'}</span><button class="btn ghost" data-pa="open" style="padding:4px 10px">看结果</button><button class="btn ghost" data-pa="x" style="padding:4px 10px" aria-label="关掉提示">×</button>`}
 function progSheet(){
   sheet('导入资料',`<div id="imProg"></div><div id="imOut" class="small" style="white-space:pre-wrap">${esc(IMPORT.running?(IMPORT.log||''):(IMPORT.doneLog||''))}</div><div id="imEx"></div>`,
-  IMPORT.running?'<button class="btn ghost" id="imStop">取消</button><button class="btn acc" id="imMin">缩小，先看别的</button>':'<button class="btn ghost" id="imAgain">再导一次</button><button class="btn acc" id="imDone">好了</button>');
+  IMPORT.running?'<button class="btn ghost" id="imStop">取消</button><button class="btn acc" id="imMin">缩小，先看别的</button>':(IMPORT.made&&IMPORT.made.length?`<button class="btn ghost" id="imTrash">这次新加的 ${IMPORT.made.length} 条移到回收站</button>`:'')+'<button class="btn ghost" id="imAgain">再导一次</button><button class="btn acc" id="imDone">好了</button>');
   if(IMPORT.running){progUI(IMPORT.P);$('imStop').onclick=()=>{IMPORT.cancel=true;$('imStop').textContent='正在停下…';$('imStop').disabled=true};$('imMin').onclick=()=>{close();pillUI()}}
-  else{showExtra(IMPORT.extra);$('imDone').onclick=()=>{IMPORT.doneLog=null;pillUI();close()};$('imAgain').onclick=()=>{IMPORT.doneLog=null;pillUI();importSheet()}}}
+  else{showExtra(IMPORT.extra);if($('imTrash'))$('imTrash').onclick=imTrash;$('imDone').onclick=()=>{IMPORT.doneLog=null;pillUI();close()};$('imAgain').onclick=()=>{IMPORT.doneLog=null;pillUI();importSheet()}}}
 addEventListener('beforeunload',e=>{if(IMPORT.running||UPLOADING.n>0){e.preventDefault();e.returnValue=''}});
