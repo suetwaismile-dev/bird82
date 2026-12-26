@@ -84,19 +84,21 @@ const tdyCsv=rows=>'\ufeff'+rows.map(r=>r.map(tdyCsvCell).join(',')).join('\r\n'
 const tdyU8=s=>new TextEncoder().encode(s);
 const tdySafe=s=>String(s).replace(/[\\/:*?"<>|\u0000-\u001f]/g,'_').slice(0,80);
 /* 整理结果表：一行一条。按“编号”填回原来那条 */
-const TDY_HEAD0=['编号','处理','并入到','栏目','标题','一句话摘要','详细内容','原始网页或文件链接','地点','开始日期','结束日期','标签','案件','关联','谁能看'];
-const TDY_HEAD1=['附件','要问的','版本','整理说明'];
+const TDY_HEAD0=['编号','处理','并入到','栏目','标题','一句话摘要','详细内容','原始网页或文件链接','地点','开始日期','结束日期','主题','标签','案件','关联','谁能看','原文语言'];
+const TDY_HEAD1=['私人联系方式','附件','要问的','版本','整理说明'];
+const TDY_LANG={'中文':'zh','英文':'en','日文':'ja','其他外文':'other'};
 const TDY_ACT=['收入','拆分','并入','重复','不收','先问'];
 function tdyExtraHeads(){const s=new Set(TDY_HEAD0.concat(TDY_HEAD1)),out=[];Object.values(IMAP).forEach(m=>Object.keys(m.h).forEach(h=>{const k=m.h[h];if(!s.has(h)&&!['sum','body','src','place','d1','d2','tags','links','lang','vis','anon','files','blur','snap','by','at','cases','title','topic','priv'].includes(k)){s.add(h);out.push(h)}}));return out}
 const TDY_DOC=()=>`整理结果表的写法（一行一条，按“编号”填回待整理里原来那条）
-- 编号：待整理那条的编号，比如 No.0123 或 123。必填。
-- 处理：收入（默认，放进栏目）／拆分（一条拆成几条：同一个编号写几行，第一行改原来那条，其余新加）／并入（内容和附件并进“并入到”那条，原来那条进回收站）／重复（和“并入到”那条重复，原来那条进回收站）／不收（进回收站）／先问（留在待整理，等丢的人回答“要问的”）。
+- 编号：待整理那条的编号，比如 No.0123 或 123。必填。只能填还在待整理里的编号；已经在正式栏目里的旧条目不会导入（补旧条目以后另外做）。
+- 处理：收入（默认，放进栏目）／拆分（一条拆成几条：同一个编号写几行，第一行改原来那条，其余新加）／并入（“详细内容”、“原始网页或文件链接”和附件并进“并入到”那条，原来那条进回收站；详细内容请写整理过的话，空着就会把原来丢进来的话原样贴进去）／重复（和“并入到”那条重复，原来那条进回收站）／不收（进回收站）／先问（留在待整理，等丢的人回答“要问的”）。
 - 并入到：并入、重复时写目标的编号。
 - 栏目：${SECS.map(s=>s.n).join('、')}。收入、拆分必填。
-- 标题、一句话摘要、详细内容、原始网页或文件链接、地点、开始日期（2026-12-13）、结束日期、标签（；分开）、案件（案件名，；分开）、关联（标题或编号，；分开）、谁能看（只给组内／公开，空着＝只给组内）。详细内容空着就保留原来丢进来的文字。
+- 标题、一句话摘要、详细内容、原始网页或文件链接、地点、开始日期（2026-12-13）、结束日期、主题、标签（；分开）、案件（案件名，；分开）、关联（标题或编号，；分开）、谁能看（只给组内／公开，空着＝只给组内）、原文语言（中文／英文／日文／其他外文，空着＝中文）。详细内容空着就保留原来丢进来的文字。案件名或关联对不上时，导入前那页会用红字写出来，那一行默认不勾。
 - 各栏目自己的字段，列名和原来的导入模板一样：${tdyExtraHeads().join('、')}。
+- 私人联系方式：只在“联系人和组织”栏目用，和 app 里一样只给组员看；别的栏目填了会忽略。不要写进详细内容。
 - 附件：拆分时，这一行要哪些附件（文件名，；分开）。没写的留在第一行。
-- 要问的：拿不准的问题。导入后显示在那条上，丢的人能回答。
+- 要问的：拿不准的问题。导入后显示在那条上，并提醒原来丢资料的人（拆出来的新条目也提醒原来丢的人）。
 - 版本：导出时 app 填的，不要改。导入时用它发现“导出以后有人改过”。
 - 整理说明：给自己看的，不导入。`;
 async function tdyExport(){const ids=(S.tdySel||[]).slice(),its=ids.map(find).filter(x=>x&&x.sec==='inbox'&&!x.del);if(!its.length)return;
@@ -151,30 +153,35 @@ async function tdyReadFile(file){await loadScript('vendor/xlsx.full.min.js');con
 function tdyPlanOf(rows){const out=[],seenNo={};
   for(const o of rows){const id=tdyNum(o['编号']),it=id?S.items.find(i=>i.id===id):null,act=o['处理']||'收入',secN=o['栏目'],sec=(SECS.find(s=>s.n===secN)||{}).id||'',w=[],block=[];
     const first=!seenNo[id];seenNo[id]=(seenNo[id]||0)+1;
-    if(!id)block.push('没写编号');else if(!it)block.push('找不到这个编号');else if(it.del)block.push('这条已经在回收站');else if(it.sec!=='inbox'&&first)w.push('这条已经不在待整理（可能整理过了），导入会再改一次');
+    if(!id)block.push('没写编号');else if(!it)block.push('找不到这个编号');else if(it.del)block.push('这条已经在回收站');else if(it.sec!=='inbox')block.push('这条已经不在待整理（在「'+(SEC[it.sec]?SEC[it.sec].n:it.sec)+'」），不会导入。补旧条目以后另外做');
     if(!TDY_ACT.includes(act))block.push('“处理”只能写：'+TDY_ACT.join('、'));
     if(['收入','拆分'].includes(act)&&!sec)block.push(secN?'栏目“'+secN+'”不对':'没写栏目');
     let tgt=null;if(['并入','重复'].includes(act)){const t=tdyNum(o['并入到']);tgt=t?S.items.find(i=>i.id===t&&!i.del):null;if(!tgt)block.push('“并入到”找不到');else if(tgt.id===id)block.push('不能并入自己')}
     if(act==='拆分'&&!first)w.push('拆出来的新条目发布人记成你，正文最后会写明原来是谁丢的');else if(act!=='拆分'&&!first)block.push('同一个编号写了好几行，只有“拆分”可以这样');
     if(it&&o['版本']&&tdyVer(it)&&o['版本']!==tdyVer(it))w.push('导出以后有人改过这条，导入会盖掉那次修改');
     ['开始日期','结束日期'].forEach(h=>{if(o[h]&&!ymd(o[h]))w.push(h+'写法不对，会空着')});
-    out.push({o,id,it,act,sec,tgt,first,w,block,chk:!block.length&&!w.some(x=>/改过/.test(x))})}
+    const bad=[];if(sec&&['收入','拆分'].includes(act)){const {v}=tdyFields(o,sec,it);(v.badLinks||[]).forEach(t=>bad.push('关联“'+t+'”对不上，会丢掉'));(v.badCases||[]).forEach(t=>bad.push('案件“'+t+'”对不上，会变成标签'))}
+    if(act==='并入'&&it&&!String(o['详细内容']||'').trim())bad.push('详细内容空着，会把原来丢进来的话原样贴进去');
+    if(o['私人联系方式']&&sec!=='contacts')w.push('私人联系方式只在「联系人和组织」里存，这里会忽略');
+    out.push({o,id,it,act,sec,tgt,first,w,block,bad,chk:!block.length&&!bad.length&&!w.some(x=>/改过/.test(x))})}
   return out}
 function tdyFields(o,sec,it){const m=IMAP[SEC[sec].n]||{h:{}},ex={},v={};for(const [h,k] of Object.entries(m.h)){const x=o[h];if(x==null||x==='')continue;
     if(['title','sum','body','src','place','topic'].includes(k))v[k]=x;else if(k==='d1'||k==='d2')v[k]=ymd(x);else if(k==='tags')v.tags=splitL(x);else if(k==='links')v.links=splitL(x);else if(k==='vis')v.vis=x==='公开'?'public':'group';
-    else if(k==='cases'){const cz=matchCases(x);v.cases=cz.ids;if(cz.unknown.length)v.tags=[...(v.tags||[]),...cz.unknown]}else if((SEC[sec].ex||[]).some(([e])=>e===k))ex[k]=k==='done'?x==='是':(k==='due'?ymd(x):x)}
+    else if(k==='lang')v.lang=TDY_LANG[x]||'zh';else if(k==='priv')v.priv=x;
+    else if(k==='cases'){const cz=matchCases(x);v.cases=cz.ids;v.badCases=cz.unknown;if(cz.unknown.length)v.tags=[...(v.tags||[]),...cz.unknown]}else if((SEC[sec].ex||[]).some(([e])=>e===k))ex[k]=k==='done'?x==='是':(k==='due'?ymd(x):x)}
   /* 通用列：标题、正文这些各栏目名字不一样时，用通用名字补上 */
   const g={'标题':'title','一句话摘要':'sum','详细内容':'body','原始网页或文件链接':'src','地点':'place'};for(const [h,k] of Object.entries(g))if(o[h]&&v[k]==null)v[k]=o[h];
-  if(o['开始日期']&&v.d1==null)v.d1=ymd(o['开始日期']);if(o['结束日期']&&v.d2==null)v.d2=ymd(o['结束日期']);if(o['标签']&&!v.tags)v.tags=splitL(o['标签']);if(o['案件']&&!v.cases){const cz=matchCases(o['案件']);v.cases=cz.ids}
+  if(o['开始日期']&&v.d1==null)v.d1=ymd(o['开始日期']);if(o['结束日期']&&v.d2==null)v.d2=ymd(o['结束日期']);if(o['标签']&&!v.tags)v.tags=splitL(o['标签']);if(o['案件']&&!v.cases){const cz=matchCases(o['案件']);v.cases=cz.ids;v.badCases=cz.unknown;if(cz.unknown.length)v.tags=[...(v.tags||[]),...cz.unknown]}
+  if(o['原文语言']&&v.lang==null)v.lang=TDY_LANG[o['原文语言']]||'zh';if(o['主题']&&v.topic==null)v.topic=o['主题'];if(o['私人联系方式']&&v.priv==null&&sec==='contacts')v.priv=o['私人联系方式'];
   if(o['关联']&&!v.links)v.links=splitL(o['关联']);if(o['谁能看']&&!v.vis)v.vis=o['谁能看']==='公开'?'public':'group';
-  if(v.links)v.links=v.links.map(t=>{const n=tdyNum(t);const x=(/^no\.?\s*\d+$/i.test(t)||/^\d+$/.test(t))?S.items.find(i=>i.id===n):S.items.find(i=>i.title===t);return x?x.id:0}).filter(Boolean);
+  if(v.links){const bad=[];v.links=v.links.map(t=>{const n=tdyNum(t);const x=(/^no\.?\s*\d+$/i.test(t)||/^\d+$/.test(t))?S.items.find(i=>i.id===n&&!i.del):S.items.find(i=>i.title===t&&!i.del);if(!x)bad.push(t);return x?x.id:0}).filter(Boolean);v.badLinks=bad}
   return {v,ex}}
 function tdyPreview(plan){S.tdyPlan=plan;const n=plan.filter(p=>p.chk).length;
   const before=p=>p.it?`${esc(SEC[p.it.sec]?SEC[p.it.sec].n:p.it.sec)}《${esc(p.it.title)}》`:'';
   const after=p=>{const t=p.o['标题']||(p.it&&p.it.title)||'';if(p.act==='收入'||p.act==='拆分')return `${esc(SEC[p.sec]?SEC[p.sec].n:'?')}《${esc(t)}》${p.act==='拆分'&&!p.first?'（新加一条）':''}`;
     if(p.act==='并入')return p.tgt?`并进 ${esc(SEC[p.tgt.sec].n)}《${esc(p.tgt.title)}》，原来那条进回收站`:'';if(p.act==='重复')return p.tgt?`和《${esc(p.tgt.title)}》重复，原来那条进回收站`:'';if(p.act==='不收')return '进回收站';return '留在待整理，先问丢的人'};
   sheet('导入前看一眼',`<p class="small" style="margin:0 0 8px">表里 ${plan.length} 行。勾上的才会导入；导入以后可以在“待整理”页整批撤回。</p>
-    <div class="tdyrows">${plan.map((p,k)=>`<label class="tdyrow${p.block.length?' bad':''}"><input type="checkbox" data-tdpk="${k}"${p.chk?' checked':''}${p.block.length?' disabled':''}><span><b>${p.id?tdyNo(p.id):'第 '+p.o._ln+' 行'}</b> · ${esc(p.act)}${p.o['要问的']?' · 有要问的':''}<br><span class="small">${before(p)} → ${after(p)}</span>${p.block.map(x=>`<br><span class="aib">${esc(x)}</span>`).join('')}${p.w.map(x=>`<br><span class="aiwn">${esc(x)}</span>`).join('')}</span></label>`).join('')}</div>`,
+    <div class="tdyrows">${plan.map((p,k)=>`<label class="tdyrow${p.block.length?' bad':''}"><input type="checkbox" data-tdpk="${k}"${p.chk?' checked':''}${p.block.length?' disabled':''}><span><b>${p.id?tdyNo(p.id):'第 '+p.o._ln+' 行'}</b> · ${esc(p.act)}${p.o['要问的']?' · 有要问的':''}<br><span class="small">${before(p)} → ${after(p)}</span>${p.block.concat(p.bad||[]).map(x=>`<br><span class="aib">${esc(x)}</span>`).join('')}${p.w.map(x=>`<br><span class="aiwn">${esc(x)}</span>`).join('')}</span></label>`).join('')}</div>`,
     `<button class="btn ghost" id="tdpNo">取消</button><button class="btn acc" id="tdpGo"${n?'':' disabled'}>导入勾上的 ${n} 行</button>`);
   $('tdpNo').onclick=close;$('tdpGo').onclick=()=>tdyApply()}
 const TDY_UNDO='bird82.tidyUndo';
@@ -183,18 +190,19 @@ async function tdyApply(){const plan=(S.tdyPlan||[]).filter(p=>p.chk&&!p.block.l
   const at=nowStr(),snap={},made=[],moves=[],touched=new Set(),err=[];const keep=it=>{if(!snap[it.id])snap[it.id]={row:rowOf(it),del:it.del||null,cmts:it.cmts.length,hist:it.hist.length}};
   const dropper=it=>nm(it.by),origin=it=>`待整理 ${tdyNo(it.id)}（${dropper(it)}，${String(it.at).slice(0,10)}）`;
   const moveFile=async(f,from,to)=>{const r=await sb.from('files').update({item_id:to.id}).eq('id',f.id);if(r.error)throw r.error;from.files=from.files.filter(x=>x!==f);to.files.push(f);const s=(from._files||{})[f.id];if(s){delete from._files[f.id];(to._files||(to._files={}))[f.id]=s}moves.push({fid:f.id,from:from.id,to:to.id})};
-  const ask=(it,o)=>{if(!o['要问的'])return;it.ex={...it.ex,ask:o['要问的']};it.cmts.push({by:S.me,at,t:`【整理时想问】${o['要问的']} @${nm(it.by)}`})};
+  const ask=(it,o,who)=>{if(!o['要问的'])return;const w=who||it.by;it.ex={...it.ex,ask:o['要问的'],askWho:w};it.cmts.push({by:S.me,at,t:`【整理时想问】${o['要问的']} @${nm(w)}`})};
   for(const p of plan){const it=p.it,o=p.o;try{
     if(p.act==='收入'||(p.act==='拆分'&&p.first)){keep(it);const {v,ex}=tdyFields(o,p.sec,it);const old=it.ex||{};
-      it.sec=p.sec;it.title=(v.title||it.title).slice(0,300);if(v.sum!=null)it.sum=v.sum;if(v.body!=null&&v.body.trim())it.body=v.body;['src','place','topic','d1','d2'].forEach(k=>{if(v[k]!=null)it[k]=v[k]});
+      it.sec=p.sec;it.title=(v.title||it.title).slice(0,300);if(v.sum!=null)it.sum=v.sum;if(v.body!=null&&v.body.trim())it.body=v.body;['src','place','topic','d1','d2','lang'].forEach(k=>{if(v[k]!=null)it[k]=v[k]});
       if(v.tags)it.tags=[...new Set([...(it.tags||[]),...v.tags])];if(v.links)it.links=[...new Set([...(it.links||[]),...v.links])];if(v.vis)it.vis=v.vis;
-      it.ex={...ex,...(v.cases&&v.cases.length?{cases:v.cases}:{}),drop:old.drop||{},...(old.dupNot?{dupNot:old.dupNot}:{})};
+      it.ex={...ex,...(v.cases&&v.cases.length?{cases:v.cases}:{}),drop:old.drop||{},...(old.dupNot?{dupNot:old.dupNot}:{}),...(v.priv&&p.sec==='contacts'?{priv:v.priv}:{})};
       it.hist.push({by:S.me,at,w:'整理好了：从待整理放进「'+SEC[p.sec].n+'」'});ask(it,o);touched.add(it.id)}
-    else if(p.act==='拆分'){const {v,ex}=tdyFields(o,p.sec,it);const n=I(p.sec,{title:(v.title||it.title).slice(0,300),sum:v.sum||'',body:((v.body||'')+'\n\n—— 由 '+anm(it.by,it)+' 丢进来（'+String(it.at).slice(0,10)+'），拆自待整理 '+tdyNo(it.id)).trim(),src:v.src||'',place:v.place||'',d1:v.d1||'',d2:v.d2||'',topic:v.topic||'',tags:v.tags||[],links:v.links||[],vis:v.vis||'group',anon:false,ex:{...ex,...(v.cases&&v.cases.length?{cases:v.cases}:{}),drop:{from:it.by,at:it.at,no:it.id}},files:[],cmts:[],notes:[],hist:[],by:ME.id});
+    else if(p.act==='拆分'){const {v,ex}=tdyFields(o,p.sec,it);const n=I(p.sec,{title:(v.title||it.title).slice(0,300),sum:v.sum||'',body:((v.body||'')+'\n\n—— 由 '+anm(it.by,it)+' 丢进来（'+String(it.at).slice(0,10)+'），拆自待整理 '+tdyNo(it.id)).trim(),src:v.src||'',place:v.place||'',d1:v.d1||'',d2:v.d2||'',topic:v.topic||'',lang:v.lang||'zh',tags:v.tags||[],links:v.links||[],vis:v.vis||'group',anon:false,ex:{...ex,...(v.cases&&v.cases.length?{cases:v.cases}:{}),drop:{from:it.by,at:it.at,no:it.id},...(v.priv&&p.sec==='contacts'?{priv:v.priv}:{})},files:[],cmts:[],notes:[],hist:[],by:ME.id});
       const q=await sb.from('items').insert({...rowOf(n),author:ME.id}).select('*').single();if(q.error)throw q.error;n.id=q.data.id;n.at=fmt(q.data.created_at);n._row=rowOf(n);n._del=false;n._priv='{}';n._files={};S.items.push(n);made.push(n.id);
-      const want=splitL(o['附件']);for(const f of it.files.filter(f=>want.includes(f.name)))await moveFile(f,it,n);ask(n,o);touched.add(n.id)}
-    else if(p.act==='并入'){keep(it);keep(p.tgt);const t=p.tgt,txt=[it.body&&it.body.trim(),(it.ex.drop&&it.ex.drop.note)||''].filter(Boolean).join('\n');
-      t.body=(t.body||'')+`\n\n—— 补充，来自${origin(it)} ——\n`+txt;const ls=String(it.src||'').split('\n').filter(Boolean);if(ls.length)t.src=[...new Set([...String(t.src||'').split('\n').filter(Boolean),...ls])].join('\n');
+      if(n.ex.priv){const pr=await sb.from('item_private').upsert({item_id:n.id,data:{priv:n.ex.priv}});if(!pr.error)n._priv=JSON.stringify({priv:n.ex.priv})}
+      const want=splitL(o['附件']);for(const f of it.files.filter(f=>want.includes(f.name)))await moveFile(f,it,n);ask(n,o,it.by);touched.add(n.id)}
+    else if(p.act==='并入'){keep(it);keep(p.tgt);const t=p.tgt,mine=String(o['详细内容']||'').trim(),txt=mine||[it.body&&it.body.trim(),(it.ex.drop&&it.ex.drop.note)||''].filter(Boolean).join('\n');
+      t.body=(t.body||'')+`\n\n—— 补充，来自${origin(it)} ——\n`+txt;const ls=String(o['原始网页或文件链接']||it.src||'').split(/\n|；|;/).map(x=>x.trim()).filter(Boolean);if(ls.length)t.src=[...new Set([...String(t.src||'').split('\n').filter(Boolean),...ls])].join('\n');
       for(const f of it.files.slice())await moveFile(f,it,t);t.hist.push({by:S.me,at,w:'整理时并进了'+origin(it)});it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时并进了《'+t.title+'》（'+tdyNo(t.id)+'）'});touched.add(t.id)}
     else if(p.act==='重复'){keep(it);it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时认作重复：和《'+p.tgt.title+'》（'+tdyNo(p.tgt.id)+'）一样'})}
     else if(p.act==='不收'){keep(it);it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时没有收'})}
