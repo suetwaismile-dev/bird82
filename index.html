@@ -585,7 +585,7 @@ function navHTML(){
   <button data-p="home" aria-current="${S.page==='home'}">首页</button>
   <button data-p="log" aria-current="${S.page==='log'}">动态<span>谁做了什么</span></button>
   ${member()?`<button data-p="tidy" aria-current="${S.page==='tidy'}">待整理<span>${tdyItems().length||''}</span></button>`:''}
-  ${member()&&(S.pins[S.me]||[]).length?`<h3 style="font-size:13px;color:var(--sideblk);margin:12px 10px 2px">我置顶的</h3>`+(S.pins[S.me]||[]).filter(x=>SEC[x]).map(x=>`<button data-p="${x}" aria-current="false">★ ${SEC[x].n}</button>`).join(''):''}
+  ${member()&&(S.pins[S.me]||[]).length?`<h3 style="font-size:13px;color:var(--sideblk);margin:12px 10px 2px">我置顶的</h3>`+(S.pins[S.me]||[]).filter(x=>SEC[x]).map(x=>`<button data-p="${x}" aria-current="${S.page===x}">★ ${SEC[x].n}</button>`).join(''):''}
   ${BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}" aria-current="${S.page===s.id}">${s.n}<span>${cnt(s.id)}</span></button>`).join('')+(bi===2?`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${seen().filter(i=>S.sel[i.id]).length||''}</span></button>`:'')+(bi===3&&member()?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${S.items.filter(i=>i.del).length}</span></button><button data-p="dups" aria-current="${S.page==='dups'}">疑似重复<span>${dupCount()||''}</span></button>`:'')+(bi===3?`<button data-p="backup" aria-current="${S.page==='backup'}">导入与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`:'')+(bi===1?`<button data-p="anjian" aria-current="${S.page==='anjian'}">案件<span>${(S.cases||[]).length||''}</span></button><button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`:'')+(bi===1?`<button data-p="map" aria-current="${S.page==='map'}">地点视图<span>${new Set(seen().filter(plc).map(plc)).size}</span></button>`:''))).join('')}`;
 }
 
@@ -811,7 +811,9 @@ function secPage(sec){
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 
-const logRow=a=>a.t==='del'?`<button class="lr" data-p="trash"><span class="k">删除</span><b>${esc(anm(a.by,a.it))}</b> 把「${SEC[a.it.sec].n}」的《${esc(a.it.title)}》移到了回收站<span class="small" style="display:block">${esc(a.at)}</span></button>`:`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
+/* 回收站里的：和回收站页一样，只有发布人和管理员看得到原来在哪个栏目 */
+const delSecOK=it=>S.me===it.by||ADMIN.includes(S.me);
+const logRow=a=>a.t==='del'?`<button class="lr" data-p="trash"><span class="k">删除</span><b>${esc(anm(a.by,a.it))}</b> 把${delSecOK(a.it)?`「${SEC[a.it.sec].n}」的`:''}《${esc(a.it.title)}》移到了回收站<span class="small" style="display:block">${esc(a.at)}</span></button>`:`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
 function homePage(){
   const ps=seen(),recent=ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
   const lv=S.last[S.me]||'',neu=member()?ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
@@ -831,7 +833,7 @@ function logPage(){
   const live=seen().flatMap(i=>actions(i).map(a=>({...a,it:i})));
   const gone=member()?S.items.filter(i=>i.del&&i.id>0).map(i=>({t:'del',by:i.del.by,at:i.del.at||'',w:'移到回收站',it:i})):[];
   const rows=[...live,...gone].filter(okMem).sort((a,b)=>b.at.localeCompare(a.at));
-  const mins=s=>{const d=new Date(String(s).replace(' ','T')+':00');return isNaN(d)?0:d.getTime()/60000};
+  const mins=s=>{if(!/^\d{4}-\d\d-\d\d \d\d:\d\d/.test(String(s)))return NaN;const d=new Date(String(s).replace(' ','T')+':00');return isNaN(d)?NaN:d.getTime()/60000};
   const kind=a=>a.t+'|'+a.by+'|'+(a.t==='edit'?a.w.slice(0,8):'');
   const out=[];for(let k=0;k<rows.length;){const a=rows[k];if(a.it.anon&&a.by===a.it.by){out.push(a);k++;continue}
     let e=k+1;while(e<rows.length&&kind(rows[e])===kind(a)&&!(rows[e].it.anon&&rows[e].by===rows[e].it.by)&&mins(rows[e-1].at)-mins(rows[e].at)<=3)e++;
@@ -840,9 +842,9 @@ function logPage(){
   <div class="tools" style="display:grid;gap:8px"><div class="chips">${Object.keys(S.people).map(k=>`<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}">${dot(k)}${esc(nm(k))}</button>`).join('')}</div><div class="chips">${Object.entries(ACT).map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}</div></div>
   <div class="log">${out.slice(0,300).map(r=>r.batch?logBatch(r.batch):logRow(r)).join('')||'<div class="empty"><b>风平浪静。</b><br>没有符合条件的动态</div>'}${out.length>300?'<p class="small">只显示最近 300 条动态。</p>':''}</div>`;
 }
-const logBatch=g=>{const a=g[0],by={};g.forEach(x=>{const n=SEC[x.it.sec].n;by[n]=(by[n]||0)+1});const verb=a.t==='add'?'添加了':a.t==='del'?'移到回收站':a.t==='cmt'?'留言':'修改了';
-  return `<details class="lr lrb"><summary><span class="k">${ACT[a.t]}</span><b>${esc(anm(a.by,a.it))}</b> 一次${verb} ${g.length} 条${a.t==='edit'?'（'+esc(a.w.replace(/\n[\s\S]*/,'').slice(0,30))+'）':''}：${Object.entries(by).map(([n,c])=>esc(n)+' '+c).join('、')}<span class="small" style="display:block">${esc(g[g.length-1].at)}${g[g.length-1].at!==a.at?' — '+esc(a.at.slice(11)):''} · 点开看是哪些</span></summary>
-    <div class="lrl">${g.map(x=>`<button type="button" class="exp" ${x.t==='del'?'data-p="trash"':`data-goto="${x.it.id}"`}>${esc(SEC[x.it.sec].n)}《${esc(x.it.title)}》</button>`).join('')}</div></details>`};
+const logBatch=g=>{const a=g[0],by={};let hid=0;g.forEach(x=>{if(x.t==='del'&&!delSecOK(x.it)){hid++;return}const n=SEC[x.it.sec].n;by[n]=(by[n]||0)+1});const last=g[g.length-1].at,bys=Object.entries(by).map(([n,c])=>esc(n)+' '+c).concat(hid&&Object.keys(by).length?['其他栏目 '+hid]:[]).join('、');const verb=a.t==='add'?'添加了':a.t==='del'?'移到回收站':a.t==='cmt'?'留言':'修改了';
+  return `<details class="lr lrb"><summary><span class="k">${ACT[a.t]}</span><b>${esc(anm(a.by,a.it))}</b> 一次${verb} ${g.length} 条${a.t==='edit'?'（'+esc(a.w.replace(/\n[\s\S]*/,'').slice(0,30))+'）':''}${bys?'：'+bys:''}<span class="small" style="display:block">${esc(last)}${last!==a.at?' — '+esc(last.slice(0,10)===a.at.slice(0,10)?a.at.slice(11):a.at):''} · 点开看是哪些</span></summary>
+    <div class="lrl">${g.map(x=>`<button type="button" class="exp" ${x.t==='del'?'data-p="trash"':`data-goto="${x.it.id}"`}>${x.t==='del'&&!delSecOK(x.it)?'':esc(SEC[x.it.sec].n)}《${esc(x.it.title)}》</button>`).join('')}</div></details>`};
 function mapPage(){
   const by={};seen().filter(plc).forEach(i=>(by[plc(i)]=by[plc(i)]||[]).push(i));
   const ps=Object.entries(by).sort((a,b)=>b[1].length-a[1].length);
@@ -965,7 +967,7 @@ function form(sec,it){
   <label>${s.bodyLabel||'详细内容'}<textarea id="fB" rows="6">${esc(d.body)}</textarea></label>
   ${sec!=='law'&&seen().some(x=>x.sec==='law')?`<details id="ciBox"><summary class="small" style="cursor:pointer">插入法条引用</summary><input type="search" id="ciQ" placeholder="打几个字找法条" aria-label="找法条" style="width:100%;margin-top:6px"><div class="pick" id="ciRes" style="margin-top:6px"></div><div class="small">点一条，会在光标处插入「《法规》条款：原文」，并自动加进关联。</div></details>`:''}
   ${it&&it.notes.length?'<p class="small" style="margin:0">改了正文的话，对不上原文的划线会先隐藏，划线备注本身还留着。</p>':''}
-  ${sec==='timeline'?spEditor(d):''}${s.ex.filter(([k])=>k!=='done'&&!(sec==='timeline'&&['species','count','who','from'].includes(k))).map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:sec==='contacts'&&k==='kind'&&sec==='contacts'?(()=>{const cur=String(d.ex.kind||'').split(/[、，,;；\/|]+/).map(x=>x.trim()).filter(Boolean),opts=[...new Set(['个人','政府部门','组织','媒体','寺庙','公益组织','学校',...seen().filter(i=>i.sec==='contacts').flatMap(i=>String(i.ex.kind||'').split(/[、，,;；\/|]+/)).map(x=>x.trim()).filter(Boolean),...cur])];
+  ${sec==='timeline'?spEditor(d):''}${s.ex.filter(([k])=>k!=='done'&&!(sec==='timeline'&&['species','count','who','from'].includes(k))).map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:sec==='contacts'&&k==='kind'?(()=>{const cur=String(d.ex.kind||'').split(/[、，,;；\/|]+/).map(x=>x.trim()).filter(Boolean),opts=[...new Set(['个人','政府部门','组织','媒体','寺庙','公益组织','学校',...seen().filter(i=>i.sec==='contacts').flatMap(i=>String(i.ex.kind||'').split(/[、，,;；\/|]+/)).map(x=>x.trim()).filter(Boolean),...cur])];
       return `<div class="ckbox"><div class="lab">${l}（可以选几个；选了“个人”会放进“联系人”，其他放进“组织和部门”，两样都选就两边都有）</div><div class="chips" style="margin:4px 0 6px">${opts.map(x=>`<button type="button" data-ckk="${esc(x)}" aria-pressed="${cur.includes(x)}">${esc(x)}</button>`).join('')}</div><label class="small">没有的类型可以直接写，用“、”隔开<input type="text" id="x-kind" value="${esc(cur.join('、'))}"></label></div>`})():k==='kind'?`<label>${l}（个人就写“个人”，会放进“联系人”；其他放进“组织和部门”）<input type="text" id="x-kind" list="ckl" value="${esc(d.ex.kind||'')}"><datalist id="ckl">${['个人','政府部门','组织','媒体','寺庙','公益组织','学校',...new Set(seen().filter(i=>i.sec==='contacts').map(i=>i.ex.kind).filter(Boolean))].filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
   ${(S.cases||[]).length?`<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">属于哪些案件（可不填；写到案件名字的资料会自动算进去）</div><div class="chips" id="czChips"></div></div>`:''}
   <div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">关联（可不填）：连到相关的人物、地点、线索、法条等</div><div class="chips" id="lkChips"></div><input type="text" id="lkQ" placeholder="打几个字找资料" aria-label="找要关联的资料" style="width:100%;margin-top:6px"><div class="pick" id="lkRes" style="margin-top:6px"></div></div>
@@ -1342,7 +1344,12 @@ async function syncOnce(){const ME0=ME;if(!ME0)return;SYNC.step='删除';
     for(const n of it.notes){
       if(!n._s){const r=await insOne('notes',{item_id:it.id,s:n.s,e:n.e,q:n.q,kind:n.k||'备注',body:n.t,...(n.f&&n.f!=='body'?{fld:n.f}:{})},n,'id');chk(r);n.id=r.data.id;n._s=1;n._t=n.t;n._k=n.k}
       else if(n.by===ME0.id&&(n.t!==n._t||n.k!==n._k)){chk(await sb.from('notes').update({body:n.t,kind:n.k||'备注'}).eq('id',n.id));n._t=n.t;n._k=n.k}
-      for(const x of n.rep)if(!x._s){chk(await sb.rpc('add_reply',{note_id:n.id,txt:x.t}));x._s=1}}
+      for(const x of n.rep)if(!x._s){
+        /* 回复没有编号：送出去时网断了，就不知道服务器收到没有。送之前先数一数服务器上我写的同样的话有几条（_k）；
+           再送之前重新数：多了一条就是上次已经收到，不再送第二次。同一个人真的连写两条一样的，也会各送一次 */
+        const srvN=async()=>{const q=await sb.from('notes').select('replies').eq('id',n.id).maybeSingle();if(q.error)throw q.error;return ((q.data&&q.data.replies)||[]).filter(r=>r.by===ME0.id&&r.t===x.t).length};
+        if(x._try){if(await srvN()>x._k){x._s=1;delete x._try;continue}}else{x._k=await srvN();x._try=1;savePending()}
+        chk(await sb.rpc('add_reply',{note_id:n.id,txt:x.t}));x._s=1;delete x._try}}
     for(const h of it.hist)if(!h.id){const r=await insOne('history',{item_id:it.id,what:h.w},h,'id');chk(r);h.id=r.data.id}
     const fb=it._files||(it._files={}),keep=new Set();
     for(const f of it.files){if(f.vers.some(v=>!v.a)){if(f.id)keep.add(String(f.id));continue}const fr=JSON.stringify(fileRow(f));
@@ -1365,13 +1372,14 @@ let reloadT=null;
    force：同步出错以后要回到数据库里的样子，这时不等没送出的改动 */
 function reload(force,wait){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
   if(syncing||SYNC_Q||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload(force);return}
-  if(!force&&hasLocal()){queueSync();reload(false,5000);return}
+  /* 网断了或者连不上服务器：不要每 5 秒催一次，等那边 15 秒后自己重试（网一通也会马上送） */
+  if(!force&&hasLocal()){if(!NET.fail&&!(typeof navigator!=='undefined'&&navigator.onLine===false))queueSync();reload(false,5000);return}
   const s0=SYNCN;
   try{const r=await fetchRaw();
     if(syncing||SYNC_Q||SYNCN!==s0||(!force&&hasLocal())){reload(force);return}
     RAW=r;RAW_STALE=false;build(r);saveCache();render()}catch(e){console.error(e)}},wait||1200)}
 /* 先把手上的改动送完，再从数据库读 */
-async function flushThenLoad(){for(let i=0;i<50&&syncing;i++)await new Promise(r=>setTimeout(r,200));await runSync();for(let i=0;i<50&&syncing;i++)await new Promise(r=>setTimeout(r,200));await load()}
+async function flushThenLoad(){const idle=async()=>{for(let i=0;i<75&&(syncing||again||SYNC_Q);i++){if(!syncing&&(again||SYNC_Q)){again=false;await runSync()}else await new Promise(r=>setTimeout(r,200))}};await idle();await runSync();await idle();await load()}
 /* 附件 */
 const hdr=()=>({apikey:CFG.key,...(SESSION?{Authorization:'Bearer '+SESSION.access_token}:{})});
 /* 调后台（附件、存档、用量）前先拿最新的登录凭证。电脑睡过、手机切到后台以后，旧凭证会过期，后台就把你当成没登录的人（“这个附件只给组员看”）。
@@ -1385,10 +1393,12 @@ async function uploadFile0(itemId,file,clean,onp){
   await fresh();const blob=file;
   const url=`${CFG.url}/functions/v1/files?item=${itemId}&name=${encodeURIComponent(file.name)}`;
   if(typeof XMLHttpRequest==='undefined'){const r=await fnFetch(url,{method:'POST',headers:{'Content-Type':blob.type||'application/octet-stream'},body:blob});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('上传失败 '+r.status));return {a:j.a,n:j.size,s:size(j.size)}}
-  return await new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',url);const h=hdr();for(const k in h)x.setRequestHeader(k,h[k]);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');
+  /* 凭证过期被拒（401/403）时，后台还没存文件：换一次新凭证再传一次，不会传成两份 */
+  const once=()=>new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',url);const h=hdr();for(const k in h)x.setRequestHeader(k,h[k]);x.setRequestHeader('Content-Type',blob.type||'application/octet-stream');
     x.timeout=10*60*1000;x.upload.onprogress=e=>{if(onp&&e.lengthComputable)onp(e.loaded/e.total)};
-    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}if(x.status>=200&&x.status<300)res({a:j.a,n:j.size,s:size(j.size)});else rej(new Error(j.error||('上传失败 '+x.status)))};
-    x.onerror=()=>rej(new Error('网络断了，上传没成功'));x.ontimeout=()=>rej(new Error('上传超过 10 分钟没反应，先跳过'));x.send(blob)})}
+    x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch{}if(x.status>=200&&x.status<300)res({a:j.a,n:j.size,s:size(j.size)});else{const er=new Error(j.error||('上传失败 '+x.status));er.status=x.status;rej(er)}};
+    x.onerror=()=>rej(new Error('网络断了，上传没成功'));x.ontimeout=()=>rej(new Error('上传超过 10 分钟没反应，先跳过'));x.send(blob)});
+  try{return await once()}catch(e){if((e.status===401||e.status===403)&&member()){try{const {data}=await sb.auth.refreshSession();if(data&&data.session)SESSION=data.session}catch(x){}if(onp)onp(0);return await once()}throw e}}
 async function fileURL(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?a=${a}`);const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'拿不到下载链接');return j.url}
 /* 网页存档 */
 const SNAPPING=new Set();
@@ -1440,7 +1450,7 @@ async function doExport(rows,sec,fm){
 /* 翻译（免费的 MyMemory，机器翻译） */
 async function translate(it){
   const src=it.lang==='ja'?'ja':'en',text=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
-  (text.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(s=>{if((cur+s).length>450){parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
+  (text.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(s=>{if((cur+s).length>450){if(cur)parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
   const out=[];for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair='+src+'|zh-CN');const j=await r.json();out.push(j?.responseData?.translatedText||'')}
   return out.join('')}
 /* 登录、加入 */
@@ -1492,7 +1502,7 @@ let RT=null;
 async function boot(){
   const {data}=await sb.auth.getSession();
   const uid0=data.session?.user?.id,cached=uid0?await loadCache(uid0):null;
-  if(cached){try{ME={id:uid0};S.me=uid0;SESSION=data.session;RAW=cached;build(cached);render();$('boot')?.remove()}catch(e){console.error(e)}}
+  if(cached){try{ME={id:uid0,name:((cached.profiles||[]).find(x=>x.id===uid0)||{}).name||''};S.me=uid0;SESSION=data.session;RAW=cached;build(cached);render();$('boot')?.remove()}catch(e){console.error(e)}}
   await setSession(data.session);
   try{await load()}catch(e){console.error(e);if(isNetErr(e)&&cached){NET.fail=true;netUI()}else toast('连不上数据库：'+(e.message||e))}
   await obLoad();render();$('boot')?.remove();applyPending();netUI();obRun();
@@ -1717,7 +1727,7 @@ const NET={fail:false,t:null};
 const isNetErr=e=>{const m=String(e&&(e.message||e)||'');return (typeof navigator!=='undefined'&&navigator.onLine===false)||/Failed to fetch|NetworkError|Load failed|network|fetch failed|ERR_|timeout|超时|network connection|connection was lost|Network request|aborted|offline|ECONN/i.test(m)};
 const pendKey=()=>'bird82_pending_'+(ME?ME.id:'x');
 function localChanges(){const out=[];for(const it of S.items){if(!(it.id>0))continue;const row=rowOf(it),dirty=!jeq(row,it._row)||(!!it.del!==!!it._del)||JSON.stringify(privOf(it))!==it._priv;
-  const ce=it.cmts.filter(c=>c.id&&c._t!==undefined&&c.t!==c._t).map(c=>({id:c.id,t:c.t})),ne=it.notes.filter(n=>n._s&&n.by===S.me&&(n.t!==n._t||n.k!==n._k)).map(n=>({id:n.id,t:n.t,k:n.k})),rp=it.notes.filter(n=>n._s).flatMap(n=>n.rep.filter(x=>!x._s).map(x=>({nid:n.id,t:x.t,at:x.at}))),cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n)})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
+  const ce=it.cmts.filter(c=>c.id&&c._t!==undefined&&c.t!==c._t).map(c=>({id:c.id,t:c.t})),ne=it.notes.filter(n=>n._s&&n.by===S.me&&(n.t!==n._t||n.k!==n._k)).map(n=>({id:n.id,t:n.t,k:n.k})),rp=it.notes.filter(n=>n._s).flatMap(n=>n.rep.filter(x=>!x._s).map(x=>({nid:n.id,t:x.t,at:x.at,...(x._try?{tr:1,k:x._k}:{})}))),cm=it.cmts.filter(c=>!c.id).map(c=>({t:c.t,at:c.at,cid:cidOf(c)})),no=it.notes.filter(n=>!n._s).map(n=>({s:n.s,e:n.e,q:n.q,k:n.k,t:n.t,f:n.f,at:n.at,cid:cidOf(n),rep:n.rep.filter(x=>!x._s).map(x=>({t:x.t,at:x.at}))})),hi=it.hist.filter(h=>!h.id).map(h=>({w:h.w,at:h.at,cid:cidOf(h)}));
   if(dirty||cm.length||no.length||hi.length||ce.length||ne.length||rp.length)out.push({id:it.id,base:it._row,edAt:it._edAt||null,row,del:!!it.del,bdel:!!it._del,priv:privOf(it),cm,no,hi,ce,ne,rp})}return out}
 /* 打开网页时，要先把上次没存上的改动读回来，才能再写这份记录；不然一开始的保存会把它清空 */
 let PEND_READY=false;
@@ -1728,8 +1738,11 @@ function applyPending0(){try{if(typeof localStorage==='undefined'||!ME)return;co
   const nx=applyExtra(j.x);
   if(!j.p||!j.p.length){if(nd||nx){toast(nx?'上次没存上的改动，正在补存':'上次没完成的 '+nd+' 项删除，正在补做');queueSync();render()}return}
   for(const p of j.p){const it=S.items.find(x=>x.id===p.id);if(!it)continue;if(!jeq(p.row,p.base)){putRow(it,p.row);it._row=p.base;it._edAt=p.edAt}if(p.del&&!it.del)it.del={by:ME.id,at:nowStr()};else if(!p.del&&p.bdel&&it.del)it.del=null;/* 没网时从回收站恢复的，也要补上 */it.ex={...it.ex,...(p.priv||{})};
-    const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{if(!has(it.notes,x.cid))it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep:[],_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});
-    (p.ce||[]).forEach(x=>{const c=it.cmts.find(c=>c.id===x.id);if(c)c.t=x.t});(p.ne||[]).forEach(x=>{const o=it.notes.find(o=>o.id===x.id);if(o){o.t=x.t;o.k=x.k}});(p.rp||[]).forEach(x=>{const o=it.notes.find(o=>o.id===x.nid);if(o&&!o.rep.some(r=>r.t===x.t&&r.at===x.at))o.rep.push({by:ME.id,at:x.at,t:x.t})});n++}
+    const has=(a,c)=>c&&a.some(x=>x._cid===c);p.cm.forEach(c=>{if(!has(it.cmts,c.cid))it.cmts.push({by:ME.id,at:c.at,t:c.t,_cid:c.cid})});p.no.forEach(x=>{const rep=(x.rep||[]).map(r=>({by:ME.id,at:r.at,t:r.t}));const o=x.cid&&it.notes.find(n=>n._cid===x.cid);/* 划线已经存上、回复还没送：回复接到那条划线下面 */if(o)o.rep.push(...rep);else it.notes.push({id:'p'+Math.random(),f:x.f,s:x.s,e:x.e,q:x.q,by:ME.id,at:x.at,k:x.k,t:x.t,rep,_cid:x.cid})});p.hi.forEach(h=>{if(!has(it.hist,h.cid))it.hist.push({by:ME.id,at:h.at,w:h.w,_cid:h.cid})});
+    (p.ce||[]).forEach(x=>{const c=it.cmts.find(c=>c.id===x.id);if(c)c.t=x.t});(p.ne||[]).forEach(x=>{const o=it.notes.find(o=>o.id===x.id);if(o){o.t=x.t;o.k=x.k}});const claim={};(p.rp||[]).forEach(x=>{const o=it.notes.find(o=>o.id===x.nid);if(!o)return;
+      /* 送过但不知道收到没有的回复：服务器上我写的同样的话比送之前多了，就是收到了，不再补；没送过的照常补 */
+      if(x.tr){const key=o.id+'\u0000'+x.t,c=claim[key]||0,cnt=o.rep.filter(r=>r._s&&r.by===ME.id&&r.t===x.t).length;if(cnt>(x.k||0)+c){claim[key]=c+1;return}}
+      o.rep.push({by:ME.id,at:x.at,t:x.t,...(x.tr?{_try:1,_k:x.k||0}:{})})});n++}
   if(n){toast('上次没存上的 '+n+' 条改动，正在补存');queueSync();render()}}catch(e){console.error(e)}}
 function netUI(){if(typeof document==='undefined')return;let b=document.getElementById('netbar');const off=(typeof navigator!=='undefined'&&navigator.onLine===false)||NET.fail;
   if(!off){b&&b.remove();return}
@@ -1976,7 +1989,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-27 00:04（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-27 17:30（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -1987,7 +2000,7 @@ HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:cen
 /* ===== 导入资料（所有组员都能用，在电脑上用；添加日期只有管理员导入时按表里的） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "文件夹": "folder", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "谁放的": "who", "动物从哪来": "from", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}};
 const nfc=s=>String(s||'').normalize('NFC').trim();
-const ymd=v=>{if(v==null||v==='')return '';if(v instanceof Date){v=new Date(v.getTime()+43200000);return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`}const m=String(v).match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);return m?`${m[1]}-${pad(+m[2])}-${pad(+m[3])}`:''};
+const ymd=v=>{if(v==null||v==='')return '';if(v instanceof Date){v=new Date(v.getTime()+43200000);return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`}const m=String(v).match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);if(!m)return '';/* 2 月 31 日、13 月这种不存在的日子不收 */const mo=+m[2],d=+m[3],t=new Date(Date.UTC(+m[1],mo-1,d));return t.getUTCMonth()===mo-1&&t.getUTCDate()===d?`${m[1]}-${pad(mo)}-${pad(d)}`:''};
 /* 表里的日期格：直接按 Excel 存的天数换成“年-月-日”，不经过手机/电脑的时区（上海、香港时区以前会早一天） */
 function xlDates(wb){const d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workbook.WBProps.date1904);
   for(const n of wb.SheetNames){const ws=wb.Sheets[n];if(!ws)continue;for(const k of Object.keys(ws)){if(k[0]==='!')continue;const c=ws[k];
@@ -2052,9 +2065,12 @@ function importSheet(){
     else{IMPORT.doneLog=IMPORT.log;toast(IMPORT.failed?'导入停了，有些没成功，点右下角看看':'导入好了！')}
     pillUI();reload()};
   /* 第一次点“开始导入”：没核对过就先核对；有要看的提醒就先停在这里，再点一次才真的导入 */
+  /* 核对过以后又补拖了附件、换了表：重新核对一次再导 */
+  const sigOf=(xf,fs)=>[xf&&xf.name,xf&&xf.size,xf&&xf.lastModified,...fs.map(f=>(f.webkitRelativePath||f.name)+':'+f.size)].join('|');
   const go0=async()=>{const xf=TABLE;if(!xf){toast('还没认出导入表：把用模版填好的 .xlsx 也一起选进来');return}
-    if(ST.okFor!==xf){try{if(ST.rowsFor!==xf){ST.rows=await parseBook(xf);ST.files=pickFiles();ST.rowsFor=xf}draw()}catch(e){$('imOut').textContent=zhErr(e.message||String(e));return}
-      ST.okFor=xf;if(imWarn(ST.rows,ST.M).some(x=>x.red)){$('imGo').textContent='看过了，开始导入';const w=document.querySelector('.imwarn');if(w)w.scrollIntoView({block:'center'});return}}
+    const fs=pickFiles(),sig=sigOf(xf,fs);
+    if(ST.okFor!==sig){try{if(ST.rowsFor!==xf)ST.rows=await parseBook(xf);ST.files=fs;ST.rowsFor=xf;draw()}catch(e){$('imOut').textContent=zhErr(e.message||String(e));return}
+      ST.okFor=sig;if(imWarn(ST.rows,ST.M).some(x=>x.red)){$('imGo').textContent='看过了，开始导入';const w=document.querySelector('.imwarn');if(w)w.scrollIntoView({block:'center'});return}}
     go1()};
   $('imGo').onclick=go0;
 }
@@ -2094,8 +2110,9 @@ function matchCases(v){const ids=[],unknown=[];for(const n of splitCase(v)){cons
 const junk=f=>/^(\.|~\$)|^(Thumbs\.db|desktop\.ini)$/i.test(f.name);
 function cmpText(rows,M){return `表里 ${rows.length} 条，写到的附件 ${M.names.length} 个；选的附件 ${M.use.length+M.ignored.length} 个。\n自动配上：${M.map.size} 个；${M.already&&M.already.length?`已经在 app 里（以前导过，不用再选）：${M.already.length} 个；`:''}没配上：${M.missing.length} 个；选了但表里没写到：${M.extra.length} 个`+(M.ignored.length?`；按你说的不导入：${M.ignored.length} 个。`:'。')}
 async function runImport(xf,log,files,picks){const BEFORE=new Set(S.items.map(i=>i.id));
+  /* 撤回按钮只认这一次新加的：一开始就清空，每加成功一条马上记下。中途出错停下，也不会指到上一次导入的条目 */
+  IMPORT.made=[];IMPORT.failed=0;
   const rows=await parseBook(xf);const M=buildMatch(rows,files||[],picks||{});
-  const have=new Set(S.items.map(i=>i.sec+'\u0000'+i.title));
   const LANG={'英文':'en','日文':'ja','其他外文':'other'};
   let caseMsg='';if(rows.caseList&&rows.caseList.length){if(!S.casesOK){caseMsg='案件名单页没导进去：案件名单暂时存不了，请告诉管理员。'}else{const r=mergeCases(rows.caseList);progUI({phase:'正在合并案件名单……'});log('正在合并案件名单……');try{await listSave(LISTS.cases)}catch(e){caseMsg='案件名单没存上：'+zhErr(e.message||e)+'。'}if(!caseMsg)caseMsg=`案件名单：新建 ${r.add} 个案件，给已有的 ${r.upd} 个补了别名。`}}
   const caseUnknown=new Map();let caseFilled=0;
@@ -2119,7 +2136,7 @@ async function runImport(xf,log,files,picks){const BEFORE=new Set(S.items.map(i=
     if(r.error){failed.push(title+'：'+zhErr(r.error.message));continue}
     n.id=r.data.id;n.at=fmt(r.data.created_at);n._row=rowOf(n);n._del=false;n._priv='{}';n._files={};
     if(n.ex.priv){const p=await sb.from('item_private').upsert({item_id:n.id,data:{priv:n.ex.priv}});if(!p.error)n._priv=JSON.stringify({priv:n.ex.priv})}
-    S.items.push(n);have.add(sec+'\u0000'+title);made.push([n,o]);done++}
+    S.items.push(n);made.push([n,o]);IMPORT.made.push(n.id);done++}
     const isNew=made.length&&made[made.length-1][0]===n;
     for(const f of parseFiles(o.files)){
       if(/^https?:\/\//i.test(f.name)){continue}
@@ -2155,10 +2172,11 @@ function imWarn(rows,M){const out=[],adm=ADMIN.includes(S.me),inTable=new Set(ro
   if(meta.samples)out.push({t:`有 ${meta.samples} 行以“【示例】”开头，不会导入`});
   for(const {sec,o} of rows){const t=nfc(o.title).slice(0,300),tag=`《${t}》`;
     const k2=sec+'\u0000'+t;if(seenT.has(k2)){out.push({red:1,t:tag+'：同一栏目里写了两次，只会导第一条'});continue}seenT.add(k2);
-    if(S.items.some(i=>i.sec===sec&&i.title===t&&!i.del)){out.push({t:tag+'：这个栏目已经有一样标题的条目，会跳过（只补案件）'});continue}
+    /* 已经有的条目：其他列都不会改，只补案件，所以只查案件对不对得上 */
+    if(S.items.some(i=>i.sec===sec&&i.title===t&&!i.del)){out.push({t:tag+'：这个栏目已经有一样标题的条目，会跳过（只补案件）'});if(o.cases)matchCases(o.cases).unknown.forEach(x=>out.push({red:1,t:`${tag}：案件“${x}”对不上，会先放进标签`}));continue}
     for(const [k,[h,ok]] of Object.entries(IM_OPT)){const v=nfc(o[k]);if(v&&!ok.includes(v))out.push({red:1,t:`${tag}：“${h}”写了“${v}”，只能写 ${ok.join('／')}`})}
-    [['d1','开始日期'],['d2','结束日期'],['at','添加日期'],['due','截止日期']].forEach(([k,h])=>{const v=o[k];if(v!=null&&nfc(v)&&!ymd(v))out.push({red:1,t:`${tag}：“${h}”写成“${nfc(v)}”认不出，会空着（写成 2026-12-13）`})});
-    [['tags','标签'],['links','关联']].forEach(([k,h])=>{const v=nfc(o[k]);if(/[、，,]/.test(v)&&!/[；;]/.test(v))out.push({red:1,t:`${tag}：“${h}”像是用顿号或逗号分开的，会当成一整个；几个请用；分开`})});
+    [['d1','开始日期'],['d2','结束日期'],['at','添加日期'],['due','截止日期']].forEach(([k,h])=>{const v=o[k];if(v!=null&&nfc(v)&&!ymd(v))out.push({red:1,t:/\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}/.test(nfc(v))?`${tag}：“${h}”写的“${nfc(v)}”这一天不存在，会空着`:`${tag}：“${h}”写成“${nfc(v)}”认不出，会空着（写成 2026-12-13）`})});
+    [['tags','标签'],['links','关联']].forEach(([k,h])=>{const v=nfc(o[k]);/* 关联整串正好是一条资料的标题（标题里本来就有顿号、逗号），不算分错 */if(k==='links'&&(inTable.has(v)||S.items.some(i=>i.title===v&&!i.del)))return;if(/[、，,]/.test(v)&&!/[；;]/.test(v))out.push({red:1,t:`${tag}：“${h}”像是用顿号或逗号分开的，会当成一整个；几个请用；分开`})});
     if(o.count!=null&&nfc(o.count)&&!/^\d+(\.\d+)?$/.test(nfc(o.count)))out.push({red:1,t:`${tag}：“数量”写成“${nfc(o.count)}”，只写数字，单位写在“物种”里`});
     if(o.repeat&&typeof parseRepeat==='function'){const pr=parseRepeat(nfc(o.repeat));if(pr.unknown.length)out.push({red:1,t:`${tag}：“重复规律”里“${pr.unknown.join('、')}”认不出，app 算不出日期`})}
     if(typeof dupFor!=='function'){const u=nfc(o.src).split(/\s+/)[0];if(/^https?:\/\//.test(u)){const d=S.items.find(i=>i.sec===sec&&!i.del&&String(i.src||'').split(/\s+/).includes(u));if(d)out.push({red:1,t:`${tag}：可能和已有的《${d.title}》（No.${String(d.id).padStart(4,'0')}）重复，网页链接一样`})}}
@@ -2379,7 +2397,9 @@ const ST_N={sp:'物种',site:'地点',who:'谁放的',from:'动物从哪来',yea
 /* —— 附件在 app 里打开：能预览的直接看，旁边就能下载 —— */
 const VIEW={url:{},blob:{}};
 const vKind=n=>{const e=extOf(n);return /^(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif|avif)$/.test(e)?'img':e==='pdf'?'pdf':/^(mp4|mov|webm|m4v|ogv)$/.test(e)?'video':/^(m4a|mp3|wav|aac|ogg|oga|flac|opus|amr)$/.test(e)?'audio':/^(txt|md|csv|tsv|json|srt|vtt|xml|log)$/.test(e)?'text':/^(docx|pptx|xlsx|xls|ods)$/.test(e)?'office':/^(html|htm)$/.test(e)?'html':'none'};
-async function vURL(f){const v=f.vers[0];if(f._src)return URL.createObjectURL(f._src);if(!v||!v.a)throw new Error('这个附件还没上传完');if(VIEW.url[v.a]&&Date.now()-VIEW.url[v.a].t<50*60000)return VIEW.url[v.a].u;const u=await fileURL(v.a);VIEW.url[v.a]={u,t:Date.now()};return u}
+/* 本机还没传完的文件：每个文件只做一个预览地址，反复打开不会越积越多 */
+const SRCURL=typeof WeakMap!=='undefined'?new WeakMap():null;
+async function vURL(f){const v=f.vers[0];if(f._src){if(!SRCURL)return URL.createObjectURL(f._src);if(!SRCURL.has(f._src))SRCURL.set(f._src,URL.createObjectURL(f._src));return SRCURL.get(f._src)}if(!v||!v.a)throw new Error('这个附件还没上传完');if(VIEW.url[v.a]&&Date.now()-VIEW.url[v.a].t<50*60000)return VIEW.url[v.a].u;const u=await fileURL(v.a);VIEW.url[v.a]={u,t:Date.now()};return u}
 /* 仓库给的临时链接不许网页直接读内容（只能整个下载），所以先试直接读，读不了就经我们自己的后台转一下 */
 async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k])return VIEW.blob[k];const b=await fetchFileBlob(v);if(k&&b.size<60*1048576)VIEW.blob[k]=b;return b}
 async function fetchFileBlob(v){if(!v||!v.a)throw new Error('这个附件还没上传完');let r=null;
@@ -3105,23 +3125,31 @@ function dropBox(compact){const d=dropState(),plan=dropPlan(),n=plan.length,many
     ${n?`<div class="dpplan"><span>会存成 <b>${n}</b> 条</span>${many?`<label class="chk"><input type="checkbox" id="dpSp"${d.split?' checked':''}>每个文件、每个链接各存一条</label>`:''}</div>
       ${n>1?`<ol class="dplist">${plan.map(e=>`<li>${esc(tdyTitle('',e.text,e.links,e.files))}</li>`).join('')}</ol>`:''}
       ${plan.map(e=>tdyDup(e.links.join('\n'),e.files.map(f=>String(f.name).toLowerCase()+'|'+f.size),0)).flat().slice(0,3).map(x=>`<div class="dpdup">可能已经有了：<a href="#/item/${x.i.id}" target="_blank" rel="noopener">《${esc(x.i.title)}》</a><span class="small">（${esc(SEC[x.i.sec].n)} · ${tdyNo(x.i.id)} · ${x.why.join('、')}）</span></div>`).join('')}`:''}
-    <div class="aibtns"><button type="button" class="btn acc" id="dpGo"${n?'':' disabled'}>丢进待整理</button>${compact?`<button type="button" class="btn ghost" data-p="tidy">看待整理（${tdyItems().length}）</button>`:''}</div></div>`}
+    <div class="aibtns"><button type="button" class="btn acc" id="dpGo"${n&&!DROP.busy?'':' disabled'}>${DROP.busy?esc(DROP.busy):'丢进待整理'}</button>${compact?`<button type="button" class="btn ghost" data-p="tidy">看待整理（${tdyItems().length}）</button>`:''}</div></div>`}
 async function dropAdd(list){const d=dropState();for(const f of list){if(!f||!f.size&&!f.name)continue;if(f.size>100*1048576){toast(f.name+' 超过 100 MB，传不上去');continue}
     if(/\.xlsx$/i.test(f.name)){try{await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',bookSheets:true});if(wb.SheetNames.some(n=>IMAP[n]))f._tpl=true}catch(e){}}
     d.files.push(f)}render();setTimeout(()=>{const t=$('dpT');if(t&&!t.value)t.focus()},30)}
-async function dropGo(){const d=dropState(),plan=dropPlan();if(!plan.length)return;const b=$('dpGo');b.disabled=true;let made=0,bad=[];
-  for(const [k,e] of plan.entries()){b.textContent=plan.length>1?`正在存第 ${k+1} 条，共 ${plan.length} 条……`:'正在存……';
+/* 正在存的时候页面会被别的更新重画：按钮跟着显示“正在存”，也不能再点一次（不然会存两份） */
+const DROP={busy:'',cid:{}};
+const dropSig=e=>[e.text,...e.links,...e.files.map(f=>f.name+':'+f.size)].join('\u0000');
+async function dropGo(){if(DROP.busy)return;const d=dropState(),plan=dropPlan();if(!plan.length)return;let made=0,bad=[];const keep=[],note=d.note,split=d.split;
+  const setB=t=>{DROP.busy=t;const b=$('dpGo');if(b){b.disabled=true;b.textContent=t}};
+  try{for(const [k,e] of plan.entries()){setB(plan.length>1?`正在存第 ${k+1} 条，共 ${plan.length} 条……`:'正在存……');
     const title=tdyTitle(d.note.trim(),e.text,e.links,e.files);
     const n=I('inbox',{title,sum:d.note.trim(),body:e.text,src:e.links.join('\n'),vis:'group',anon:false,ex:{drop:{note:d.note.trim()}},files:[],cmts:[],notes:[],hist:[],links:[],tags:[],by:ME.id});
-    const q=await sb.from('items').insert({...rowOf(n),author:ME.id}).select('*').single();if(q.error){bad.push(title+'：'+zhErr(q.error.message));continue}
+    /* 同一份东西再丢一次（上次网断了、不知道存上没有）用同一个记号：服务器上已经有了就直接用那条，不会多出一条 */
+    const sig=dropSig(e);n._cid=DROP.cid[sig]||(DROP.cid[sig]=newCid());
+    let q;try{q=await insOne('items',{...rowOf(n),author:ME.id},n,'*')}catch(x){q={error:x}}if(q.error){bad.push(title+'：'+(isNetErr(q.error)?'连不上服务器，没存上':zhErr(q.error.message||q.error)));keep.push(e);continue}delete DROP.cid[sig];
     n.id=q.data.id;n.at=fmt(q.data.created_at);n._row=rowOf(n);n._del=false;n._priv='{}';n._files={};S.items.push(n);made++;
-    for(const file of e.files){b.textContent=`正在传 ${file.name}……`;
-      try{const u=await uploadFile(n.id,file,/^image\//.test(file.type),v=>{b.textContent=`正在传 ${file.name}（${Math.round((v||0)*100)}%）`});
+    for(const file of e.files){setB(`正在传 ${file.name}……`);
+      try{const u=await uploadFile(n.id,file,/^image\//.test(file.type),v=>{setB(`正在传 ${file.name}（${Math.round((v||0)*100)}%）`)});
         const fr={name:nfc(file.name),cap:'',clean:false,blur:false,vers:[{...u,at:nowStr(),by:ME.id}],_src:file};
         const r=await sb.from('files').insert({item_id:n.id,...fileRow(fr)}).select('id').single();if(r.error)throw r.error;fr.id=r.data.id;n.files.push(fr);n._files[fr.id]=JSON.stringify(fileRow(fr))}
-      catch(x){bad.push(file.name+'：'+zhErr(x.message||x))}}}
-  S.drop={text:'',note:'',files:[],split:false};render();setTimeout(textWorker,500);
-  if(bad.length)sheet('有些没存上',`<p class="small" style="margin:0">存好了 ${made} 条。下面这些没成功，可以再丢一次：</p><p class="small">${bad.map(esc).join('<br>')}</p>`,'<button class="btn acc" id="dpOk">好的</button>'),$('dpOk').onclick=close;
+      catch(x){bad.push(`${file.name}：${zhErr(x.message||x)}（那条已经存上了，打开 ${tdyNo(n.id)} 再补传这个文件）`)}}}}
+  finally{DROP.busy=''}
+  /* 没存上的留在框里，不用重新贴一遍 */
+  S.drop={text:keep.map(e=>[e.text,...e.links.filter(l=>!e.text.includes(l))].filter(Boolean).join('\n')).filter(Boolean).join('\n\n'),note:keep.length?note:'',files:keep.flatMap(e=>e.files),split:keep.length?split:false};render();setTimeout(textWorker,500);
+  if(bad.length)sheet('有些没存上',`<p class="small" style="margin:0">存好了 ${made} 条。下面这些没成功${keep.length?'，没存上的还留在“丢进来”的框里，网好了再点一次就行':''}：</p><p class="small">${bad.map(esc).join('<br>')}</p>`,'<button class="btn acc" id="dpOk">好的</button>'),$('dpOk').onclick=close;
   else toast(made>1?`丢进来了 ${made} 条，等整理`:'丢进来了，等整理')}
 
 /* ---------- 待整理页 ---------- */
@@ -3221,10 +3249,14 @@ async function tdyReadFile(file){await loadScript('vendor/xlsx.full.min.js');con
 function tdyPlanOf(rows){const out=[],seenNo={};
   for(const o of rows){const id=tdyNum(o['编号']),it=id?S.items.find(i=>i.id===id):null,act=o['处理']||'收入',secN=o['栏目'],sec=(SECS.find(s=>s.n===secN)||{}).id||'',w=[],block=[];
     const first=!seenNo[id];seenNo[id]=(seenNo[id]||0)+1;
-    if(!id)block.push('没写编号');else if(!it)block.push('找不到这个编号');else if(it.del)block.push('这条已经在回收站');else if(it.sec!=='inbox')block.push('这条已经不在待整理（在「'+(SEC[it.sec]?SEC[it.sec].n:it.sec)+'」），不会导入。补旧条目以后另外做');
+    if(!id)block.push('没写编号');else if(!it)block.push('找不到这个编号');else if(it.del)block.push('这条已经在回收站');else if(it.sec!=='inbox'&&!(act==='拆分'&&!first&&it.ex&&it.ex.drop))block.push('这条已经不在待整理（在「'+(SEC[it.sec]?SEC[it.sec].n:it.sec)+'」），不会导入。补旧条目以后另外做');
+    /* 上次导入停在半路：原来那条整理好了，但后面拆出来的几行还没加，这次照常补上 */
+    else if(it.sec!=='inbox')w.push('原来那条已经整理过了，这一行只会新加一条');
     if(!TDY_ACT.includes(act))block.push('“处理”只能写：'+TDY_ACT.join('、'));
     if(['收入','拆分'].includes(act)&&!sec)block.push(secN?'栏目“'+secN+'”不对':'没写栏目');
     let tgt=null;if(['并入','重复'].includes(act)){const t=tdyNum(o['并入到']);tgt=t?S.items.find(i=>i.id===t&&!i.del):null;if(!tgt)block.push('“并入到”找不到');else if(tgt.id===id)block.push('不能并入自己')}
+    /* 上次导入到一半停了：已经拆出来的那几行，这次不再多加一条 */
+    if(it&&act==='拆分'&&!first){const done=S.items.find(i=>i.ex&&i.ex.drop&&i.ex.drop.no===id&&i.title===String(o['标题']||'').slice(0,300));if(done)block.push(done.del?'这一行上次拆出来的那条在回收站，不会再加一条':'这一行上次已经拆出来了（'+tdyNo(done.id)+'），不会再加一条')}
     if(act==='拆分'&&!first)w.push('拆出来的新条目发布人记成你，正文最后会写明原来是谁丢的');else if(act!=='拆分'&&!first)block.push('同一个编号写了好几行，只有“拆分”可以这样');
     if(it&&o['版本']&&tdyVer(it)&&o['版本']!==tdyVer(it))w.push('导出以后有人改过这条，导入会盖掉那次修改');
     ['开始日期','结束日期'].forEach(h=>{if(o[h]&&!ymd(o[h]))w.push(h+'写法不对，会空着')});
@@ -3255,10 +3287,13 @@ function tdyPreview(plan){S.tdyPlan=plan;const n=plan.filter(p=>p.chk).length;
 const TDY_UNDO='bird82.tidyUndo';
 const tdyUndoGet=()=>{try{const u=JSON.parse(localStorage.getItem(TDY_UNDO)||'null');return u&&u.n?u:null}catch(e){return null}};
 async function tdyApply(){const plan=(S.tdyPlan||[]).filter(p=>p.chk&&!p.block.length);if(!plan.length)return;const b=$('tdpGo');if(b){b.disabled=true;b.textContent='正在导入……'}
-  const at=nowStr(),snap={},made=[],moves=[],touched=new Set(),err=[];const keep=it=>{if(!snap[it.id])snap[it.id]={row:rowOf(it),del:it.del||null,cmts:it.cmts.length,hist:it.hist.length}};
+  const at=nowStr(),snap={},made=[],moves=[],cids=[],touched=new Set(),err=[];let doneN=0;
+  /* 撤回记录一开始就换成这一次的，每处理一行就存一次：中途关掉网页或出错，“撤回”也只撤这一次已经做了的，不会撤到上一次 */
+  try{localStorage.removeItem(TDY_UNDO)}catch(e){}
+  const saveU=()=>{try{localStorage.setItem(TDY_UNDO,JSON.stringify({at,n:doneN,snap,made,moves,cids}))}catch(e){}};const keep=it=>{if(!snap[it.id])snap[it.id]={row:rowOf(it),del:it.del||null,cmts:it.cmts.length,hist:it.hist.length}};
   const dropper=it=>nm(it.by),origin=it=>`待整理 ${tdyNo(it.id)}（${dropper(it)}，${String(it.at).slice(0,10)}）`;
   const moveFile=async(f,from,to)=>{const r=await sb.from('files').update({item_id:to.id}).eq('id',f.id);if(r.error)throw r.error;from.files=from.files.filter(x=>x!==f);to.files.push(f);const s=(from._files||{})[f.id];if(s){delete from._files[f.id];(to._files||(to._files={}))[f.id]=s}moves.push({fid:f.id,from:from.id,to:to.id})};
-  const ask=(it,o,who)=>{if(!o['要问的'])return;const w=who||it.by;it.ex={...it.ex,ask:o['要问的'],askWho:w};it.cmts.push({by:S.me,at,t:`【整理时想问】${o['要问的']} @${nm(w)}`})};
+  const ask=(it,o,who)=>{if(!o['要问的'])return;const w=who||it.by;/* 同一个问题已经问过（比如同一张表导了两次），不再留第二条 */if(it.ex&&it.ex.ask===o['要问的'])return;it.ex={...it.ex,ask:o['要问的'],askWho:w};const c={by:S.me,at,t:`【整理时想问】${o['要问的']} @${nm(w)}`};cids.push(cidOf(c));it.cmts.push(c)};
   for(const p of plan){const it=p.it,o=p.o;try{
     if(p.act==='收入'||(p.act==='拆分'&&p.first)){keep(it);const {v,ex}=tdyFields(o,p.sec,it);const old=it.ex||{};
       it.sec=p.sec;it.title=(v.title||it.title).slice(0,300);if(v.sum!=null)it.sum=v.sum;if(v.body!=null&&v.body.trim())it.body=v.body;['src','place','topic','d1','d2','lang'].forEach(k=>{if(v[k]!=null)it[k]=v[k]});
@@ -3270,18 +3305,23 @@ async function tdyApply(){const plan=(S.tdyPlan||[]).filter(p=>p.chk&&!p.block.l
       if(n.ex.priv){const pr=await sb.from('item_private').upsert({item_id:n.id,data:{priv:n.ex.priv}});if(!pr.error)n._priv=JSON.stringify({priv:n.ex.priv})}
       const want=splitL(o['附件']);for(const f of it.files.filter(f=>want.includes(f.name)))await moveFile(f,it,n);ask(n,o,it.by);touched.add(n.id)}
     else if(p.act==='并入'){keep(it);keep(p.tgt);const t=p.tgt,mine=String(o['详细内容']||'').trim(),txt=mine||[it.body&&it.body.trim(),(it.ex.drop&&it.ex.drop.note)||''].filter(Boolean).join('\n');
+      /* 先搬附件，搬完了再补正文：搬到一半断网，再导一次不会把同一段话补两遍 */
+      for(const f of it.files.slice())await moveFile(f,it,t);
       t.body=(t.body||'')+`\n\n—— 补充，来自${origin(it)} ——\n`+txt;const ls=String(o['原始网页或文件链接']||it.src||'').split(/\n|；|;/).map(x=>x.trim()).filter(Boolean);if(ls.length)t.src=[...new Set([...String(t.src||'').split('\n').filter(Boolean),...ls])].join('\n');
-      for(const f of it.files.slice())await moveFile(f,it,t);t.hist.push({by:S.me,at,w:'整理时并进了'+origin(it)});it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时并进了《'+t.title+'》（'+tdyNo(t.id)+'）'});touched.add(t.id)}
+      t.hist.push({by:S.me,at,w:'整理时并进了'+origin(it)});it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时并进了《'+t.title+'》（'+tdyNo(t.id)+'）'});touched.add(t.id)}
     else if(p.act==='重复'){keep(it);it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时认作重复：和《'+p.tgt.title+'》（'+tdyNo(p.tgt.id)+'）一样'})}
     else if(p.act==='不收'){keep(it);it.del={by:S.me,at};it.hist.push({by:S.me,at,w:'整理时没有收'})}
     else if(p.act==='先问'){keep(it);ask(it,o);if(!o['要问的'])p.w.push('“先问”但没写要问的')}
-  }catch(e){err.push((p.id?tdyNo(p.id):'第 '+p.o._ln+' 行')+'：'+zhErr(e.message||e))}}
-  try{localStorage.setItem(TDY_UNDO,JSON.stringify({at,n:plan.length,snap,made,moves}))}catch(e){}
+  }catch(e){err.push((p.id?tdyNo(p.id):'第 '+p.o._ln+' 行')+'：'+zhErr(e.message||e))}doneN++;saveU()}
+  if(!Object.keys(snap).length&&!made.length)try{localStorage.removeItem(TDY_UNDO)}catch(e){}
   queueSync();close();render();
   sheet('导入好了',`<p style="margin:0">处理了 ${plan.length-err.length} 行${made.length?`，拆出来新加 ${made.length} 条`:''}。</p>${err.length?`<p class="small" style="color:var(--acc)">没成功的：<br>${err.map(esc).join('<br>')}</p>`:''}<p class="small">弄错了可以在“待整理”页点“撤回上次整理导入”。</p>`,'<button class="btn acc" id="tdOk">好的</button>');$('tdOk').onclick=close}
 async function tdyUndo(){const u=tdyUndoGet();if(!u)return;
   for(const m of u.moves.slice().reverse()){const f=S.items.flatMap(i=>i.files).find(x=>x.id===m.fid),to=find(m.to),from=find(m.from);if(!f||!to||!from)continue;const r=await sb.from('files').update({item_id:from.id}).eq('id',f.id);if(r.error)continue;to.files=to.files.filter(x=>x!==f);from.files.push(f);const s=(to._files||{})[f.id];if(s){delete to._files[f.id];(from._files||(from._files={}))[f.id]=s}}
-  for(const [id,s] of Object.entries(u.snap)){const it=find(+id);if(!it)continue;putRow(it,s.row);it.del=s.del;it.cmts=it.cmts.slice(0,s.cmts);it.hist.push({by:S.me,at:nowStr(),w:'撤回了整理导入'})}
+  /* 只拿掉那次导入自己留的“整理时想问”，别人后来的留言不动；已经存上的也从服务器删掉 */
+  const cs=new Set(u.cids||[]);
+  for(const [id,s] of Object.entries(u.snap)){const it=find(+id);if(!it)continue;putRow(it,s.row);it.del=s.del;it.cmts=it.cmts.filter(c=>{if(!(c._cid&&cs.has(c._cid)))return true;if(c.id)(S._delCmts||(S._delCmts=[])).push(c.id);return false});it.hist.push({by:S.me,at:nowStr(),w:'撤回了整理导入'})}
+  for(const id of u.made){const it=find(id);if(it)it.cmts=it.cmts.filter(c=>{if(!(c._cid&&cs.has(c._cid)))return true;if(c.id)(S._delCmts||(S._delCmts=[])).push(c.id);return false})}
   for(const id of u.made){const it=find(id);if(it&&!it.del){it.del={by:S.me,at:nowStr()};it.hist.push({by:S.me,at:nowStr(),w:'撤回整理导入：拆出来的这条移到回收站'})}}
   localStorage.removeItem(TDY_UNDO);queueSync();render();toast('撤回好了')}
 
