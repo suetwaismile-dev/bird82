@@ -62,7 +62,7 @@ function gapExport(kind){const d=gapTableData();
   const tsv=d.map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
   clip(tsv).then(()=>toast('预览里不能下载，已复制成表格，去 Excel 或 Word 粘贴'),()=>toast('这个浏览器不让复制'))}
 /* 放生统计：物种和数量、谁放的、动物从哪来 */
-const WHO=['寺庙法会','民间自发','官方增殖放流','救助放归'],FROM=['花鸟市场','养殖场','野外捕捉'],UNITS=['只','尾','条','头','羽','斤','笼','袋'];
+const WHO=['寺庙法会','民间自发','官方增殖放流','救助放归','放生团/代放生'],FROM=['花鸟市场','养殖场','野外捕捉','水产/农贸市场','网购/电商'],UNITS=['只','尾','条','头','羽','斤','笼','袋'];
 function parseSp(txt){const out=[];String(txt||'').replace(/(\d)[,，](?=\d{3}(?:\D|$))/g,'$1').split(/[、，,;；]|\s和\s/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
   if(/^未放/.test(p))return;const note=(p.match(/[（(]([^）)]*)[）)]/)||[])[1]||'',q=p.replace(/[（(][^）)]*[）)]/g,'').trim();
   const m=q.match(/^(.*?)\s*约?\s*([\d.]+)\s*(万)?\s*余?\s*(只|尾|条|头|羽|斤|笼|袋|个)?\s*$/);
