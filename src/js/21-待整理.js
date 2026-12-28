@@ -1,7 +1,7 @@
 /* ===== 丢进来 + 待整理 =====
    组员只管把资料丢进来（链接、文字、照片、文件、AI 的回答都行），不选栏目、不填表。
    丢进来的先存成“待整理”（sec = inbox），只给组内看；不算进各栏目的数量和报告，但搜索搜得到。
-   管理员导出整包给 Claude 整理，Claude 交回一张“整理结果”表，导入时按编号填回原来那条（附件、丢的人、日期都不变）。
+   管理员导出整包给 AI 整理，整理好后交回一张“整理结果”表，导入时按编号填回原来那条（附件、丢的人、日期都不变）。
    不用跑 SQL：待整理就是普通资料，只是栏目叫 inbox。 */
 SEC.inbox={id:'inbox',b:-1,n:'待整理',d:'丢进来、还没整理的资料',z:'',ex:[]};
 const TDY_PART=28*1048576;        /* 聊天里一个文件最大 30 MB，留点余量 */
@@ -145,7 +145,7 @@ ${TDY_DOC()}
   const N=packs.length;say('正在打包……');
   const blobs=packs.map((p,i)=>({name:`小鸟待整理_${stamp}_${N>1?`第${i+1}包共${N}包`:'整包'}.zip`,blob:tdyZip(N>1&&i>0?[{name:`这是第${i+1}包共${N}包.txt`,data:tdyU8(`第 ${i+1} 包，共 ${N} 包。清单和整理表在第 1 包。\n⚠ 里面有组内资料，不要转发。`)}].concat(p):p)}));
   TDY_LAST=blobs;
-  sheet('整包好了',`<p style="margin:0">${its.length} 条，${N>1?`分成 ${N} 包（每包不超过 28 MB）`:'一个包'}。下载后发给 Claude 整理。</p>
+  sheet('整包好了',`<p style="margin:0">${its.length} 条，${N>1?`分成 ${N} 包（每包不超过 28 MB）`:'一个包'}。下载后发给 AI 整理。</p>
     <div class="note" style="margin-top:8px">⚠ 包里有组内资料，只发给负责整理的对话，不要转发。</div>
     ${skipped.length?`<p class="small">${skipped.length} 个附件太大没放进包，清单里写了文件名和编号${skipped.some(x=>x.f.txt)?'，有文字的放在“附件文字”里':''}。</p>`:''}${failed.length?`<p class="small" style="color:var(--acc)">${failed.length} 个附件没取到，清单里写了。</p>`:''}
     <div class="aibtns">${blobs.map((b,i)=>`<button type="button" class="btn ${i?'ghost':'acc'}" data-tddl="${i}">下载${N>1?`第 ${i+1} 包`:''}（${size(b.blob.size)}）</button>`).join('')}</div>`,'<button class="btn ghost" id="tdxOk">关掉</button>');$('tdxOk').onclick=close}

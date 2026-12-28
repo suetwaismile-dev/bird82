@@ -61,7 +61,6 @@ function build(R){
   }
   /* 个人设置的基线要等知道线索板是不是全组共用以后再算，不然一打开就以为有没存的改动 */
   if(mem)S._prefs=prefsOf();
-  if(mem)setTimeout(()=>{try{autoFolders()}catch(e){console.error(e)}},0);
   LOADED=true;
 }
 let SHARED=false,PREF_BOARDS=null,PREF_POS=null;

@@ -1,0 +1,5 @@
+/* 回收站批量恢复 */
+.trbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
+.ihead.trh .trmain{display:flex;gap:10px;align-items:flex-start}
+.ihead.trh .trmain>div{flex:1;min-width:0}
+.trck{width:20px;height:20px;flex:none;margin-top:3px;cursor:pointer;accent-color:var(--acc)}
