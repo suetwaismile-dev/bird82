@@ -14,7 +14,7 @@ function tdyTitle(note,text,links,files){const l=String(text||'').split('\n').ma
   if(files.length)return files.length>1?files[0].name+' 等 '+files.length+' 个文件':files[0].name;return '丢进来的资料'}
 /* 疑似重复：网页链接或附件（文件名+大小）和库里、或别的待整理一样 */
 function tdyDup(src,fileKeys,selfId){const us=dupUrls({src}),out=[];
-  for(const i of seen()){if(!(i.id>0)||i.id===selfId)continue;const why=[];
+  for(const i of seenAll()){if(!(i.id>0)||i.id===selfId)continue;const why=[];
     if(us.length&&dupUrls(i).some(u=>us.includes(u)))why.push('网页链接相同');
     const f=dupFiles(i).find(k=>fileKeys.includes(k));if(f)why.push('附件相同');
     if(why.length)out.push({i,why})}
@@ -27,17 +27,18 @@ function dropPlan(){const d=dropState(),links=[...new Set((d.text.match(TDY_URL)
   const rest=d.text.replace(TDY_URL,'').trim();
   if(!d.split||links.length+files.length<=1)return [{text:d.text.trim(),links,files}].filter(e=>e.text||e.links.length||e.files.length);
   return [...files.map(f=>({text:'',links:[],files:[f]})),...links.map(l=>({text:'',links:[l],files:[]})),...(rest?[{text:rest,links:[],files:[]}]:[])]}
-function dropBox(compact){const d=dropState(),plan=dropPlan(),n=plan.length,many=d.files.filter(f=>!f._tpl).length+((d.text.match(TDY_URL)||[]).length)>1;
-  const tpl=d.files.filter(f=>f._tpl);
+function dropDynHTML(compact){const d=dropState(),plan=dropPlan(),n=plan.length,many=d.files.filter(f=>!f._tpl).length+((d.text.match(TDY_URL)||[]).length)>1;
+  return `${n?`<div class="dpplan"><span>会存成 <b>${n}</b> 条</span>${many?`<label class="chk"><input type="checkbox" id="dpSp"${d.split?' checked':''}>每个文件、每个链接各存一条</label>`:''}</div>
+      ${n>1?`<ol class="dplist">${plan.map(e=>`<li>${esc(tdyTitle('',e.text,e.links,e.files))}</li>`).join('')}</ol>`:''}
+      ${plan.map(e=>tdyDup(e.links.join('\n'),e.files.map(f=>String(f.name).toLowerCase()+'|'+f.size),0)).flat().slice(0,3).map(x=>`<div class="dpdup">可能已经有了：<a href="#/item/${x.i.id}" target="_blank" rel="noopener">《${esc(x.i.title)}》</a><span class="small">（${esc(SEC[x.i.sec].n)} · ${tdyNo(x.i.id)} · ${x.why.join('、')}）</span></div>`).join('')}`:''}
+    <div class="aibtns"><button type="button" class="btn acc" id="dpGo"${n&&!DROP.busy?'':' disabled'}>${DROP.busy?esc(DROP.busy):'丢进待整理'}</button>${compact?`<button type="button" class="btn ghost" data-p="tidy">看待整理（${tdyItems().length}）</button>`:''}</div>`}
+function dropBox(compact){const d=dropState(),tpl=d.files.filter(f=>f._tpl);
   return `<div class="dropz${compact?' dropc':''}" id="dropZ"><div class="dph"><b>丢进来</b><span class="small">链接、一段话、AI 的回答、照片、文件都行，不用选栏目，丢完就走。</span></div>
     <textarea id="dpT" rows="${compact?2:3}" placeholder="把链接或文字贴在这里，也可以把文件拖进这个框">${esc(d.text)}</textarea>
     ${d.files.length?`<div class="dpf">${d.files.map((f,k)=>`<span class="dpchip${f._tpl?' tpl':''}">${/^image\//.test(f.type)?'🖼':'📄'} ${esc(f.name)} <span class="small">${size(f.size)}</span><button type="button" class="exp" data-dprm="${k}" aria-label="去掉">✕</button></span>`).join('')}</div>`:''}
     ${tpl.length?`<div class="note dptpl">${tpl.map(f=>esc(f.name)).join('、')} 是我们的导入模板，用“导入资料”导进去更快。<button type="button" class="btn ghost" id="dpTpl">去导入</button></div>`:''}
     <div class="dpbar"><label class="btn ghost dpbtn">📎 照片或文件<input type="file" id="dpIn" multiple hidden></label><input type="text" id="dpN" placeholder="一句话说明（可以不填）" value="${esc(d.note)}"></div>
-    ${n?`<div class="dpplan"><span>会存成 <b>${n}</b> 条</span>${many?`<label class="chk"><input type="checkbox" id="dpSp"${d.split?' checked':''}>每个文件、每个链接各存一条</label>`:''}</div>
-      ${n>1?`<ol class="dplist">${plan.map(e=>`<li>${esc(tdyTitle('',e.text,e.links,e.files))}</li>`).join('')}</ol>`:''}
-      ${plan.map(e=>tdyDup(e.links.join('\n'),e.files.map(f=>String(f.name).toLowerCase()+'|'+f.size),0)).flat().slice(0,3).map(x=>`<div class="dpdup">可能已经有了：<a href="#/item/${x.i.id}" target="_blank" rel="noopener">《${esc(x.i.title)}》</a><span class="small">（${esc(SEC[x.i.sec].n)} · ${tdyNo(x.i.id)} · ${x.why.join('、')}）</span></div>`).join('')}`:''}
-    <div class="aibtns"><button type="button" class="btn acc" id="dpGo"${n&&!DROP.busy?'':' disabled'}>${DROP.busy?esc(DROP.busy):'丢进待整理'}</button>${compact?`<button type="button" class="btn ghost" data-p="tidy">看待整理（${tdyItems().length}）</button>`:''}</div></div>`}
+    <div id="dpDyn" data-c="${compact?1:0}">${dropDynHTML(compact)}</div></div>`}
 async function dropAdd(list){const d=dropState();for(const f of list){if(!f||!f.size&&!f.name)continue;if(f.size>100*1048576){toast(f.name+' 超过 100 MB，传不上去');continue}
     if(/\.xlsx$/i.test(f.name)){try{await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',bookSheets:true});if(wb.SheetNames.some(n=>IMAP[n]))f._tpl=true}catch(e){}}
     d.files.push(f)}render();setTimeout(()=>{const t=$('dpT');if(t&&!t.value)t.focus()},30)}
@@ -150,7 +151,7 @@ ${TDY_DOC()}
     ${skipped.length?`<p class="small">${skipped.length} 个附件太大没放进包，清单里写了文件名和编号${skipped.some(x=>x.f.txt)?'，有文字的放在“附件文字”里':''}。</p>`:''}${failed.length?`<p class="small" style="color:var(--acc)">${failed.length} 个附件没取到，清单里写了。</p>`:''}
     <div class="aibtns">${blobs.map((b,i)=>`<button type="button" class="btn ${i?'ghost':'acc'}" data-tddl="${i}">下载${N>1?`第 ${i+1} 包`:''}（${size(b.blob.size)}）</button>`).join('')}</div>`,'<button class="btn ghost" id="tdxOk">关掉</button>');$('tdxOk').onclick=close}
 let TDY_LAST=[];
-function tdyDownload(i){const b=TDY_LAST[i];if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b.blob);a.download=b.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function tdyDownload(i){const b=TDY_LAST[i];if(!b)return;saveBlob(b.name,b.blob)}
 
 /* ---------- 导入整理结果（只给管理员） ---------- */
 const tdyNum=v=>{const m=String(v||'').match(/(\d+)/);return m?+m[1]:0};
@@ -251,10 +252,11 @@ if(typeof document!=='undefined'){
     if(b.id==='tdExp'){tdyExport().catch(x=>{close();toast('没打包成：'+zhErr(x.message||x))});return}
     if(b.dataset.tddl!==undefined){tdyDownload(+b.dataset.tddl);return}
     if(b.id==='tdUndo'){sheet('撤回上次整理导入？','<p style="margin:0">会把那次导入改过的资料改回去，拆出来的新条目移到回收站。</p>','<button class="btn ghost" id="tuNo">取消</button><button class="btn acc" id="tuGo">撤回</button>');$('tuNo').onclick=close;$('tuGo').onclick=()=>{close();tdyUndo()}}});
-  document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='dpT'){dropState().text=t.value;tdyLater()}else if(t.id==='dpN')dropState().note=t.value});
+  document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='dpT'){if(e.isComposing)return;dropState().text=t.value;tdyLater()}else if(t.id==='dpN')dropState().note=t.value});
+  document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='dpT'){dropState().text=e.target.value;tdyLater()}},true);
   document.addEventListener('change',e=>{const t=e.target;if(!t)return;
     if(t.id==='dpIn'){dropAdd([...t.files]);t.value='';return}
-    if(t.id==='dpSp'){dropState().split=t.checked;render();return}
+    if(t.id==='dpSp'){dropState().split=t.checked;const box=$('dpDyn');if(box)box.innerHTML=dropDynHTML(box.dataset.c==='1');else render();return}
     if(t.dataset&&t.dataset.tdsel){const id=+t.dataset.tdsel,s=new Set(S.tdySel||[]);t.checked?s.add(id):s.delete(id);S.tdySel=[...s];render();return}
     if(t.id==='tdImp'){const f=t.files[0];t.value='';if(!f)return;tdyReadFile(f).then(rows=>tdyPreview(tdyPlanOf(rows))).catch(x=>toast('没读懂这个表：'+zhErr(x.message||x)));return}
     if(t.dataset&&t.dataset.tdpk!==undefined){const p=S.tdyPlan[+t.dataset.tdpk];if(p)p.chk=t.checked;const n=S.tdyPlan.filter(p=>p.chk).length,g=$('tdpGo');if(g){g.textContent=`导入勾上的 ${n} 行`;g.disabled=!n}}});
@@ -263,4 +265,4 @@ if(typeof document!=='undefined'){
   document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#dropZ');if(!z)return;e.preventDefault();z.classList.remove('over');const fs=[...(e.dataTransfer.files||[])];if(fs.length)dropAdd(fs);else{const t=e.dataTransfer.getData('text');if(t){dropState().text=(dropState().text?dropState().text+'\n':'')+t;render()}}});
   document.addEventListener('paste',e=>{if(!(e.target&&e.target.id==='dpT'))return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();dropAdd(fs)}});
 }
-let _tdyT=0;function tdyLater(){clearTimeout(_tdyT);_tdyT=setTimeout(()=>{const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;render();if(id){const n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}},500)}
+let _tdyT=0;function tdyLater(){clearTimeout(_tdyT);_tdyT=setTimeout(()=>{const box=$('dpDyn');if(box)box.innerHTML=dropDynHTML(box.dataset.c==='1')},300)}

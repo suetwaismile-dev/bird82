@@ -637,7 +637,8 @@ const KIND=n=>/\.(jpe?g|png|gif|webp|heic)$/i.test(n)?'照片':/\.(mp4|mov|avi|m
 const starred=id=>(S.stars[S.me]||[]).includes(id);
 const pinned=sec=>(S.pins[S.me]||[]).includes(sec);
 const edits=it=>it.hist.filter((h,i)=>!(i===0&&h.w==='添加'));
-const seen=()=>S.items.filter(i=>!i.del&&(member()||i.vis==='public'));
+const seenAll=()=>S.items.filter(i=>!i.del&&(member()||i.vis==='public'));
+const seen=()=>S.items.filter(i=>!i.del&&i.sec!=='inbox'&&(member()||i.vis==='public'));
 const actions=it=>[{t:'add',by:it.by,at:it.at,w:'添加'},...edits(it).map(h=>({t:'edit',by:h.by,at:h.at,w:h.w})),...it.cmts.map(c=>({t:'cmt',by:c.by,at:c.at,w:'留言：'+c.t})),...it.notes.flatMap(n=>[{t:'cmt',by:n.by,at:n.at,w:'划线'+n.k+'：'+n.t},...n.rep.map(r=>({t:'cmt',by:r.by,at:r.at,w:'回复划线：'+r.t}))])];
 const ACT={add:'添加',edit:'修改',cmt:'留言',del:'删除'};
 const lastEd=it=>it.ed||it.at;
@@ -909,17 +910,16 @@ function mobHomeUpcoming(){
     const show=evs.slice(0,4);
     const dayTag=ds=>{const d=Math.round((new Date(ds+'T12:00')-new Date(t0+'T12:00'))/864e5);return d<=0?'今天':d===1?'明天':d+' 天后'};
     const rows=show.map(o=>{
-      const cl=typeof claimsOf==='function'?claimsOf(o.it.id,o.ds):[];
-      const sub=[plc(o.it),o.rule&&o.rule.name,cl.length?cl.length+' 人要去':''].filter(Boolean).join(' · ');
+      const sub=[plc(o.it),o.rule&&o.rule.name].filter(Boolean).join(' · ');
       return `<button type="button" class="mrow" data-goto="${o.it.id}"><span class="mdate${o.ds===t0?' hot':''}">${dayTag(o.ds)}<small>${o.ds.slice(5)}</small></span><span class="mtxt"><b>${esc(o.it.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
     }).join('');
     return `<section class="mcard"><div class="mhd"><h2>近期放生日历</h2><button type="button" class="mlink" data-p="calendar">全部日历 →</button></div>${rows||'<div class="small" style="padding:2px 0">未来两周暂无已排期的放生活动。</div>'}</section>`;
   }catch(e){return ''}
 }
 function homePage(){
-  const ps=seen(),recent=ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
-  const lv=S.last[S.me]||'',neu=member()?ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
-  const atme=member()?ps.flatMap(i=>[...i.cmts.map(c=>({...c,it:i})),...i.notes.flatMap(n=>[{...n,it:i,_n:n.id},...n.rep.map(r=>({...r,it:i,_n:n.id}))])]).filter(c=>c.t.includes('@'+nm(S.me))).sort((a,b)=>b.at.localeCompare(a.at)):[];
+  const ps=seen(),all=seenAll(),recent=all.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
+  const lv=S.last[S.me]||'',neu=member()?all.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
+  const atme=member()?all.flatMap(i=>[...i.cmts.map(c=>({...c,it:i})),...i.notes.flatMap(n=>[{...n,it:i,_n:n.id},...n.rep.map(r=>({...r,it:i,_n:n.id}))])]).filter(c=>c.t.includes('@'+nm(S.me))).sort((a,b)=>b.at.localeCompare(a.at)):[];
   const box=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>有人 @ 你（${atme.length}）</h2>${atme.length?`<ul>${atme.map(c=>`<li><button ${c._n?`data-jn="${c.it.id}:${c._n}"`:`data-goto="${c.it.id}"`}>${esc(anm(c.by,c.it))}：${esc(c.t.slice(0,40))}</button> <span class="small">${esc(c.at.slice(5,16))}</span></li>`).join('')}</ul>`:'<div class="small">暂时没有</div>'}</div>
   <div class="place"><h2>你上次来之后（${esc(lv.slice(5,10))} 以后）有 ${neu.length} 条新动态</h2>${neu.length?`<ul>${neu.slice(0,6).map(a=>`<li><button data-goto="${a.it.id}">${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</button></li>`).join('')}</ul>`:'<div class="small">没有新内容</div>'}</div></div>`:'';
   const pins=(S.pins[S.me]||[]).filter(x=>SEC[x]),stars=(S.stars[S.me]||[]).map(find).filter(x=>x&&!x.del&&(member()||x.vis==='public'));
@@ -952,7 +952,7 @@ function logPage(){
   /* 动态：添加、修改、留言、划线、回复，还有移到回收站（回收站里的只露标题）。
      一个人几分钟内连着做了一大批同样的事（比如导入、多选删除），合成一行，点开看清单，免得把别的动态挤下去 */
   const okMem=a=>(!S.mem.length||(S.mem.includes(a.by)&&!isAnonBy(a.by,a.it)))&&(!S.act.length||S.act.includes(a.t));
-  const live=seen().flatMap(i=>actions(i).map(a=>({...a,it:i})));
+  const live=seenAll().flatMap(i=>actions(i).map(a=>({...a,it:i})));
   const gone=member()?S.items.filter(i=>i.del&&i.id>0).map(i=>({t:'del',by:i.del.by,at:i.del.at||'',w:'移到回收站',it:i})):[];
   const rows=[...live,...gone].filter(okMem).sort((a,b)=>b.at.localeCompare(a.at));
   const mins=s=>{if(!/^\d{4}-\d\d-\d\d \d\d:\d\d/.test(String(s)))return NaN;const d=new Date(String(s).replace(' ','T')+':00');return isNaN(d)?NaN:d.getTime()/60000};
@@ -989,7 +989,7 @@ function boardPage(){
   <p class="demo">手机上用两根手指拖动、缩放整面墙；按住卡片拖动。板、卡片位置和红线全组共用，外面的人看不到线索板。</p>`;
 }
 function bLinkPair(a,b){const A=find(a),B=find(b);if(!A||!B){toast('这条资料已经不在了');return}if(A.links.includes(b)||B.links.includes(a)){toast('这两条早就连上了');return}A.links.push(b);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上连到《'+B.title+'》'});A.ed=nowStr();toast('红线拉好了：《'+A.title+'》↔《'+B.title+'》')}
-const daysLeft=d=>{const t=new Date(d.at.replace(' ','T')+':00');return Math.max(0,30-Math.floor((Date.now()-t)/864e5))};
+const daysLeft=d=>{const s=String(d&&d.at||'').trim();if(!s)return 30;const iso=s.includes('T')?s:(s.replace(' ','T')+(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s)?':00':''));const t=Date.parse(iso);return Number.isFinite(t)?Math.max(0,30-Math.floor((Date.now()-t)/864e5)):30};
 function trashPage(){
   if(!member())return '<div class="empty">只有组员能看回收站</div>';
   const del=S.items.filter(i=>i.del).sort((a,b)=>b.del.at.localeCompare(a.del.at)),adm=ADMIN.includes(S.me);
@@ -1044,7 +1044,7 @@ function backupPage(){
   </div>`;
 }
 function searchPage(){
-  const q=S.gq.trim().toLowerCase(),hits=seen().filter(i=>text(i).includes(q));
+  const q=S.gq.trim().toLowerCase(),hits=seenAll().filter(i=>text(i).includes(q));
   return `<div class="ph"><h1>搜索「${esc(S.gq)}」</h1><p class="desc">在所有栏目里找到 ${hits.length} 条。</p></div>
   ${[...SECS,SEC.inbox].map(s=>{const h=hits.filter(i=>i.sec===s.id);return h.length?`<h2 style="font-size:16px;margin:18px 0 8px">${s.n}</h2><div class="list">${h.map(itemHTML).join('')}</div>`:''}).join('')||'<div class="empty" style="margin-top:14px">没找到，换个词试试</div>'}`;
 }
@@ -1267,7 +1267,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.p){if(t.dataset.maptl)S.mapMode='tl';go(t.dataset.p);return}
   if(t.dataset.addto){close();form(t.dataset.addto,null);return}
   if(t.id==='fab'||t.id==='fab2'){if(t.id==='fab'&&SEC[S.page])form(S.page,null);else sheet('添加到哪里？',`<div class="pick"><button data-addinbox="1" class="pickin"><b>丢进待整理</b><span>不用选栏目，链接、照片、文件、一段话都行，以后有人整理</span></button>${BLOCKS.map((b,bi)=>`<h3>${b}</h3>`+SECS.filter(s=>s.b===bi).map(s=>`<button data-addto="${s.id}"><b>${s.n}</b><span>${s.d}</span></button>`).join('')).join('')}</div>`,'');return}
-  if(t.dataset.goto){const it=find(t.dataset.goto);if(!it)return;go(it.sec);revealItem(it);render();const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}return}
+  if(t.dataset.goto){gotoItem(find(t.dataset.goto));return}
   if(t.dataset.fadd!==undefined){e.preventDefault();S._preFolder=t.dataset.fadd;form('files',null);S._preFolder='';return}
   if(t.dataset.stby){S.stBy=t.dataset.stby;S.stAll=false;render();return}
   if(t.dataset.stall){S.stAll=!S.stAll;render();return}
@@ -1329,18 +1329,19 @@ M.addEventListener('change',e=>{
   if(t.id==='fTo'){S.to=t.value;render();return}
 });
 document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open;if(e.target.id==='repPick')S.repOpen=e.target.open},true);
-M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){if(e.isComposing)return;S.q=e.target.value;const p=e.target.selectionStart;render();const n=$('pq');n.focus();n.setSelectionRange(p,p)}});
+let _pqT=0,_gqT=0;
+M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){if(e.isComposing)return;S.q=e.target.value;const page=S.page;clearTimeout(_pqT);_pqT=setTimeout(()=>{if(S.page!==page)return;const cur=$('pq'),p=cur?cur.selectionStart:S.q.length;render();const n=$('pq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch{}}},160)}});
 M.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.dataset.cm){const id=+f.dataset.cm,it=find(id),v=$('cm-'+id).value.trim();if(!v)return;it.cmts.push({by:S.me,at:nowStr(),t:v});render();$('cm-'+id)?.focus();return}
-  if(f.dataset.rp){const [id,nid]=f.dataset.rp.split(':'),it=find(id),n=it.notes.find(x=>x.id===+nid),inp=$('rp-'+id+'-'+nid),v=inp.value.trim();if(!v)return;n.rep.push({by:S.me,at:nowStr(),t:v});render();toast('已回复')}
+  if(f.dataset.rp){const [id,nid]=f.dataset.rp.split(':'),it=find(id),n=it&&it.notes.find(x=>String(x.id)===nid),inp=$('rp-'+id+'-'+nid),v=inp&&inp.value.trim();if(!n||!v)return;n.rep.push({by:S.me,at:nowStr(),t:v});render();toast('已回复')}
 });
-let drag=null;
+let drag=null,_bRaf=0;
 document.addEventListener('pointerdown',e=>{const pn=e.target.closest('[data-pin]');if(!pn||e.target.closest('button')||S.page!=='board'||S.bmode!=='move'||!member())return;const id=+pn.dataset.pin,p=S.pos[id];drag={id,el:pn,sx:e.clientX,sy:e.clientY,x:p.x,y:p.y,moved:false};pn.setPointerCapture(e.pointerId);pn.classList.add('lift')});
-document.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/S.bz,dy=(e.clientY-drag.sy)/S.bz;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const x=Math.max(0,Math.min(BW-PW,drag.x+dx)),y=Math.max(0,Math.min(BH-120,drag.y+dy));S.pos[drag.id]={x,y};drag.el.style.left=x+'px';drag.el.style.top=y+'px';$('bsv').innerHTML=boardSVG()});
-['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{if(!drag)return;drag.el.classList.remove('lift');drag=null;save()}));
+document.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/S.bz,dy=(e.clientY-drag.sy)/S.bz;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const x=Math.max(0,Math.min(BW-PW,drag.x+dx)),y=Math.max(0,Math.min(BH-120,drag.y+dy));S.pos[drag.id]={x,y};drag.el.style.left=x+'px';drag.el.style.top=y+'px';if(!_bRaf)_bRaf=requestAnimationFrame(()=>{_bRaf=0;const sv=$('bsv');if(sv)sv.innerHTML=boardSVG()})});
+['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{if(!drag)return;if(_bRaf){cancelAnimationFrame(_bRaf);_bRaf=0;const sv=$('bsv');if(sv)sv.innerHTML=boardSVG()}drag.el.classList.remove('lift');drag=null;save()}));
 /* 中文输入法：打拼音时不刷新页面，选好字再搜 */
 document.addEventListener('compositionend',e=>{if(e.target&&(e.target.id==='pq'||e.target.id==='gq'))e.target.dispatchEvent(new Event('input',{bubbles:true}))},true);
-$('gq').addEventListener('input',e=>{if(e.isComposing)return;S.gq=e.target.value;if(S.gq.trim()){S.page='search';render();$('gq').focus()}else go('home')});
+$('gq').addEventListener('input',e=>{if(e.isComposing)return;S.gq=e.target.value;const page=S.page;clearTimeout(_gqT);_gqT=setTimeout(()=>{if(S.page!==page&&S.page!=='search')return;if(S.gq.trim()){S.page='search';render();const g=$('gq');if(g)g.focus()}else go('home')},160)});
 /* ===== 连接数据库 ===== */
 /* 扩展点：各功能往这里挂（页面画完以后、设置页、导入与备份页、资料整理好以后），不再一层层套 */
 const HOOK={afterRender:[],settings:[],backup:[],afterBuild:[]};
@@ -1750,7 +1751,7 @@ function drawMap(el){
   }
   if(S.mapPick){el.style.cursor='crosshair';m.on('click',e=>{const p=S.mapPick,c=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];S.mapPick=null;plConfirmSet(p,c,'在地图上点的位置')})}
   m.on('moveend',()=>{S.mapView={c:m.getCenter(),z:m.getZoom()}});
-  m.on('popupopen',e=>{e.popup.getElement()?.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();const it=find(+b.dataset.goto);if(!it)return;go(it.sec);revealItem(it);render();document.querySelector(`[data-id="${it.id}"]`)?.scrollIntoView({block:'start'})}})});
+  m.on('popupopen',e=>{e.popup.getElement()?.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();gotoItem(find(+b.dataset.goto))}})});
   LMAP=m;
 }
 const plDist=(a,b)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
@@ -2159,7 +2160,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-29 18:33（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-29 19:28（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -2565,13 +2566,13 @@ const stMatch=(it,f)=>{if(!f)return true;const k=f.k,by=f.by;
 const ST_N={sp:'物种',site:'地点',who:'谁放的',from:'动物从哪来',year:'年份'};
 
 /* —— 附件在 app 里打开：能预览的直接看，旁边就能下载 —— */
-const VIEW={url:{},blob:{}};
+const VIEW={url:{},blob:{},bOrd:[],bBytes:0};
 const vKind=n=>{const e=extOf(n);return /^(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif|avif)$/.test(e)?'img':e==='pdf'?'pdf':/^(mp4|mov|webm|m4v|ogv)$/.test(e)?'video':/^(m4a|mp3|wav|aac|ogg|oga|flac|opus|amr)$/.test(e)?'audio':/^(txt|md|csv|tsv|json|srt|vtt|xml|log)$/.test(e)?'text':/^(docx|pptx|xlsx|xls|ods)$/.test(e)?'office':/^(html|htm)$/.test(e)?'html':'none'};
 /* 本机还没传完的文件：每个文件只做一个预览地址，反复打开不会越积越多 */
 const SRCURL=typeof WeakMap!=='undefined'?new WeakMap():null;
 async function vURL(f){const v=f.vers[0];if(f._src){if(!SRCURL)return URL.createObjectURL(f._src);if(!SRCURL.has(f._src))SRCURL.set(f._src,URL.createObjectURL(f._src));return SRCURL.get(f._src)}if(!v||!v.a)throw new Error('这个附件还没上传完');if(VIEW.url[v.a]&&Date.now()-VIEW.url[v.a].t<50*60000)return VIEW.url[v.a].u;const u=await fileURL(v.a);VIEW.url[v.a]={u,t:Date.now()};return u}
 /* 仓库给的临时链接不许网页直接读内容（只能整个下载），所以先试直接读，读不了就经我们自己的后台转一下 */
-async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k])return VIEW.blob[k];const b=await fetchFileBlob(v);if(k&&b.size<60*1048576)VIEW.blob[k]=b;return b}
+async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k]){VIEW.bOrd=VIEW.bOrd.filter(x=>x!==k);VIEW.bOrd.push(k);return VIEW.blob[k]}const b=await fetchFileBlob(v);if(k&&b.size<=40*1048576){while(VIEW.bOrd.length&&(VIEW.bOrd.length>=4||VIEW.bBytes+b.size>40*1048576)){const old=VIEW.bOrd.shift();if(VIEW.blob[old]){VIEW.bBytes-=VIEW.blob[old].size||0;delete VIEW.blob[old]}}VIEW.blob[k]=b;VIEW.bOrd.push(k);VIEW.bBytes+=b.size||0}return b}
 async function fetchFileBlob(v){if(!v||!v.a)throw new Error('这个附件还没上传完');let r=null;
   try{r=await fetch(await vURL({vers:[v]}));if(!r.ok)r=null}catch(e){r=null}
   if(!r&&member()){r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${v.a}`);if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('读不到附件（'+r.status+'）'))}}
@@ -2619,7 +2620,7 @@ document.addEventListener('click',e=>{
    打开网址就直接跳到那个栏目，或者跳到那条资料并展开。资料被删了、或者这个账号看不到时，会说一声，然后回到首页。 */
 const ROUTE={done:false};
 /* 跳到某条资料：打开它所在的栏目，展开这张卡片，滚过去闪一下 */
-function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.contains('on'))close();S.tdyFocus=it.id;go('tidy');setTimeout(()=>{const e=$('tdy-'+it.id);if(e)e.scrollIntoView({block:'center'})},60);return}if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';go(it.sec);revealItem(it);S.open[it.id]=true;render();
+function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.contains('on'))close();S.tdyF='all';S.tdyFocus=it.id;go('tidy');setTimeout(()=>{const e=$('tdy-'+it.id);if(e)e.scrollIntoView({block:'center'})},60);return}if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';go(it.sec);revealItem(it);S.open[it.id]=true;render();
   const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}}
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
@@ -2973,7 +2974,7 @@ async function repZip(btn){const {its}=report(),fs=repFiles(its),tot=fs.reduce((
     toast(`下载好了：Word 和 ${out.length-1-(bad.length?1:0)} 个附件`+(bad.length?`，${bad.length} 个没打包（zip 里有说明）`:''))}
   catch(err){console.error(err);toast('打包出错：'+(err.message||err))}
   finally{btn.disabled=false;btn.textContent=old}}
-/* ===== 放生日历：真正的月历（手机上按周看）、农历和常见放生日、重复规律自动算、图层、我去看看、去年同期、导出到手机日历 =====
+/* ===== 放生日历：真正的月历（手机上按周看）、农历和常见放生日、重复规律自动算、图层、去年同期、导出到手机日历 =====
    农历用浏览器自带的中国农历（Intl 的 chinese 历法），不用联网，也不用另外的工具 */
 const CN_NUM='〇一二三四五六七八九十';
 const LMON={'正':1,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'冬':11,'十一':11,'腊':12,'十二':12};
@@ -3076,45 +3077,24 @@ const festOf=ds=>{const l=lunarOf(ds);if(!l||l.leap)return '';const nx=lunarOf(a
   const f=FEST_SHOW.find(f=>f[1]===l.m&&(f[2]===l.d||(f[2]===30&&l.d===29&&endM)));
   if(f)return f[0];if(l.d===1)return '初一';if(l.d===15)return '十五';return ''};
 
-/* 我去看看：认领（存在 cal_claims 表里；表还没建好时按钮会说明暂时用不了） */
-const CLAIM={rows:[],ok:null,at:0,busy:false};
-async function claimLoad(force){if(!member()||CLAIM.busy)return;if(!force&&Date.now()-CLAIM.at<60000)return;CLAIM.busy=true;
-  try{const r=await sb.from('cal_claims').select('*');if(r.error)throw r.error;CLAIM.rows=r.data||[];CLAIM.ok=true}catch(e){CLAIM.ok=false}
-  CLAIM.at=Date.now();CLAIM.busy=false;if(S.page==='calendar')render()}
-const claimsOf=(id,ds)=>CLAIM.rows.filter(r=>r.item_id===id&&r.day===ds);
-async function claimToggle(id,ds){if(!member())return;const mine=claimsOf(id,ds).find(r=>r.who===S.me);
-  if(CLAIM.ok===false){toast('认领功能还没开通，请告诉管理员');return}
-  try{if(mine){const r=await sb.from('cal_claims').delete().eq('id',mine.id);if(r.error)throw r.error;CLAIM.rows=CLAIM.rows.filter(x=>x.id!==mine.id);toast('取消了')}
-    else{const r=await sb.from('cal_claims').insert({item_id:id,day:ds,who:S.me}).select('*').single();if(r.error)throw r.error;CLAIM.rows.push(r.data);toast('好的，大家能看到你会去')}}
-  catch(e){toast('没存上：'+zhErr(e.message||String(e)))}
-  calDay(ds)}
-/* 去完以后：一键生成田野调查报告草稿，地点、日期、同去的人都填好 */
-function fieldDraft(id,ds){const it=find(id);if(!it)return;close();const site=(it.ex&&it.ex.site)||plc(it)||'';const who=claimsOf(id,ds).map(r=>nm(r.who));
-  form('field',null);setTimeout(()=>{const set=(k,v)=>{const el=document.getElementById(k);if(el&&!el.value)el.value=v};
-    set('fT',`${site||it.title}现场观察（${ds}）`);set('fP',site);set('fD1',ds);set('x-people',who.join('、'));
-    set('fB',`去看的活动：${it.title}\n时间：${ds}${(it.ex&&it.ex.repeat)?'（'+it.ex.repeat+'）':''}\n同去：${who.join('、')}\n\n看到的情况：\n\n放生的动物（种类、大概数量）：\n\n谁在放、动物从哪来：\n\n拍了什么（照片、视频放附件）：\n`);
-    toast('草稿填好了，补上看到的情况再保存')},60)}
-
 /* 接下来最近的一场（写明的和推算的都算） */
 function calNext(){const t=today(),ev=seen().filter(i=>i.sec==='calendar').flatMap(i=>calOcc(i,t,addDays(t,120))).sort((a,b)=>a.ds.localeCompare(b.ds));if(!ev.length)return '';const e=ev[0],d=Math.round((new Date(e.ds+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);
   return `<div class="rank"><div class="sec">接下来最近的一场</div><div><button class="exp" data-cday="${e.ds}" style="font-size:inherit;text-align:left"><b>${esc(e.it.title)}</b>，${esc(e.ds)}${e.src==='calc'?'（推算）':''}</button>，<span class="days">${d?'还有 '+d+' 天':'就是今天'}</span></div></div>`}
 /* 一天的详情 */
 function calDay(ds){const ev=calEvents(ds,ds),l=lunarOf(ds),ly=lastYearHits(ds),f=festOf(ds);
-  const row=e=>{const it=e.it,L=e.L;const cl=L==='cal'?claimsOf(it.id,ds):[];const mine=cl.some(r=>r.who===S.me);
+  const row=e=>{const it=e.it,L=e.L;
     return `<div class="place" style="margin-top:8px"><div class="small">${esc(CAL_L[L][0])}${e.src==='calc'?` · 按“${esc(e.rule.name)}”推算${e.rule.approx?'（大概）':''}，去之前最好再确认`:''}${e.rule&&e.rule.time?' · '+esc(e.rule.time):''}</div>
       <h2 style="margin:2px 0"><button class="exp" data-goto="${it.id}" style="font-size:inherit;text-align:left">${esc(it.title)}</button></h2>
-      ${(it.ex&&it.ex.site)||plc(it)?`<div class="small">地点：${esc((it.ex&&it.ex.site)||plc(it))}</div>`:''}
-      ${L==='cal'&&member()?`<div class="small" style="margin-top:4px">${cl.length?'要去的：'+cl.map(r=>esc(nm(r.who))).join('、'):'还没人认领'}</div><div class="chips" style="margin-top:6px"><button type="button" data-claim="${it.id}|${ds}" aria-pressed="${mine}">${mine?'✓ 我会去（点一下取消）':'我去看看'}</button>${mine||cl.length?`<button type="button" data-fdraft="${it.id}|${ds}">去完了，写田野调查</button>`:''}</div>`:''}</div>`};
+      ${(it.ex&&it.ex.site)||plc(it)?`<div class="small">地点：${esc((it.ex&&it.ex.site)||plc(it))}</div>`:''}</div>`};
   sheet(`${+ds.slice(5,7)} 月 ${+ds.slice(8)} 日${l?' · 农历'+(l.leap?'闰':'')+LMNAME(l.m)+LDAY(l.d):''}`,
     `${f?`<div class="note">${esc(f)}${['初一','十五'].includes(f)?'：很多寺庙这天有放生':'：常见的放生日'}</div>`:''}
     ${ly.length?`<div class="note" style="margin-top:8px"><b>去年同期</b>：去年这个农历日子前后有 ${ly.length} 条放生记录${ly.slice(0,5).map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.d1)} ${esc(i.title)}</button></div>`).join('')}</div>`:''}
-    ${ev.length?ev.map(row).join(''):'<p class="small">这天没有安排。</p>'}
-    ${CLAIM.ok===false&&ev.some(e=>e.L==='cal')?'<p class="small">“我去看看”还没开通，请告诉管理员。</p>':''}`,
+    ${ev.length?ev.map(row).join(''):'<p class="small">这天没有安排。</p>'}`,
     '<button class="btn ghost" id="cdNo">关闭</button>');$('cdNo').onclick=close}
 
 /* 日历本体：电脑上月视图，手机上默认按周看（也能切） */
 function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了农历，日历只能按列表看。换新一点的浏览器就好。</div>';
-  claimLoad();const mode=S.calMode||(isPhone()?'week':'month');const t=today();const base=S.calAt||t;
+  const mode=S.calMode||(isPhone()?'week':'month');const t=today();const base=S.calAt||t;
   let from,to,title;
   if(mode==='month'){const y=+base.slice(0,4),m=+base.slice(5,7);from=`${y}-${String(m).padStart(2,'0')}-01`;const last=new Date(y,m,0).getDate();to=`${y}-${String(m).padStart(2,'0')}-${last}`;title=`${y} 年 ${m} 月`}
   else{const d=new Date(base+'T12:00:00'),wd=(d.getDay()+6)%7;from=addDays(base,-wd);to=addDays(from,6);title=`${+from.slice(5,7)}月${+from.slice(8)}日 — ${+to.slice(5,7)}月${+to.slice(8)}日`}
@@ -3124,7 +3104,7 @@ function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了�
     const lab=l?(l.d===1?(l.leap?'闰':'')+LMNAME(l.m):LDAY(l.d)):'';
     return `<button type="button" class="cd${ds===t?' today':''}${out?' out':''}${f?' fest':''}" data-cday="${ds}" aria-label="${ds}${es.length?'，'+es.length+' 项':''}">
       <span class="cdn">${+ds.slice(8)}</span><span class="cdl">${esc(f||lab)}</span>${ly?`<span class="cly" title="去年同期有放生记录">去年 ${ly}</span>`:''}
-      <span class="cde">${es.slice(0,mode==='month'?3:20).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}${e.L==='cal'&&claimsOf(e.it.id,ds).length?' 👀'+claimsOf(e.it.id,ds).length:''}</i>`).join('')}${es.length>(mode==='month'?3:20)?`<i class="ev more">还有 ${es.length-(mode==='month'?3:20)} 项</i>`:''}</span></button>`};
+      <span class="cde">${es.slice(0,mode==='month'?3:20).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}</i>`).join('')}${es.length>(mode==='month'?3:20)?`<i class="ev more">还有 ${es.length-(mode==='month'?3:20)} 项</i>`:''}</span></button>`};
   let grid='';
   if(mode==='month'){const d0=new Date(from+'T12:00:00'),wd=(d0.getDay()+6)%7;let ds=addDays(from,-wd);const cells=[];do{cells.push(ds);ds=addDays(ds,1)}while(ds<=to||cells.length%7);grid=`<div class="cgrid">${['一','二','三','四','五','六','日'].map(w=>`<div class="cw">${w}</div>`).join('')}${cells.map(cell).join('')}</div>`}
   else{const cells=[];for(let k=0;k<7;k++)cells.push(addDays(from,k));grid=`<div class="cweek">${cells.map(ds=>`<div class="cwrow"><div class="cwd">周${'一二三四五六日'[(new Date(ds+'T12:00:00').getDay()+6)%7]}<b>${+ds.slice(5,7)}/${+ds.slice(8)}</b></div>${cell(ds)}</div>`).join('')}</div>`}
@@ -3134,19 +3114,17 @@ function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了�
       <div class="chips" style="margin:0"><button type="button" data-cmode="month" aria-pressed="${mode==='month'}">月</button><button type="button" data-cmode="week" aria-pressed="${mode==='week'}">周</button></div></div>
     <div class="chips" style="margin:6px 0">${Object.entries(CAL_L).map(([k,[n]])=>`<button type="button" data-clay="${k}" aria-pressed="${calOn(k)}"><i class="dotl ev-${k}"></i>${n}</button>`).join('')}<button type="button" data-clay="ly" aria-pressed="${calOn('ly')}">去年同期</button></div>
     ${grid}
-    <p class="small" style="margin:6px 0">实线是写明了日期的；虚线是按“重复规律”推算的，去之前最好再确认。每格下面是农历，常见放生日（初一、十五、佛诞、观音诞等）会标出来。点一天看详情、认领“我去看看”。</p>
+    <p class="small" style="margin:6px 0">实线是写明了日期的；虚线是按“重复规律”推算的，去之前最好再确认。每格下面是农历，常见放生日（初一、十五、佛诞、观音诞等）会标出来。点一天看详情。</p>
     <div class="chips" style="margin:0 0 10px"><button type="button" class="btn ghost" data-ics="1">导出到手机日历（.ics）</button></div>
     ${unk.length?`<details class="fold"${S.calUnk?' open':''} id="calUnk"><summary>有 ${unk.length} 条的重复规律有一部分算不出日子（比如水陆法会、日期见公告），要手填</summary><div class="fkids">${unk.map(([i,p])=>`<div class="place"><b>${esc(i.title)}</b><div class="small">算不出来的部分：${p.unknown.map(esc).join('、')}${p.rules.length?`；算得出来的：${p.rules.map(r=>esc(r.name)).join('、')}`:''}</div><div class="chips" style="margin-top:4px"><button type="button" data-edit="${i.id}">填日期</button></div></div>`).join('')}</div></details>`:''}
   </div>`}
 if(typeof document!=='undefined'){
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-cnav],[data-cmode],[data-clay],[data-cday],[data-claim],[data-fdraft],[data-ics]');if(!b)return;
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-cnav],[data-cmode],[data-clay],[data-cday],[data-ics]');if(!b)return;
     if(b.dataset.cnav!==undefined){const n=+b.dataset.cnav,mode=S.calMode||(isPhone()?'week':'month');const base=S.calAt||today();
       if(n===0)S.calAt=today();else if(mode==='month'){const d=new Date(base.slice(0,7)+'-01T12:00:00');d.setMonth(d.getMonth()+n);S.calAt=ymdOf(d)}else S.calAt=addDays(base,7*n);render();return}
     if(b.dataset.cmode){S.calMode=b.dataset.cmode;render();return}
     if(b.dataset.clay){const L=S.calL||(S.calL={cal:true});L[b.dataset.clay]=!L[b.dataset.clay];render();return}
     if(b.dataset.cday){calDay(b.dataset.cday);return}
-    if(b.dataset.claim){const [id,ds]=b.dataset.claim.split('|');claimToggle(+id,ds);return}
-    if(b.dataset.fdraft){const [id,ds]=b.dataset.fdraft.split('|');fieldDraft(+id,ds);return}
     if(b.dataset.ics){calICS();return}});
   document.addEventListener('toggle',e=>{if(e.target.id==='calUnk')S.calUnk=e.target.open},true)}
 
@@ -3224,7 +3202,7 @@ const dupGroups=()=>{dupPairs();return DUPC.groups};
 const dupCount=()=>member()?dupPairs().length+DUPC.groups.length:0;
 /* 添加新资料时：和已有的比一比（还没存，所以拿表单里填的） */
 function dupFor(sec,v,pf){const t=dupTitle(v.title),TB=t.length>=4?dupBig(t):null,us=dupUrls({src:v.src}),fs=(pf||[]).map(f=>f.file?String(f.name||'').toLowerCase()+'|'+f.file.size:'').filter(Boolean),out=[];
-  for(const i of seen()){if(!(i.id>0))continue;const why=[];
+  for(const i of seenAll()){if(!(i.id>0))continue;const why=[];
     if(us.length&&i.sec===sec&&dupUrls(i).some(u=>us.includes(u)))why.push('网页链接相同');
     const f=dupFiles(i).find(k=>fs.includes(k));if(f)why.push('附件相同：'+(DUPFN[f]||f.split('|')[0]));
     if(TB&&i.sec===sec){const it=dupTitle(i.title);const d=dupSim(t,it,TB);if(d>=.88)why.push(d>=1?'标题一样':'标题很像（'+Math.round(d*100)+'%）')}
@@ -3272,7 +3250,7 @@ function tdyTitle(note,text,links,files){const l=String(text||'').split('\n').ma
   if(files.length)return files.length>1?files[0].name+' 等 '+files.length+' 个文件':files[0].name;return '丢进来的资料'}
 /* 疑似重复：网页链接或附件（文件名+大小）和库里、或别的待整理一样 */
 function tdyDup(src,fileKeys,selfId){const us=dupUrls({src}),out=[];
-  for(const i of seen()){if(!(i.id>0)||i.id===selfId)continue;const why=[];
+  for(const i of seenAll()){if(!(i.id>0)||i.id===selfId)continue;const why=[];
     if(us.length&&dupUrls(i).some(u=>us.includes(u)))why.push('网页链接相同');
     const f=dupFiles(i).find(k=>fileKeys.includes(k));if(f)why.push('附件相同');
     if(why.length)out.push({i,why})}
@@ -3285,17 +3263,18 @@ function dropPlan(){const d=dropState(),links=[...new Set((d.text.match(TDY_URL)
   const rest=d.text.replace(TDY_URL,'').trim();
   if(!d.split||links.length+files.length<=1)return [{text:d.text.trim(),links,files}].filter(e=>e.text||e.links.length||e.files.length);
   return [...files.map(f=>({text:'',links:[],files:[f]})),...links.map(l=>({text:'',links:[l],files:[]})),...(rest?[{text:rest,links:[],files:[]}]:[])]}
-function dropBox(compact){const d=dropState(),plan=dropPlan(),n=plan.length,many=d.files.filter(f=>!f._tpl).length+((d.text.match(TDY_URL)||[]).length)>1;
-  const tpl=d.files.filter(f=>f._tpl);
+function dropDynHTML(compact){const d=dropState(),plan=dropPlan(),n=plan.length,many=d.files.filter(f=>!f._tpl).length+((d.text.match(TDY_URL)||[]).length)>1;
+  return `${n?`<div class="dpplan"><span>会存成 <b>${n}</b> 条</span>${many?`<label class="chk"><input type="checkbox" id="dpSp"${d.split?' checked':''}>每个文件、每个链接各存一条</label>`:''}</div>
+      ${n>1?`<ol class="dplist">${plan.map(e=>`<li>${esc(tdyTitle('',e.text,e.links,e.files))}</li>`).join('')}</ol>`:''}
+      ${plan.map(e=>tdyDup(e.links.join('\n'),e.files.map(f=>String(f.name).toLowerCase()+'|'+f.size),0)).flat().slice(0,3).map(x=>`<div class="dpdup">可能已经有了：<a href="#/item/${x.i.id}" target="_blank" rel="noopener">《${esc(x.i.title)}》</a><span class="small">（${esc(SEC[x.i.sec].n)} · ${tdyNo(x.i.id)} · ${x.why.join('、')}）</span></div>`).join('')}`:''}
+    <div class="aibtns"><button type="button" class="btn acc" id="dpGo"${n&&!DROP.busy?'':' disabled'}>${DROP.busy?esc(DROP.busy):'丢进待整理'}</button>${compact?`<button type="button" class="btn ghost" data-p="tidy">看待整理（${tdyItems().length}）</button>`:''}</div>`}
+function dropBox(compact){const d=dropState(),tpl=d.files.filter(f=>f._tpl);
   return `<div class="dropz${compact?' dropc':''}" id="dropZ"><div class="dph"><b>丢进来</b><span class="small">链接、一段话、AI 的回答、照片、文件都行，不用选栏目，丢完就走。</span></div>
     <textarea id="dpT" rows="${compact?2:3}" placeholder="把链接或文字贴在这里，也可以把文件拖进这个框">${esc(d.text)}</textarea>
     ${d.files.length?`<div class="dpf">${d.files.map((f,k)=>`<span class="dpchip${f._tpl?' tpl':''}">${/^image\//.test(f.type)?'🖼':'📄'} ${esc(f.name)} <span class="small">${size(f.size)}</span><button type="button" class="exp" data-dprm="${k}" aria-label="去掉">✕</button></span>`).join('')}</div>`:''}
     ${tpl.length?`<div class="note dptpl">${tpl.map(f=>esc(f.name)).join('、')} 是我们的导入模板，用“导入资料”导进去更快。<button type="button" class="btn ghost" id="dpTpl">去导入</button></div>`:''}
     <div class="dpbar"><label class="btn ghost dpbtn">📎 照片或文件<input type="file" id="dpIn" multiple hidden></label><input type="text" id="dpN" placeholder="一句话说明（可以不填）" value="${esc(d.note)}"></div>
-    ${n?`<div class="dpplan"><span>会存成 <b>${n}</b> 条</span>${many?`<label class="chk"><input type="checkbox" id="dpSp"${d.split?' checked':''}>每个文件、每个链接各存一条</label>`:''}</div>
-      ${n>1?`<ol class="dplist">${plan.map(e=>`<li>${esc(tdyTitle('',e.text,e.links,e.files))}</li>`).join('')}</ol>`:''}
-      ${plan.map(e=>tdyDup(e.links.join('\n'),e.files.map(f=>String(f.name).toLowerCase()+'|'+f.size),0)).flat().slice(0,3).map(x=>`<div class="dpdup">可能已经有了：<a href="#/item/${x.i.id}" target="_blank" rel="noopener">《${esc(x.i.title)}》</a><span class="small">（${esc(SEC[x.i.sec].n)} · ${tdyNo(x.i.id)} · ${x.why.join('、')}）</span></div>`).join('')}`:''}
-    <div class="aibtns"><button type="button" class="btn acc" id="dpGo"${n&&!DROP.busy?'':' disabled'}>${DROP.busy?esc(DROP.busy):'丢进待整理'}</button>${compact?`<button type="button" class="btn ghost" data-p="tidy">看待整理（${tdyItems().length}）</button>`:''}</div></div>`}
+    <div id="dpDyn" data-c="${compact?1:0}">${dropDynHTML(compact)}</div></div>`}
 async function dropAdd(list){const d=dropState();for(const f of list){if(!f||!f.size&&!f.name)continue;if(f.size>100*1048576){toast(f.name+' 超过 100 MB，传不上去');continue}
     if(/\.xlsx$/i.test(f.name)){try{await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.read(await f.arrayBuffer(),{type:'array',bookSheets:true});if(wb.SheetNames.some(n=>IMAP[n]))f._tpl=true}catch(e){}}
     d.files.push(f)}render();setTimeout(()=>{const t=$('dpT');if(t&&!t.value)t.focus()},30)}
@@ -3408,7 +3387,7 @@ ${TDY_DOC()}
     ${skipped.length?`<p class="small">${skipped.length} 个附件太大没放进包，清单里写了文件名和编号${skipped.some(x=>x.f.txt)?'，有文字的放在“附件文字”里':''}。</p>`:''}${failed.length?`<p class="small" style="color:var(--acc)">${failed.length} 个附件没取到，清单里写了。</p>`:''}
     <div class="aibtns">${blobs.map((b,i)=>`<button type="button" class="btn ${i?'ghost':'acc'}" data-tddl="${i}">下载${N>1?`第 ${i+1} 包`:''}（${size(b.blob.size)}）</button>`).join('')}</div>`,'<button class="btn ghost" id="tdxOk">关掉</button>');$('tdxOk').onclick=close}
 let TDY_LAST=[];
-function tdyDownload(i){const b=TDY_LAST[i];if(!b)return;const a=document.createElement('a');a.href=URL.createObjectURL(b.blob);a.download=b.name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+function tdyDownload(i){const b=TDY_LAST[i];if(!b)return;saveBlob(b.name,b.blob)}
 
 /* ---------- 导入整理结果（只给管理员） ---------- */
 const tdyNum=v=>{const m=String(v||'').match(/(\d+)/);return m?+m[1]:0};
@@ -3509,10 +3488,11 @@ if(typeof document!=='undefined'){
     if(b.id==='tdExp'){tdyExport().catch(x=>{close();toast('没打包成：'+zhErr(x.message||x))});return}
     if(b.dataset.tddl!==undefined){tdyDownload(+b.dataset.tddl);return}
     if(b.id==='tdUndo'){sheet('撤回上次整理导入？','<p style="margin:0">会把那次导入改过的资料改回去，拆出来的新条目移到回收站。</p>','<button class="btn ghost" id="tuNo">取消</button><button class="btn acc" id="tuGo">撤回</button>');$('tuNo').onclick=close;$('tuGo').onclick=()=>{close();tdyUndo()}}});
-  document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='dpT'){dropState().text=t.value;tdyLater()}else if(t.id==='dpN')dropState().note=t.value});
+  document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='dpT'){if(e.isComposing)return;dropState().text=t.value;tdyLater()}else if(t.id==='dpN')dropState().note=t.value});
+  document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='dpT'){dropState().text=e.target.value;tdyLater()}},true);
   document.addEventListener('change',e=>{const t=e.target;if(!t)return;
     if(t.id==='dpIn'){dropAdd([...t.files]);t.value='';return}
-    if(t.id==='dpSp'){dropState().split=t.checked;render();return}
+    if(t.id==='dpSp'){dropState().split=t.checked;const box=$('dpDyn');if(box)box.innerHTML=dropDynHTML(box.dataset.c==='1');else render();return}
     if(t.dataset&&t.dataset.tdsel){const id=+t.dataset.tdsel,s=new Set(S.tdySel||[]);t.checked?s.add(id):s.delete(id);S.tdySel=[...s];render();return}
     if(t.id==='tdImp'){const f=t.files[0];t.value='';if(!f)return;tdyReadFile(f).then(rows=>tdyPreview(tdyPlanOf(rows))).catch(x=>toast('没读懂这个表：'+zhErr(x.message||x)));return}
     if(t.dataset&&t.dataset.tdpk!==undefined){const p=S.tdyPlan[+t.dataset.tdpk];if(p)p.chk=t.checked;const n=S.tdyPlan.filter(p=>p.chk).length,g=$('tdpGo');if(g){g.textContent=`导入勾上的 ${n} 行`;g.disabled=!n}}});
@@ -3521,7 +3501,7 @@ if(typeof document!=='undefined'){
   document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('#dropZ');if(!z)return;e.preventDefault();z.classList.remove('over');const fs=[...(e.dataTransfer.files||[])];if(fs.length)dropAdd(fs);else{const t=e.dataTransfer.getData('text');if(t){dropState().text=(dropState().text?dropState().text+'\n':'')+t;render()}}});
   document.addEventListener('paste',e=>{if(!(e.target&&e.target.id==='dpT'))return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])];if(fs.length){e.preventDefault();dropAdd(fs)}});
 }
-let _tdyT=0;function tdyLater(){clearTimeout(_tdyT);_tdyT=setTimeout(()=>{const a=document.activeElement,id=a&&a.id,pos=a&&a.selectionStart;render();if(id){const n=$(id);if(n){n.focus();try{n.setSelectionRange(pos,pos)}catch(e){}}}},500)}
+let _tdyT=0;function tdyLater(){clearTimeout(_tdyT);_tdyT=setTimeout(()=>{const box=$('dpDyn');if(box)box.innerHTML=dropDynHTML(box.dataset.c==='1')},300)}
 /* ===== 回收站批量恢复（彻底删除保留逐条确认，防手滑）===== */
 if(typeof document!=='undefined'){
   document.addEventListener('click',e=>{

@@ -123,17 +123,16 @@ function mobHomeUpcoming(){
     const show=evs.slice(0,4);
     const dayTag=ds=>{const d=Math.round((new Date(ds+'T12:00')-new Date(t0+'T12:00'))/864e5);return d<=0?'今天':d===1?'明天':d+' 天后'};
     const rows=show.map(o=>{
-      const cl=typeof claimsOf==='function'?claimsOf(o.it.id,o.ds):[];
-      const sub=[plc(o.it),o.rule&&o.rule.name,cl.length?cl.length+' 人要去':''].filter(Boolean).join(' · ');
+      const sub=[plc(o.it),o.rule&&o.rule.name].filter(Boolean).join(' · ');
       return `<button type="button" class="mrow" data-goto="${o.it.id}"><span class="mdate${o.ds===t0?' hot':''}">${dayTag(o.ds)}<small>${o.ds.slice(5)}</small></span><span class="mtxt"><b>${esc(o.it.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
     }).join('');
     return `<section class="mcard"><div class="mhd"><h2>近期放生日历</h2><button type="button" class="mlink" data-p="calendar">全部日历 →</button></div>${rows||'<div class="small" style="padding:2px 0">未来两周暂无已排期的放生活动。</div>'}</section>`;
   }catch(e){return ''}
 }
 function homePage(){
-  const ps=seen(),recent=ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
-  const lv=S.last[S.me]||'',neu=member()?ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
-  const atme=member()?ps.flatMap(i=>[...i.cmts.map(c=>({...c,it:i})),...i.notes.flatMap(n=>[{...n,it:i,_n:n.id},...n.rep.map(r=>({...r,it:i,_n:n.id}))])]).filter(c=>c.t.includes('@'+nm(S.me))).sort((a,b)=>b.at.localeCompare(a.at)):[];
+  const ps=seen(),all=seenAll(),recent=all.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
+  const lv=S.last[S.me]||'',neu=member()?all.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
+  const atme=member()?all.flatMap(i=>[...i.cmts.map(c=>({...c,it:i})),...i.notes.flatMap(n=>[{...n,it:i,_n:n.id},...n.rep.map(r=>({...r,it:i,_n:n.id}))])]).filter(c=>c.t.includes('@'+nm(S.me))).sort((a,b)=>b.at.localeCompare(a.at)):[];
   const box=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>有人 @ 你（${atme.length}）</h2>${atme.length?`<ul>${atme.map(c=>`<li><button ${c._n?`data-jn="${c.it.id}:${c._n}"`:`data-goto="${c.it.id}"`}>${esc(anm(c.by,c.it))}：${esc(c.t.slice(0,40))}</button> <span class="small">${esc(c.at.slice(5,16))}</span></li>`).join('')}</ul>`:'<div class="small">暂时没有</div>'}</div>
   <div class="place"><h2>你上次来之后（${esc(lv.slice(5,10))} 以后）有 ${neu.length} 条新动态</h2>${neu.length?`<ul>${neu.slice(0,6).map(a=>`<li><button data-goto="${a.it.id}">${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</button></li>`).join('')}</ul>`:'<div class="small">没有新内容</div>'}</div></div>`:'';
   const pins=(S.pins[S.me]||[]).filter(x=>SEC[x]),stars=(S.stars[S.me]||[]).map(find).filter(x=>x&&!x.del&&(member()||x.vis==='public'));
@@ -166,7 +165,7 @@ function logPage(){
   /* 动态：添加、修改、留言、划线、回复，还有移到回收站（回收站里的只露标题）。
      一个人几分钟内连着做了一大批同样的事（比如导入、多选删除），合成一行，点开看清单，免得把别的动态挤下去 */
   const okMem=a=>(!S.mem.length||(S.mem.includes(a.by)&&!isAnonBy(a.by,a.it)))&&(!S.act.length||S.act.includes(a.t));
-  const live=seen().flatMap(i=>actions(i).map(a=>({...a,it:i})));
+  const live=seenAll().flatMap(i=>actions(i).map(a=>({...a,it:i})));
   const gone=member()?S.items.filter(i=>i.del&&i.id>0).map(i=>({t:'del',by:i.del.by,at:i.del.at||'',w:'移到回收站',it:i})):[];
   const rows=[...live,...gone].filter(okMem).sort((a,b)=>b.at.localeCompare(a.at));
   const mins=s=>{if(!/^\d{4}-\d\d-\d\d \d\d:\d\d/.test(String(s)))return NaN;const d=new Date(String(s).replace(' ','T')+':00');return isNaN(d)?NaN:d.getTime()/60000};
@@ -203,7 +202,7 @@ function boardPage(){
   <p class="demo">手机上用两根手指拖动、缩放整面墙；按住卡片拖动。板、卡片位置和红线全组共用，外面的人看不到线索板。</p>`;
 }
 function bLinkPair(a,b){const A=find(a),B=find(b);if(!A||!B){toast('这条资料已经不在了');return}if(A.links.includes(b)||B.links.includes(a)){toast('这两条早就连上了');return}A.links.push(b);A.hist.push({by:S.me,at:nowStr(),w:'在线索板上连到《'+B.title+'》'});A.ed=nowStr();toast('红线拉好了：《'+A.title+'》↔《'+B.title+'》')}
-const daysLeft=d=>{const t=new Date(d.at.replace(' ','T')+':00');return Math.max(0,30-Math.floor((Date.now()-t)/864e5))};
+const daysLeft=d=>{const s=String(d&&d.at||'').trim();if(!s)return 30;const iso=s.includes('T')?s:(s.replace(' ','T')+(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s)?':00':''));const t=Date.parse(iso);return Number.isFinite(t)?Math.max(0,30-Math.floor((Date.now()-t)/864e5)):30};
 function trashPage(){
   if(!member())return '<div class="empty">只有组员能看回收站</div>';
   const del=S.items.filter(i=>i.del).sort((a,b)=>b.del.at.localeCompare(a.del.at)),adm=ADMIN.includes(S.me);
@@ -258,7 +257,7 @@ function backupPage(){
   </div>`;
 }
 function searchPage(){
-  const q=S.gq.trim().toLowerCase(),hits=seen().filter(i=>text(i).includes(q));
+  const q=S.gq.trim().toLowerCase(),hits=seenAll().filter(i=>text(i).includes(q));
   return `<div class="ph"><h1>搜索「${esc(S.gq)}」</h1><p class="desc">在所有栏目里找到 ${hits.length} 条。</p></div>
   ${[...SECS,SEC.inbox].map(s=>{const h=hits.filter(i=>i.sec===s.id);return h.length?`<h2 style="font-size:16px;margin:18px 0 8px">${s.n}</h2><div class="list">${h.map(itemHTML).join('')}</div>`:''}).join('')||'<div class="empty" style="margin-top:14px">没找到，换个词试试</div>'}`;
 }

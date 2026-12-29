@@ -95,13 +95,13 @@ const stMatch=(it,f)=>{if(!f)return true;const k=f.k,by=f.by;
 const ST_N={sp:'物种',site:'地点',who:'谁放的',from:'动物从哪来',year:'年份'};
 
 /* —— 附件在 app 里打开：能预览的直接看，旁边就能下载 —— */
-const VIEW={url:{},blob:{}};
+const VIEW={url:{},blob:{},bOrd:[],bBytes:0};
 const vKind=n=>{const e=extOf(n);return /^(jpg|jpeg|png|gif|webp|bmp|svg|heic|heif|avif)$/.test(e)?'img':e==='pdf'?'pdf':/^(mp4|mov|webm|m4v|ogv)$/.test(e)?'video':/^(m4a|mp3|wav|aac|ogg|oga|flac|opus|amr)$/.test(e)?'audio':/^(txt|md|csv|tsv|json|srt|vtt|xml|log)$/.test(e)?'text':/^(docx|pptx|xlsx|xls|ods)$/.test(e)?'office':/^(html|htm)$/.test(e)?'html':'none'};
 /* 本机还没传完的文件：每个文件只做一个预览地址，反复打开不会越积越多 */
 const SRCURL=typeof WeakMap!=='undefined'?new WeakMap():null;
 async function vURL(f){const v=f.vers[0];if(f._src){if(!SRCURL)return URL.createObjectURL(f._src);if(!SRCURL.has(f._src))SRCURL.set(f._src,URL.createObjectURL(f._src));return SRCURL.get(f._src)}if(!v||!v.a)throw new Error('这个附件还没上传完');if(VIEW.url[v.a]&&Date.now()-VIEW.url[v.a].t<50*60000)return VIEW.url[v.a].u;const u=await fileURL(v.a);VIEW.url[v.a]={u,t:Date.now()};return u}
 /* 仓库给的临时链接不许网页直接读内容（只能整个下载），所以先试直接读，读不了就经我们自己的后台转一下 */
-async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k])return VIEW.blob[k];const b=await fetchFileBlob(v);if(k&&b.size<60*1048576)VIEW.blob[k]=b;return b}
+async function vBlob(f){const v=f.vers[0]||{};if(f._src)return f._src;const k=v.a;if(k&&VIEW.blob[k]){VIEW.bOrd=VIEW.bOrd.filter(x=>x!==k);VIEW.bOrd.push(k);return VIEW.blob[k]}const b=await fetchFileBlob(v);if(k&&b.size<=40*1048576){while(VIEW.bOrd.length&&(VIEW.bOrd.length>=4||VIEW.bBytes+b.size>40*1048576)){const old=VIEW.bOrd.shift();if(VIEW.blob[old]){VIEW.bBytes-=VIEW.blob[old].size||0;delete VIEW.blob[old]}}VIEW.blob[k]=b;VIEW.bOrd.push(k);VIEW.bBytes+=b.size||0}return b}
 async function fetchFileBlob(v){if(!v||!v.a)throw new Error('这个附件还没上传完');let r=null;
   try{r=await fetch(await vURL({vers:[v]}));if(!r.ok)r=null}catch(e){r=null}
   if(!r&&member()){r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${v.a}`);if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||('读不到附件（'+r.status+'）'))}}
@@ -149,7 +149,7 @@ document.addEventListener('click',e=>{
    打开网址就直接跳到那个栏目，或者跳到那条资料并展开。资料被删了、或者这个账号看不到时，会说一声，然后回到首页。 */
 const ROUTE={done:false};
 /* 跳到某条资料：打开它所在的栏目，展开这张卡片，滚过去闪一下 */
-function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.contains('on'))close();S.tdyFocus=it.id;go('tidy');setTimeout(()=>{const e=$('tdy-'+it.id);if(e)e.scrollIntoView({block:'center'})},60);return}if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';go(it.sec);revealItem(it);S.open[it.id]=true;render();
+function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.contains('on'))close();S.tdyF='all';S.tdyFocus=it.id;go('tidy');setTimeout(()=>{const e=$('tdy-'+it.id);if(e)e.scrollIntoView({block:'center'})},60);return}if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';go(it.sec);revealItem(it);S.open[it.id]=true;render();
   const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}}
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;

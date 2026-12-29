@@ -96,7 +96,8 @@ const KIND=n=>/\.(jpe?g|png|gif|webp|heic)$/i.test(n)?'照片':/\.(mp4|mov|avi|m
 const starred=id=>(S.stars[S.me]||[]).includes(id);
 const pinned=sec=>(S.pins[S.me]||[]).includes(sec);
 const edits=it=>it.hist.filter((h,i)=>!(i===0&&h.w==='添加'));
-const seen=()=>S.items.filter(i=>!i.del&&(member()||i.vis==='public'));
+const seenAll=()=>S.items.filter(i=>!i.del&&(member()||i.vis==='public'));
+const seen=()=>S.items.filter(i=>!i.del&&i.sec!=='inbox'&&(member()||i.vis==='public'));
 const actions=it=>[{t:'add',by:it.by,at:it.at,w:'添加'},...edits(it).map(h=>({t:'edit',by:h.by,at:h.at,w:h.w})),...it.cmts.map(c=>({t:'cmt',by:c.by,at:c.at,w:'留言：'+c.t})),...it.notes.flatMap(n=>[{t:'cmt',by:n.by,at:n.at,w:'划线'+n.k+'：'+n.t},...n.rep.map(r=>({t:'cmt',by:r.by,at:r.at,w:'回复划线：'+r.t}))])];
 const ACT={add:'添加',edit:'修改',cmt:'留言',del:'删除'};
 const lastEd=it=>it.ed||it.at;

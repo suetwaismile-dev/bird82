@@ -39,7 +39,7 @@ const dupGroups=()=>{dupPairs();return DUPC.groups};
 const dupCount=()=>member()?dupPairs().length+DUPC.groups.length:0;
 /* 添加新资料时：和已有的比一比（还没存，所以拿表单里填的） */
 function dupFor(sec,v,pf){const t=dupTitle(v.title),TB=t.length>=4?dupBig(t):null,us=dupUrls({src:v.src}),fs=(pf||[]).map(f=>f.file?String(f.name||'').toLowerCase()+'|'+f.file.size:'').filter(Boolean),out=[];
-  for(const i of seen()){if(!(i.id>0))continue;const why=[];
+  for(const i of seenAll()){if(!(i.id>0))continue;const why=[];
     if(us.length&&i.sec===sec&&dupUrls(i).some(u=>us.includes(u)))why.push('网页链接相同');
     const f=dupFiles(i).find(k=>fs.includes(k));if(f)why.push('附件相同：'+(DUPFN[f]||f.split('|')[0]));
     if(TB&&i.sec===sec){const it=dupTitle(i.title);const d=dupSim(t,it,TB);if(d>=.88)why.push(d>=1?'标题一样':'标题很像（'+Math.round(d*100)+'%）')}

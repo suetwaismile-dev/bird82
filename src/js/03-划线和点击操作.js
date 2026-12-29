@@ -60,7 +60,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.p){if(t.dataset.maptl)S.mapMode='tl';go(t.dataset.p);return}
   if(t.dataset.addto){close();form(t.dataset.addto,null);return}
   if(t.id==='fab'||t.id==='fab2'){if(t.id==='fab'&&SEC[S.page])form(S.page,null);else sheet('添加到哪里？',`<div class="pick"><button data-addinbox="1" class="pickin"><b>丢进待整理</b><span>不用选栏目，链接、照片、文件、一段话都行，以后有人整理</span></button>${BLOCKS.map((b,bi)=>`<h3>${b}</h3>`+SECS.filter(s=>s.b===bi).map(s=>`<button data-addto="${s.id}"><b>${s.n}</b><span>${s.d}</span></button>`).join('')).join('')}</div>`,'');return}
-  if(t.dataset.goto){const it=find(t.dataset.goto);if(!it)return;go(it.sec);revealItem(it);render();const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}return}
+  if(t.dataset.goto){gotoItem(find(t.dataset.goto));return}
   if(t.dataset.fadd!==undefined){e.preventDefault();S._preFolder=t.dataset.fadd;form('files',null);S._preFolder='';return}
   if(t.dataset.stby){S.stBy=t.dataset.stby;S.stAll=false;render();return}
   if(t.dataset.stall){S.stAll=!S.stAll;render();return}
@@ -122,15 +122,16 @@ M.addEventListener('change',e=>{
   if(t.id==='fTo'){S.to=t.value;render();return}
 });
 document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open;if(e.target.id==='repPick')S.repOpen=e.target.open},true);
-M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){if(e.isComposing)return;S.q=e.target.value;const p=e.target.selectionStart;render();const n=$('pq');n.focus();n.setSelectionRange(p,p)}});
+let _pqT=0,_gqT=0;
+M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){if(e.isComposing)return;S.q=e.target.value;const page=S.page;clearTimeout(_pqT);_pqT=setTimeout(()=>{if(S.page!==page)return;const cur=$('pq'),p=cur?cur.selectionStart:S.q.length;render();const n=$('pq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch{}}},160)}});
 M.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
   if(f.dataset.cm){const id=+f.dataset.cm,it=find(id),v=$('cm-'+id).value.trim();if(!v)return;it.cmts.push({by:S.me,at:nowStr(),t:v});render();$('cm-'+id)?.focus();return}
-  if(f.dataset.rp){const [id,nid]=f.dataset.rp.split(':'),it=find(id),n=it.notes.find(x=>x.id===+nid),inp=$('rp-'+id+'-'+nid),v=inp.value.trim();if(!v)return;n.rep.push({by:S.me,at:nowStr(),t:v});render();toast('已回复')}
+  if(f.dataset.rp){const [id,nid]=f.dataset.rp.split(':'),it=find(id),n=it&&it.notes.find(x=>String(x.id)===nid),inp=$('rp-'+id+'-'+nid),v=inp&&inp.value.trim();if(!n||!v)return;n.rep.push({by:S.me,at:nowStr(),t:v});render();toast('已回复')}
 });
-let drag=null;
+let drag=null,_bRaf=0;
 document.addEventListener('pointerdown',e=>{const pn=e.target.closest('[data-pin]');if(!pn||e.target.closest('button')||S.page!=='board'||S.bmode!=='move'||!member())return;const id=+pn.dataset.pin,p=S.pos[id];drag={id,el:pn,sx:e.clientX,sy:e.clientY,x:p.x,y:p.y,moved:false};pn.setPointerCapture(e.pointerId);pn.classList.add('lift')});
-document.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/S.bz,dy=(e.clientY-drag.sy)/S.bz;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const x=Math.max(0,Math.min(BW-PW,drag.x+dx)),y=Math.max(0,Math.min(BH-120,drag.y+dy));S.pos[drag.id]={x,y};drag.el.style.left=x+'px';drag.el.style.top=y+'px';$('bsv').innerHTML=boardSVG()});
-['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{if(!drag)return;drag.el.classList.remove('lift');drag=null;save()}));
+document.addEventListener('pointermove',e=>{if(!drag)return;const dx=(e.clientX-drag.sx)/S.bz,dy=(e.clientY-drag.sy)/S.bz;if(Math.abs(dx)+Math.abs(dy)>3)drag.moved=true;const x=Math.max(0,Math.min(BW-PW,drag.x+dx)),y=Math.max(0,Math.min(BH-120,drag.y+dy));S.pos[drag.id]={x,y};drag.el.style.left=x+'px';drag.el.style.top=y+'px';if(!_bRaf)_bRaf=requestAnimationFrame(()=>{_bRaf=0;const sv=$('bsv');if(sv)sv.innerHTML=boardSVG()})});
+['pointerup','pointercancel'].forEach(k=>document.addEventListener(k,()=>{if(!drag)return;if(_bRaf){cancelAnimationFrame(_bRaf);_bRaf=0;const sv=$('bsv');if(sv)sv.innerHTML=boardSVG()}drag.el.classList.remove('lift');drag=null;save()}));
 /* 中文输入法：打拼音时不刷新页面，选好字再搜 */
 document.addEventListener('compositionend',e=>{if(e.target&&(e.target.id==='pq'||e.target.id==='gq'))e.target.dispatchEvent(new Event('input',{bubbles:true}))},true);
-$('gq').addEventListener('input',e=>{if(e.isComposing)return;S.gq=e.target.value;if(S.gq.trim()){S.page='search';render();$('gq').focus()}else go('home')});
+$('gq').addEventListener('input',e=>{if(e.isComposing)return;S.gq=e.target.value;const page=S.page;clearTimeout(_gqT);_gqT=setTimeout(()=>{if(S.page!==page&&S.page!=='search')return;if(S.gq.trim()){S.page='search';render();const g=$('gq');if(g)g.focus()}else go('home')},160)});

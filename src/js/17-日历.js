@@ -1,4 +1,4 @@
-/* ===== 放生日历：真正的月历（手机上按周看）、农历和常见放生日、重复规律自动算、图层、我去看看、去年同期、导出到手机日历 =====
+/* ===== 放生日历：真正的月历（手机上按周看）、农历和常见放生日、重复规律自动算、图层、去年同期、导出到手机日历 =====
    农历用浏览器自带的中国农历（Intl 的 chinese 历法），不用联网，也不用另外的工具 */
 const CN_NUM='〇一二三四五六七八九十';
 const LMON={'正':1,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'冬':11,'十一':11,'腊':12,'十二':12};
@@ -101,45 +101,24 @@ const festOf=ds=>{const l=lunarOf(ds);if(!l||l.leap)return '';const nx=lunarOf(a
   const f=FEST_SHOW.find(f=>f[1]===l.m&&(f[2]===l.d||(f[2]===30&&l.d===29&&endM)));
   if(f)return f[0];if(l.d===1)return '初一';if(l.d===15)return '十五';return ''};
 
-/* 我去看看：认领（存在 cal_claims 表里；表还没建好时按钮会说明暂时用不了） */
-const CLAIM={rows:[],ok:null,at:0,busy:false};
-async function claimLoad(force){if(!member()||CLAIM.busy)return;if(!force&&Date.now()-CLAIM.at<60000)return;CLAIM.busy=true;
-  try{const r=await sb.from('cal_claims').select('*');if(r.error)throw r.error;CLAIM.rows=r.data||[];CLAIM.ok=true}catch(e){CLAIM.ok=false}
-  CLAIM.at=Date.now();CLAIM.busy=false;if(S.page==='calendar')render()}
-const claimsOf=(id,ds)=>CLAIM.rows.filter(r=>r.item_id===id&&r.day===ds);
-async function claimToggle(id,ds){if(!member())return;const mine=claimsOf(id,ds).find(r=>r.who===S.me);
-  if(CLAIM.ok===false){toast('认领功能还没开通，请告诉管理员');return}
-  try{if(mine){const r=await sb.from('cal_claims').delete().eq('id',mine.id);if(r.error)throw r.error;CLAIM.rows=CLAIM.rows.filter(x=>x.id!==mine.id);toast('取消了')}
-    else{const r=await sb.from('cal_claims').insert({item_id:id,day:ds,who:S.me}).select('*').single();if(r.error)throw r.error;CLAIM.rows.push(r.data);toast('好的，大家能看到你会去')}}
-  catch(e){toast('没存上：'+zhErr(e.message||String(e)))}
-  calDay(ds)}
-/* 去完以后：一键生成田野调查报告草稿，地点、日期、同去的人都填好 */
-function fieldDraft(id,ds){const it=find(id);if(!it)return;close();const site=(it.ex&&it.ex.site)||plc(it)||'';const who=claimsOf(id,ds).map(r=>nm(r.who));
-  form('field',null);setTimeout(()=>{const set=(k,v)=>{const el=document.getElementById(k);if(el&&!el.value)el.value=v};
-    set('fT',`${site||it.title}现场观察（${ds}）`);set('fP',site);set('fD1',ds);set('x-people',who.join('、'));
-    set('fB',`去看的活动：${it.title}\n时间：${ds}${(it.ex&&it.ex.repeat)?'（'+it.ex.repeat+'）':''}\n同去：${who.join('、')}\n\n看到的情况：\n\n放生的动物（种类、大概数量）：\n\n谁在放、动物从哪来：\n\n拍了什么（照片、视频放附件）：\n`);
-    toast('草稿填好了，补上看到的情况再保存')},60)}
-
 /* 接下来最近的一场（写明的和推算的都算） */
 function calNext(){const t=today(),ev=seen().filter(i=>i.sec==='calendar').flatMap(i=>calOcc(i,t,addDays(t,120))).sort((a,b)=>a.ds.localeCompare(b.ds));if(!ev.length)return '';const e=ev[0],d=Math.round((new Date(e.ds+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);
   return `<div class="rank"><div class="sec">接下来最近的一场</div><div><button class="exp" data-cday="${e.ds}" style="font-size:inherit;text-align:left"><b>${esc(e.it.title)}</b>，${esc(e.ds)}${e.src==='calc'?'（推算）':''}</button>，<span class="days">${d?'还有 '+d+' 天':'就是今天'}</span></div></div>`}
 /* 一天的详情 */
 function calDay(ds){const ev=calEvents(ds,ds),l=lunarOf(ds),ly=lastYearHits(ds),f=festOf(ds);
-  const row=e=>{const it=e.it,L=e.L;const cl=L==='cal'?claimsOf(it.id,ds):[];const mine=cl.some(r=>r.who===S.me);
+  const row=e=>{const it=e.it,L=e.L;
     return `<div class="place" style="margin-top:8px"><div class="small">${esc(CAL_L[L][0])}${e.src==='calc'?` · 按“${esc(e.rule.name)}”推算${e.rule.approx?'（大概）':''}，去之前最好再确认`:''}${e.rule&&e.rule.time?' · '+esc(e.rule.time):''}</div>
       <h2 style="margin:2px 0"><button class="exp" data-goto="${it.id}" style="font-size:inherit;text-align:left">${esc(it.title)}</button></h2>
-      ${(it.ex&&it.ex.site)||plc(it)?`<div class="small">地点：${esc((it.ex&&it.ex.site)||plc(it))}</div>`:''}
-      ${L==='cal'&&member()?`<div class="small" style="margin-top:4px">${cl.length?'要去的：'+cl.map(r=>esc(nm(r.who))).join('、'):'还没人认领'}</div><div class="chips" style="margin-top:6px"><button type="button" data-claim="${it.id}|${ds}" aria-pressed="${mine}">${mine?'✓ 我会去（点一下取消）':'我去看看'}</button>${mine||cl.length?`<button type="button" data-fdraft="${it.id}|${ds}">去完了，写田野调查</button>`:''}</div>`:''}</div>`};
+      ${(it.ex&&it.ex.site)||plc(it)?`<div class="small">地点：${esc((it.ex&&it.ex.site)||plc(it))}</div>`:''}</div>`};
   sheet(`${+ds.slice(5,7)} 月 ${+ds.slice(8)} 日${l?' · 农历'+(l.leap?'闰':'')+LMNAME(l.m)+LDAY(l.d):''}`,
     `${f?`<div class="note">${esc(f)}${['初一','十五'].includes(f)?'：很多寺庙这天有放生':'：常见的放生日'}</div>`:''}
     ${ly.length?`<div class="note" style="margin-top:8px"><b>去年同期</b>：去年这个农历日子前后有 ${ly.length} 条放生记录${ly.slice(0,5).map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.d1)} ${esc(i.title)}</button></div>`).join('')}</div>`:''}
-    ${ev.length?ev.map(row).join(''):'<p class="small">这天没有安排。</p>'}
-    ${CLAIM.ok===false&&ev.some(e=>e.L==='cal')?'<p class="small">“我去看看”还没开通，请告诉管理员。</p>':''}`,
+    ${ev.length?ev.map(row).join(''):'<p class="small">这天没有安排。</p>'}`,
     '<button class="btn ghost" id="cdNo">关闭</button>');$('cdNo').onclick=close}
 
 /* 日历本体：电脑上月视图，手机上默认按周看（也能切） */
 function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了农历，日历只能按列表看。换新一点的浏览器就好。</div>';
-  claimLoad();const mode=S.calMode||(isPhone()?'week':'month');const t=today();const base=S.calAt||t;
+  const mode=S.calMode||(isPhone()?'week':'month');const t=today();const base=S.calAt||t;
   let from,to,title;
   if(mode==='month'){const y=+base.slice(0,4),m=+base.slice(5,7);from=`${y}-${String(m).padStart(2,'0')}-01`;const last=new Date(y,m,0).getDate();to=`${y}-${String(m).padStart(2,'0')}-${last}`;title=`${y} 年 ${m} 月`}
   else{const d=new Date(base+'T12:00:00'),wd=(d.getDay()+6)%7;from=addDays(base,-wd);to=addDays(from,6);title=`${+from.slice(5,7)}月${+from.slice(8)}日 — ${+to.slice(5,7)}月${+to.slice(8)}日`}
@@ -149,7 +128,7 @@ function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了�
     const lab=l?(l.d===1?(l.leap?'闰':'')+LMNAME(l.m):LDAY(l.d)):'';
     return `<button type="button" class="cd${ds===t?' today':''}${out?' out':''}${f?' fest':''}" data-cday="${ds}" aria-label="${ds}${es.length?'，'+es.length+' 项':''}">
       <span class="cdn">${+ds.slice(8)}</span><span class="cdl">${esc(f||lab)}</span>${ly?`<span class="cly" title="去年同期有放生记录">去年 ${ly}</span>`:''}
-      <span class="cde">${es.slice(0,mode==='month'?3:20).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}${e.L==='cal'&&claimsOf(e.it.id,ds).length?' 👀'+claimsOf(e.it.id,ds).length:''}</i>`).join('')}${es.length>(mode==='month'?3:20)?`<i class="ev more">还有 ${es.length-(mode==='month'?3:20)} 项</i>`:''}</span></button>`};
+      <span class="cde">${es.slice(0,mode==='month'?3:20).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}</i>`).join('')}${es.length>(mode==='month'?3:20)?`<i class="ev more">还有 ${es.length-(mode==='month'?3:20)} 项</i>`:''}</span></button>`};
   let grid='';
   if(mode==='month'){const d0=new Date(from+'T12:00:00'),wd=(d0.getDay()+6)%7;let ds=addDays(from,-wd);const cells=[];do{cells.push(ds);ds=addDays(ds,1)}while(ds<=to||cells.length%7);grid=`<div class="cgrid">${['一','二','三','四','五','六','日'].map(w=>`<div class="cw">${w}</div>`).join('')}${cells.map(cell).join('')}</div>`}
   else{const cells=[];for(let k=0;k<7;k++)cells.push(addDays(from,k));grid=`<div class="cweek">${cells.map(ds=>`<div class="cwrow"><div class="cwd">周${'一二三四五六日'[(new Date(ds+'T12:00:00').getDay()+6)%7]}<b>${+ds.slice(5,7)}/${+ds.slice(8)}</b></div>${cell(ds)}</div>`).join('')}</div>`}
@@ -159,19 +138,17 @@ function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了�
       <div class="chips" style="margin:0"><button type="button" data-cmode="month" aria-pressed="${mode==='month'}">月</button><button type="button" data-cmode="week" aria-pressed="${mode==='week'}">周</button></div></div>
     <div class="chips" style="margin:6px 0">${Object.entries(CAL_L).map(([k,[n]])=>`<button type="button" data-clay="${k}" aria-pressed="${calOn(k)}"><i class="dotl ev-${k}"></i>${n}</button>`).join('')}<button type="button" data-clay="ly" aria-pressed="${calOn('ly')}">去年同期</button></div>
     ${grid}
-    <p class="small" style="margin:6px 0">实线是写明了日期的；虚线是按“重复规律”推算的，去之前最好再确认。每格下面是农历，常见放生日（初一、十五、佛诞、观音诞等）会标出来。点一天看详情、认领“我去看看”。</p>
+    <p class="small" style="margin:6px 0">实线是写明了日期的；虚线是按“重复规律”推算的，去之前最好再确认。每格下面是农历，常见放生日（初一、十五、佛诞、观音诞等）会标出来。点一天看详情。</p>
     <div class="chips" style="margin:0 0 10px"><button type="button" class="btn ghost" data-ics="1">导出到手机日历（.ics）</button></div>
     ${unk.length?`<details class="fold"${S.calUnk?' open':''} id="calUnk"><summary>有 ${unk.length} 条的重复规律有一部分算不出日子（比如水陆法会、日期见公告），要手填</summary><div class="fkids">${unk.map(([i,p])=>`<div class="place"><b>${esc(i.title)}</b><div class="small">算不出来的部分：${p.unknown.map(esc).join('、')}${p.rules.length?`；算得出来的：${p.rules.map(r=>esc(r.name)).join('、')}`:''}</div><div class="chips" style="margin-top:4px"><button type="button" data-edit="${i.id}">填日期</button></div></div>`).join('')}</div></details>`:''}
   </div>`}
 if(typeof document!=='undefined'){
-  document.addEventListener('click',e=>{const b=e.target.closest('[data-cnav],[data-cmode],[data-clay],[data-cday],[data-claim],[data-fdraft],[data-ics]');if(!b)return;
+  document.addEventListener('click',e=>{const b=e.target.closest('[data-cnav],[data-cmode],[data-clay],[data-cday],[data-ics]');if(!b)return;
     if(b.dataset.cnav!==undefined){const n=+b.dataset.cnav,mode=S.calMode||(isPhone()?'week':'month');const base=S.calAt||today();
       if(n===0)S.calAt=today();else if(mode==='month'){const d=new Date(base.slice(0,7)+'-01T12:00:00');d.setMonth(d.getMonth()+n);S.calAt=ymdOf(d)}else S.calAt=addDays(base,7*n);render();return}
     if(b.dataset.cmode){S.calMode=b.dataset.cmode;render();return}
     if(b.dataset.clay){const L=S.calL||(S.calL={cal:true});L[b.dataset.clay]=!L[b.dataset.clay];render();return}
     if(b.dataset.cday){calDay(b.dataset.cday);return}
-    if(b.dataset.claim){const [id,ds]=b.dataset.claim.split('|');claimToggle(+id,ds);return}
-    if(b.dataset.fdraft){const [id,ds]=b.dataset.fdraft.split('|');fieldDraft(+id,ds);return}
     if(b.dataset.ics){calICS();return}});
   document.addEventListener('toggle',e=>{if(e.target.id==='calUnk')S.calUnk=e.target.open},true)}
 
