@@ -65,13 +65,16 @@ function build(R){
 }
 let SHARED=false,PREF_BOARDS=null,PREF_POS=null;
 const prefsOf=()=>JSON.stringify({stars:S.stars[S.me]||[],pins:S.pins[S.me]||[],th:S.th[S.me]||'heibai',cust:(S.cust&&S.cust[S.me])||CUST0,mode:S.mode[S.me]||'auto',bon:S.bon||[],bcur:S.bcur||null,...(SHARED?{}:{boards:(S.boards||[]).map(b=>({id:b.id,n:b.n,on:b.on,pos:b.pos})),pos:S.pos||{}})});
-let syncT=null,syncing=false,again=false;
+let syncT=null,dirtyT=null,pendT=null,syncing=false,again=false;
 /* SYNC_Q：有改动排着队还没开始送；SYNCN：已经开始送过几次。后台重新读数据时用来判断读回来的是不是已经过时 */
 let SYNC_Q=false,SYNCN=0;
-function queueSync(){if(!ME||!LOADED)return;clearTimeout(syncT);SYNC_Q=true;syncT=setTimeout(runSync,350);try{savePending()}catch(e){}}
-/* 点保存后马上关页面或刷新：先把改动存在这台设备上，下次打开自动补存 */
-if(typeof addEventListener==='function'){addEventListener('pagehide',()=>{try{if(ME&&LOADED)savePending()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')try{if(ME&&LOADED)savePending()}catch(e){}})}
-async function runSync(){if(syncing){again=true;return}clearTimeout(syncT);SYNC_Q=false;syncing=true;SYNCN++;
+function savePendingLater(){clearTimeout(pendT);pendT=setTimeout(()=>{try{savePending()}catch(e){}},220)}
+function queueSync(){if(!ME||!LOADED)return;clearTimeout(dirtyT);clearTimeout(syncT);SYNC_Q=true;syncT=setTimeout(runSync,350);savePendingLater()}
+/* render() 后的低开销兜底：只浏览、展开卡片、切筛选时不阻塞主线程写本地存储，也不空跑同步；真有数据变动时才排队同步 */
+function scheduleDirtySync(){if(!ME||!LOADED||SYNC_Q)return;clearTimeout(dirtyT);dirtyT=setTimeout(()=>{dirtyT=null;try{if(typeof hasLocal==='function'&&hasLocal())queueSync()}catch(e){console.error(e)}},380)}
+/* 点保存后马上关页面或刷新：先把改动立刻同步存在这台设备上，下次打开自动补存 */
+if(typeof addEventListener==='function'){addEventListener('pagehide',()=>{clearTimeout(pendT);try{if(ME&&LOADED)savePending()}catch(e){}});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){clearTimeout(pendT);try{if(ME&&LOADED)savePending()}catch(e){}}})}
+async function runSync(){if(syncing){again=true;return}clearTimeout(syncT);clearTimeout(pendT);SYNC_Q=false;syncing=true;SYNCN++;
   try{await syncOnce();SYNC.refreshed=false;if(DEL_FAIL.length){const m=DEL_FAIL.splice(0);toast('有 '+m.length+' 项没删掉：'+m.join('；'));setTimeout(reload,3000)}NET.fail=false;clearTimeout(NET.t);savePending();netUI();setTimeout(textWorker,300)}
   catch(e){console.error(e);
     if(isNetErr(e)){NET.fail=true;savePending();netUI();clearTimeout(NET.t);NET.t=setTimeout(queueSync,15000)}

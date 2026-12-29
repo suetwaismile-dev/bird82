@@ -39,7 +39,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('#txtFill');if(t)
 
 HOOK.backup.push(()=>(ADMIN.includes(S.me)?`<section class="place" style="margin-top:16px"><h2 style="margin:0">附件全文搜索</h2><div class="small">新上传的 PDF、Word、PPT、表格，会自动把里面的字存下来，全局搜索能搜到。之前导入的旧附件要点一次下面的按钮补上（扫描版 PDF 和图片里的字读不出来，会标出来）。</div><div><button class="btn acc" type="button" id="txtFill">给旧附件补全文</button></div></section>`:''));
 /* 法律缺口对照表导出（正式版直接下载） */
-gapExport=async function(kind){const d=gapTableData(),base='法律缺口对照表-'+today();
+async function gapExport(kind){const d=gapTableData(),base='法律缺口对照表-'+today();
   if(kind==='excel'){await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(d);ws['!cols']=[{wch:30},{wch:50},{wch:40},{wch:40},{wch:30}];XLSX.utils.book_append_sheet(wb,ws,'对照表');XLSX.writeFile(wb,base+'.xlsx');return}
   const tb='<table border="1" cellspacing="0" cellpadding="4">'+d.map((r,i)=>'<tr>'+r.map(c=>`<${i?'td':'th'}>${esc(c).replace(/\n/g,'<br>')}</${i?'td':'th'}>`).join('')+'</tr>').join('')+'</table>';
   saveBlob(base+'.doc',new Blob(['\ufeff'+docHTML('法律缺口对照表','<h1>法律缺口对照表</h1><p>导出日期：'+today()+'</p>'+tb)],{type:'application/msword'}))};

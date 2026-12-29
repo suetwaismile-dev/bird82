@@ -24,7 +24,6 @@ const pad=n=>String(n).padStart(2,'0');
 const nowStr=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`};
 const today=()=>nowStr().slice(0,10);
 
-const PEOPLE0={smile:'Smile',lin:'小林',jie:'阿杰',mia:'Mia'};
 let PCOL={};
 /* 组员颜色只认 #开头的色号，别的一律用灰色（防止有人往颜色里塞别的东西） */
 const okHex=v=>/^#[0-9a-f]{3,8}$/i.test(String(v||''));
@@ -36,15 +35,9 @@ const adot=(k,it)=>isAnonBy(k,it)?dot(''):dot(k);
 const dot=k=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${pc(k)};margin-right:5px" aria-hidden="true"></span>`;
 let uid=100;
 const I=(sec,o)=>({id:uid++,sec,cols:[],links:[],snap:null,del:null,lang:'zh',tr:'',title:'',sum:'',body:'',src:'',place:'',d1:'',d2:'',topic:'',tags:[],vis:'group',anon:false,by:'',at:'',ed:'',ex:{},files:[],cmts:[],notes:[],hist:[],...o});
-const FV=(name,vers)=>({name,vers:vers.map(([s,at,by])=>({s,at,by}))});
-const NT=(body,q,o)=>{const s=body.indexOf(q);return {id:uid++,s,e:s+q.length,q,rep:[],...o}};
-const FIELD='上午 9 点到 11 点在东侧湖边观察。\n看到两拨人放生，共约 40 只麻雀和 6 只八哥，笼子都是统一的竹笼。\n放出后大约一半的麻雀飞不远，落在旁边灌木里。\n有人在旁边收空笼，可能和卖鸟的是一伙的，下次重点看。';
-const LAW='（示例：这里贴法条原文。下面这段是占位文字，不是真的法条。）\n第一款　放生野生动物，应当选择适合的物种和地点，不得干扰当地居民生活，不得危害生态系统。\n第二款　任何组织和个人将野生动物放生至野外环境，应当采取措施，防止对生态系统造成危害。';
-const SEED=[];
-
-SEED.forEach(i=>{if(i.ex.col){i.cols=[i.ex.col];delete i.ex.col}if(i.lk){i.links=i.lk.map(t=>SEED.find(x=>x.title===t)?.id).filter(Boolean);delete i.lk}});
-let S={cases:[],items:JSON.parse(JSON.stringify(SEED)),people:{},me:'guest',page:'home',q:'',gq:'',sort:'pnew',place:'',from:'',to:'',topic:'',mem:[],act:[],col:'',open:{},sel:{},hideHL:false,fold:{},colList:['宗教相关','保育相关','栖息地相关'],pins:{},stars:{},fopen:false,tr:{},rtitle:'上海放生调查资料汇编',rtpl:'short',last:{},nextId:uid,th:{},mode:{},cust:{},_purge:[],pos:{},bon:[],bmode:'move',bz:1};
+let S={cases:[],items:[],people:{},me:'guest',page:'home',q:'',gq:'',sort:'pnew',place:'',from:'',to:'',topic:'',mem:[],act:[],col:'',open:{},sel:{},hideHL:false,fold:{},colList:['宗教相关','保育相关','栖息地相关'],pins:{},stars:{},fopen:false,tr:{},rtitle:'上海放生调查资料汇编',rtpl:'short',last:{},nextId:uid,th:{},mode:{},cust:{},_purge:[],pos:{},bon:[],bmode:'move',bz:1};
 const save=()=>{if(typeof queueSync==='function')queueSync()};
+const saveDirty=()=>{if(typeof scheduleDirtySync==='function')scheduleDirtySync();else save()};
 const THEMES={"heibai": {"n": "黑白一点红", "l": {"bg": "#f6f5f3", "card": "#fcfcfb", "ink": "#030303", "soft": "#eae9e7", "line": "#d6d6d4", "pop": "#f6f5f3", "mut": "#5a5a59", "sea": "#111111", "sideink": "#f4f2ee", "sidemut": "#abaaa7", "sideblk": "#d55855", "acc": "#c8231f", "accink": "#ffffff", "acct": "#c8231f", "on": "#c8231f", "onink": "#ffffff", "onbar": "#c8231f", "bar": "#c8231f", "accs": "#f5e0de", "lock": "#c0221e", "pub": "#2f6b3a", "pubbg": "#e7f2e8", "hl": "#ebb7b5"}, "d": {"bg": "#000000", "card": "#1c1c1c", "ink": "#d6d6d6", "soft": "#292929", "pop": "#262626", "line": "#3b3b3b", "mut": "#a4a4a4", "sea": "#242424", "sideink": "#ededed", "sidemut": "#adadad", "sideblk": "#f85754", "acc": "#f7403d", "accink": "#111111", "acct": "#f7403d", "on": "#f7403d", "onink": "#111111", "onbar": "#f7403d", "bar": "#f7403d", "accs": "#471716", "lock": "#f85754", "pub": "#8fd19a", "pubbg": "#17281a", "hl": "#6e1311"}}, "kafei": {"n": "咖啡橙金", "l": {"bg": "#fbf2e2", "card": "#fffaf2", "ink": "#2b170b", "mut": "#6b513c", "line": "#efdec2", "soft": "#f7e9d3", "sea": "#23130a", "sideink": "#f6e6cc", "sidemut": "#c9a27a", "sideblk": "#e0a85c", "on": "#f6b93b", "onink": "#23130a", "acc": "#b8530a", "accink": "#ffffff", "accs": "#fdebd6", "lock": "#9a4a0c", "pub": "#4f7a1f", "pubbg": "#eef5e0", "hl": "#ffd98c", "bar": "#f6b93b", "pop": "#fbf2e2", "acct": "#b8530a", "onbar": "transparent"}, "d": {"bg": "#140b05", "card": "#2f1e11", "ink": "#efe1cb", "mut": "#cdb092", "line": "#523720", "soft": "#3d2918", "sea": "#472a12", "sideink": "#f6e6cc", "sidemut": "#d2ae86", "sideblk": "#f2b65c", "on": "#f6b93b", "onink": "#23130a", "acc": "#f28a24", "accink": "#1f1109", "accs": "#3a2210", "lock": "#ffbe7a", "pub": "#a6d46a", "pubbg": "#22301a", "hl": "#5f3a10", "bar": "#f6b93b", "pop": "#3c2817", "acct": "#f28a24", "onbar": "transparent"}}, "yelan": {"n": "夜蓝橙", "l": {"bg": "#f2f3f6", "card": "#ffffff", "ink": "#141b2b", "mut": "#5a6276", "line": "#dfe3ea", "soft": "#eceff4", "sea": "#14213d", "sideink": "#e8edf6", "sidemut": "#a3b0c9", "sideblk": "#f5a55a", "on": "#f28a24", "onink": "#14213d", "acc": "#c2560c", "accink": "#ffffff", "accs": "#fdeadb", "lock": "#9a470b", "pub": "#22704a", "pubbg": "#e3f3ea", "hl": "#ffd9a8", "bar": "#f28a24", "pop": "#f2f3f6", "acct": "#c2560c", "onbar": "transparent"}, "d": {"bg": "#0b1220", "card": "#1b2742", "ink": "#dde4ef", "mut": "#a9b4c9", "line": "#354772", "soft": "#253455", "sea": "#1d3361", "sideink": "#eef2fa", "sidemut": "#aab9d6", "sideblk": "#ffb067", "on": "#f28a24", "onink": "#14213d", "acc": "#f59a3c", "accink": "#14213d", "accs": "#2e2516", "lock": "#ffc08a", "pub": "#7fd6a6", "pubbg": "#14302a", "hl": "#5e3c10", "bar": "#f28a24", "pop": "#24324f", "acct": "#f59a3c", "onbar": "transparent"}}};
 const THEME_NOTE={kafei:'从图标里取的颜色',heibai:'黑白为主，红色只当重点，默认用这套',yelan:'深夜蓝配橙色，小鸟最亮'};
 const CUST0={side:'#111111',acc:'#c8231f',bg:'#f6f5f3'};
@@ -126,13 +119,22 @@ const plc=i=>String(i.place||(i.ex&&i.ex.site)||'').trim();
 const text=it=>[it.title,it.sum,it.body,it.src,it.place,it.topic,...it.tags,...Object.entries(it.ex||{}).map(([k,v])=>k==='cases'&&Array.isArray(v)?(S.cases||[]).filter(c=>v.includes(c.id)).map(c=>caseNames(c).join(' ')).join(' '):v),...it.files.map(f=>f.name+' '+(f.txt||'')),ftExtra(it),...it.cmts.map(c=>c.t),...it.notes.map(n=>n.t),author(it)].join(' ').toLowerCase();
 
 function navHTML(){
-  const cnt=id=>seen().filter(i=>i.sec===id).length;
+  const mem=member(),cnts={},plSet=new Set();let selN=0,delN=0,tdyN=0;
+  for(const i of S.items){
+    if(i.del){delN++;continue}
+    if(i.sec==='inbox'&&i.id>0)tdyN++;
+    if(!mem&&i.vis!=='public')continue;
+    cnts[i.sec]=(cnts[i.sec]||0)+1;
+    if(S.sel[i.id])selN++;
+    const p=plc(i);if(p)plSet.add(p);
+  }
+  const cnt=id=>cnts[id]||0;
   return `<div class="brand"><img src="img/icon-180.png" alt=""><div><b>小鸟重案组</b><small>上海放生调查</small></div></div>
   <button data-p="home" aria-current="${S.page==='home'}">首页</button>
   <button data-p="log" aria-current="${S.page==='log'}">动态<span>谁做了什么</span></button>
-  ${member()?`<button data-p="tidy" aria-current="${S.page==='tidy'}">待整理<span>${tdyItems().length||''}</span></button>`:''}
-  ${member()&&(S.pins[S.me]||[]).length?`<h3 style="font-size:13px;color:var(--sideblk);margin:12px 10px 2px">我置顶的</h3>`+(S.pins[S.me]||[]).filter(x=>SEC[x]).map(x=>`<button data-p="${x}" aria-current="${S.page===x}">★ ${SEC[x].n}</button>`).join(''):''}
-  ${BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}" aria-current="${S.page===s.id}">${s.n}<span>${cnt(s.id)}</span></button>`).join('')+(bi===2?`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${seen().filter(i=>S.sel[i.id]).length||''}</span></button>`:'')+(bi===3&&member()?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${S.items.filter(i=>i.del).length}</span></button><button data-p="dups" aria-current="${S.page==='dups'}">疑似重复<span>${dupCount()||''}</span></button>`:'')+(bi===3?`<button data-p="backup" aria-current="${S.page==='backup'}">导入与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`:'')+(bi===1?`<button data-p="anjian" aria-current="${S.page==='anjian'}">案件<span>${(S.cases||[]).length||''}</span></button><button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`:'')+(bi===1?`<button data-p="map" aria-current="${S.page==='map'}">地点视图<span>${new Set(seen().filter(plc).map(plc)).size}</span></button>`:''))).join('')}`;
+  ${mem?`<button data-p="tidy" aria-current="${S.page==='tidy'}">待整理<span>${tdyN||''}</span></button>`:''}
+  ${mem&&(S.pins[S.me]||[]).length?`<h3 style="font-size:13px;color:var(--sideblk);margin:12px 10px 2px">我置顶的</h3>`+(S.pins[S.me]||[]).filter(x=>SEC[x]).map(x=>`<button data-p="${x}" aria-current="${S.page===x}">★ ${SEC[x].n}</button>`).join(''):''}
+  ${BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}" aria-current="${S.page===s.id}">${s.n}<span>${cnt(s.id)}</span></button>`).join('')+(bi===2?`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${selN||''}</span></button>`:'')+(bi===3&&mem?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${delN}</span></button><button data-p="dups" aria-current="${S.page==='dups'}">疑似重复<span>${dupCount()||''}</span></button>`:'')+(bi===3?`<button data-p="backup" aria-current="${S.page==='backup'}">导入与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`:'')+(bi===1?`<button data-p="anjian" aria-current="${S.page==='anjian'}">案件<span>${(S.cases||[]).length||''}</span></button><button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`:'')+(bi===1?`<button data-p="map" aria-current="${S.page==='map'}">地点视图<span>${plSet.size}</span></button>`:''))).join('')}`;
 }
 
 function filtered(sec){

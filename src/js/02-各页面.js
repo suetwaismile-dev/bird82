@@ -58,9 +58,6 @@ function gapTablePage(){const {rows,free}=gapRows();
    <td data-l="修改意见">${r.sug.map(x=>`<div class="small">${esc(x)}</div>`).join('')||'<span class="small">—</span>'}</td>
    <td data-l="可行方案">${r.plans.map(p=>`<div><button class="clt" data-goto="${p.id}">${esc(p.title)}</button></div>`).join('')||'<span class="small">—</span>'}</td></tr>`).join('')}</table></div>`:'<div class="empty">还没有法律缺口。</div>'}
   ${free.length?`<h2 style="margin-top:18px">还没对上缺口的法条（${free.length}）</h2><div class="small" style="margin-bottom:6px">这些法条组里贴了，但没有哪个缺口提到它们。</div><div class="chips">${free.map(l=>`<button data-goto="${l.id}">${esc((l.ex&&l.ex.statute)||l.title)}</button>`).join('')}</div>`:''}`}
-function gapExport(kind){const d=gapTableData();
-  const tsv=d.map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
-  clip(tsv).then(()=>toast('预览里不能下载，已复制成表格，去 Excel 或 Word 粘贴'),()=>toast('这个浏览器不让复制'))}
 /* 放生统计：物种和数量、谁放的、动物从哪来 */
 const WHO=['寺庙法会','民间自发','官方增殖放流','救助放归','放生团/代放生'],FROM=['花鸟市场','养殖场','野外捕捉','水产/农贸市场','网购/电商'],UNITS=['只','尾','条','头','羽','斤','笼','袋'];
 function parseSp(txt){const out=[];String(txt||'').replace(/(\d)[,，](?=\d{3}(?:\D|$))/g,'$1').split(/[、，,;；]|\s和\s/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
@@ -117,6 +114,22 @@ function secPage(sec){
 /* 回收站里的：和回收站页一样，只有发布人和管理员看得到原来在哪个栏目 */
 const delSecOK=it=>S.me===it.by||ADMIN.includes(S.me);
 const logRow=a=>a.t==='del'?`<button class="lr" data-p="trash"><span class="k">删除</span><b>${esc(anm(a.by,a.it))}</b> 把${delSecOK(a.it)?`「${SEC[a.it.sec].n}」的`:''}《${esc(a.it.title)}》移到了回收站<span class="small" style="display:block">${esc(a.at)}</span></button>`:`<button class="lr" data-goto="${a.it.id}"><span class="k">${ACT[a.t]}</span><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}</b> 在「${SEC[a.it.sec].n}」${a.t==='cmt'?'留言':a.t==='add'?'添加了':'修改了'}《${esc(a.it.title)}》${a.t==='cmt'?'：'+esc(a.w.replace(/^[^：]*：/,'')):a.t==='edit'?'（'+esc(a.w)+'）':''}<span class="small" style="display:block">${esc(a.at)}</span></button>`;
+function mobHomeUpcoming(){
+  if(typeof calOcc!=='function'||typeof addDays!=='function')return '';
+  try{
+    const t0=today(),t1=addDays(t0,14),evs=[];
+    seen().filter(i=>i.sec==='calendar').forEach(i=>calOcc(i,t0,t1).forEach(o=>evs.push(o)));
+    evs.sort((a,b)=>a.ds.localeCompare(b.ds));
+    const show=evs.slice(0,4);
+    const dayTag=ds=>{const d=Math.round((new Date(ds+'T12:00')-new Date(t0+'T12:00'))/864e5);return d<=0?'今天':d===1?'明天':d+' 天后'};
+    const rows=show.map(o=>{
+      const cl=typeof claimsOf==='function'?claimsOf(o.it.id,o.ds):[];
+      const sub=[plc(o.it),o.rule&&o.rule.name,cl.length?cl.length+' 人要去':''].filter(Boolean).join(' · ');
+      return `<button type="button" class="mrow" data-goto="${o.it.id}"><span class="mdate${o.ds===t0?' hot':''}">${dayTag(o.ds)}<small>${o.ds.slice(5)}</small></span><span class="mtxt"><b>${esc(o.it.title)}</b>${sub?`<small>${esc(sub)}</small>`:''}</span></button>`;
+    }).join('');
+    return `<section class="mcard"><div class="mhd"><h2>近期放生日历</h2><button type="button" class="mlink" data-p="calendar">全部日历 →</button></div>${rows||'<div class="small" style="padding:2px 0">未来两周暂无已排期的放生活动。</div>'}</section>`;
+  }catch(e){return ''}
+}
 function homePage(){
   const ps=seen(),recent=ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).sort((a,b)=>b.at.localeCompare(a.at)).slice(0,4);
   const lv=S.last[S.me]||'',neu=member()?ps.flatMap(i=>actions(i).map(a=>({...a,it:i}))).filter(a=>a.at>lv&&a.by!==S.me).sort((a,b)=>b.at.localeCompare(a.at)):[];
@@ -125,9 +138,29 @@ function homePage(){
   <div class="place"><h2>你上次来之后（${esc(lv.slice(5,10))} 以后）有 ${neu.length} 条新动态</h2>${neu.length?`<ul>${neu.slice(0,6).map(a=>`<li><button data-goto="${a.it.id}">${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</button></li>`).join('')}</ul>`:'<div class="small">没有新内容</div>'}</div></div>`:'';
   const pins=(S.pins[S.me]||[]).filter(x=>SEC[x]),stars=(S.stars[S.me]||[]).map(find).filter(x=>x&&!x.del&&(member()||x.vis==='public'));
   const mine=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>我置顶的栏目</h2>${pins.length?`<div class="chips">${pins.map(x=>`<button data-p="${x}">${esc(SEC[x].n)} <span class="small">${seen().filter(i=>i.sec===x).length}</span></button>`).join('')}</div>`:'<div class="small">在任何栏目页点“置顶到首页”，常用的就会出现在这里。</div>'}</div><div class="place"><h2>我收藏的（${stars.length}）</h2>${stars.length?`<ul>${stars.map(x=>`<li><button data-goto="${x.id}">${esc(x.title)}</button> <span class="small">${esc(SEC[x.sec].n)}</span></li>`).join('')}</ul>`:'<div class="small">在任何条目上点“☆ 收藏”，就会出现在这里。</div>'}</div></div>`:'';
-  return `<div class="ph"><h1>欢迎回来，${esc(nm(S.me))}</h1><p class="desc">一共 ${ps.length} 条内容、${ps.reduce((n,i)=>n+i.files.length,0)} 个文件、${ps.filter(i=>i.sec==='todo'&&!i.ex.done).length} 件待办没做完。</p><div class="zz">今天也辛苦了，小鸟们会记得你。</div></div>${mine}${box}
+  const filesN=ps.reduce((n,i)=>n+i.files.length,0),todos=ps.filter(i=>i.sec==='todo'&&!i.ex.done);
+  const tdy=member()&&typeof tdyItems==='function'?tdyItems():[],tdyAsk=tdy.filter(i=>i.ex&&i.ex.ask);
+  const secCnt={};ps.forEach(i=>{secCnt[i.sec]=(secCnt[i.sec]||0)+1});
+  const mAlerts=[];
+  atme.slice(0,3).forEach(c=>mAlerts.push(`<button type="button" class="mrow" ${c._n?`data-jn="${c.it.id}:${c._n}"`:`data-goto="${c.it.id}"`}><span class="mbdg hot">@你</span><span class="mtxt"><b>${esc(anm(c.by,c.it))}：${esc(c.t.slice(0,34))}</b><small>${esc(c.it.title)} · ${esc(c.at.slice(5,16))}</small></span></button>`));
+  tdyAsk.slice(0,3).forEach(i=>mAlerts.push(`<button type="button" class="mrow" data-goto="${i.id}"><span class="mbdg hot">等答</span><span class="mtxt"><b>${esc(i.ex.ask.slice(0,34))}</b><small>待整理 · ${esc(i.title)}</small></span></button>`));
+  todos.slice(0,3).forEach(i=>mAlerts.push(`<button type="button" class="mrow" data-goto="${i.id}"><span class="mbdg">待办</span><span class="mtxt"><b>${esc(i.title)}</b><small>${esc([i.ex.who,i.ex.due?'截止 '+i.ex.due:''].filter(Boolean).join(' · ')||'点开查看')}</small></span></button>`));
+  const mFeed=(neu.length?neu.slice(0,4):recent).map(a=>`<button type="button" class="mrow" data-goto="${a.it.id}"><span class="mbdg">${ACT[a.t]||'动态'}</span><span class="mtxt"><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</b><small>${esc(SEC[a.it.sec]?.n||'')} · ${esc(String(a.at||'').slice(5,16))}</small></span></button>`).join('');
+  const tlPlN=new Set(ps.filter(i=>i.sec==='timeline'&&plc(i)).map(i=>typeof plAlias==='function'?plAlias(plc(i)):plc(i))).size;
+  const mQuick=[['timeline','放生记录',secCnt.timeline||0],['calendar','放生日历',secCnt.calendar||0],['map','放生分布图',tlPlN],['anjian','案件',(S.cases||[]).length]];
+  const mhome=`<div class="mhome">
+    ${member()&&(tdy.length||pins.length)?`<div class="mchips">${tdy.length?`<button type="button" class="mchip acc" data-p="tidy">待整理 <b>${tdy.length}</b></button>`:''}${pins.map(x=>`<button type="button" class="mchip" data-p="${x}">★ ${esc(SEC[x].n)} <span>${secCnt[x]||0}</span></button>`).join('')}</div>`:''}
+    ${mAlerts.length?`<section class="mcard"><div class="mhd"><h2>需要你留意</h2><button type="button" class="mlink" data-p="todo">全部待办 →</button></div>${mAlerts.join('')}</section>`:''}
+    ${mobHomeUpcoming()}
+    <section class="mcard"><div class="mhd"><h2>常用入口</h2><button type="button" class="mlink" data-p="report">生成报告 →</button></div><div class="mgrid">${mQuick.map(([p,n,c])=>`<button type="button" class="mtile" data-p="${p}"${p==='map'?' data-maptl="1"':''}><b>${n}</b><span>${c}</span></button>`).join('')}</div>
+      <details class="mfold"><summary>展开全部 ${SECS.length} 个栏目</summary><div class="mall">${BLOCKS.map((b,bi)=>`<div class="mblk">${b}</div><div class="mgrid2">${SECS.filter(s=>s.b===bi).map(s=>`<button type="button" data-p="${s.id}"><span>${s.n}</span><small>${secCnt[s.id]||0}</small></button>`).join('')}</div>`).join('')}</div></details></section>
+    ${member()&&stars.length?`<section class="mcard"><div class="mhd"><h2>我收藏的</h2><span class="small">${stars.length} 条</span></div>${stars.slice(0,4).map(x=>`<button type="button" class="mrow" data-goto="${x.id}"><span class="mbdg">★</span><span class="mtxt"><b>${esc(x.title)}</b><small>${esc(SEC[x.sec].n)}</small></span></button>`).join('')}${stars.length>4?`<details class="mfold"><summary>还有 ${stars.length-4} 条收藏</summary>${stars.slice(4).map(x=>`<button type="button" class="mrow" data-goto="${x.id}"><span class="mbdg">★</span><span class="mtxt"><b>${esc(x.title)}</b><small>${esc(SEC[x.sec].n)}</small></span></button>`).join('')}</details>`:''}</section>`:''}
+    <section class="mcard"><div class="mhd"><h2>${neu.length?`你上次来之后（${neu.length} 条新动态）`:'最近动态'}</h2><button type="button" class="mlink" data-p="log">全部动态 →</button></div>${mFeed||'<div class="small">暂时没有动态</div>'}</section>
+  </div>`;
+  const pchome=`<div class="pchome">${mine}${box}
   <div class="home">${BLOCKS.map((b,bi)=>`<h2>${b}</h2>`+SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}"><b>${s.n}</b><span>${s.d}</span></button>`).join('')).join('')}</div>
-  <h2 style="font-size:16px;margin:20px 0 8px">最近的动态</h2><div class="log">${recent.map(logRow).join('')}</div>`;
+  <h2 style="font-size:16px;margin:20px 0 8px">最近的动态</h2><div class="log">${recent.map(logRow).join('')}</div></div>`;
+  return `<div class="ph home-ph"><img class="m-logo" src="img/icon-180.png" alt="" aria-hidden="true"><div><h1>欢迎回来，${esc(nm(S.me))}</h1><p class="desc">一共 ${ps.length} 条内容、${filesN} 个文件、${todos.length} 件待办没做完。</p><div class="zz">今天也辛苦了，小鸟们会记得你。</div></div></div>${mhome}${pchome}`;
 }
 function logPage(){
   /* 动态：添加、修改、留言、划线、回复，还有移到回收站（回收站里的只露标题）。
@@ -148,13 +181,6 @@ function logPage(){
 const logBatch=g=>{const a=g[0],by={};let hid=0;g.forEach(x=>{if(x.t==='del'&&!delSecOK(x.it)){hid++;return}const n=SEC[x.it.sec].n;by[n]=(by[n]||0)+1});const last=g[g.length-1].at,bys=Object.entries(by).map(([n,c])=>esc(n)+' '+c).concat(hid&&Object.keys(by).length?['其他栏目 '+hid]:[]).join('、');const verb=a.t==='add'?'添加了':a.t==='del'?'移到回收站':a.t==='cmt'?'留言':'修改了';
   return `<details class="lr lrb"><summary><span class="k">${ACT[a.t]}</span><b>${esc(anm(a.by,a.it))}</b> 一次${verb} ${g.length} 条${a.t==='edit'?'（'+esc(a.w.replace(/\n[\s\S]*/,'').slice(0,30))+'）':''}${bys?'：'+bys:''}<span class="small" style="display:block">${esc(last)}${last!==a.at?' — '+esc(last.slice(0,10)===a.at.slice(0,10)?a.at.slice(11):a.at):''} · 点开看是哪些</span></summary>
     <div class="lrl">${g.map(x=>`<button type="button" class="exp" ${x.t==='del'?'data-p="trash"':`data-goto="${x.it.id}"`}>${x.t==='del'&&!delSecOK(x.it)?'':esc(SEC[x.it.sec].n)}《${esc(x.it.title)}》</button>`).join('')}</div></details>`};
-function mapPage(){
-  const by={};seen().filter(plc).forEach(i=>(by[plc(i)]=by[plc(i)]||[]).push(i));
-  const ps=Object.entries(by).sort((a,b)=>b[1].length-a[1].length);
-  return `<div class="ph"><h1>地点视图</h1><p class="desc">所有栏目里填了地点的内容，按地点放在一起：线索、田野笔记、时间线、寺庙都在这里。</p><div class="zz">同一个地方的事放在一起看，常常能看出新东西。</div></div>
-  <p class="small" style="margin:12px 0 0">先按地点分组，真实地图之后再加。</p>
-  <div class="places">${ps.map(([p,its])=>`<div class="place"><h2>${esc(p)}</h2><div class="small">${its.length} 条 · ${[...new Set(its.map(i=>SEC[i.sec].n))].map(esc).join('、')}</div><ul>${its.map(i=>`<li><button data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(SEC[i.sec].n)}</span></li>`).join('')}</ul></div>`).join('')}</div>`;
-}
 function boardLinks(){const vis=new Set(boardItems().map(i=>i.id)),out=[],k=new Set();seen().filter(a=>vis.has(a.id)).forEach(a=>a.links.forEach(b=>{if(!vis.has(b))return;const key=[a.id,b].sort((x,y)=>x-y).join('-');if(!k.has(key)){k.add(key);out.push([a.id,b])}}));return out}
 function curBoard(){if(!Array.isArray(S.boards)||!S.boards.length){S.boards=[{id:-1,n:'线索板',by:S.me,on:[...(S.bon||[])],pos:{...(S.pos||{})},_new:true}]}let b=S.boards.find(x=>x.id===S.bcur);if(!b){b=S.boards[0];S.bcur=b.id}b.pos=b.pos||{};S.pos=b.pos;return b}
 const canBoard=b=>b.by===S.me||ADMIN.includes(S.me);
@@ -251,7 +277,7 @@ function render(){
   $('fab').textContent=SEC[S.page]?'+ 添加到'+SEC[S.page].n:'+ 添加';
   document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.page||(b.dataset.tab==='menu'&&!!SEC[S.page])||(b.dataset.tab==='search'&&S.page==='search'))));
   if(S.pop){const b=document.querySelector(`[data-star="${S.pop}"]`);if(b)b.classList.add('pop');S.pop=0}
-  save();
+  saveDirty();
 }
 
 let tt;function toast(x){const t=$('toast');$('toastT').textContent=x;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
