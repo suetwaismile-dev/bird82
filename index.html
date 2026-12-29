@@ -697,6 +697,8 @@ function filtered(sec){
   return a.sort(f);
 }
 /* 链接检查结果：每周自动查一次原始来源还能不能打开 */
+const firstUrl=s=>((String(s||'').match(/https?:\/\/[^\s<>"'，。；、）)】]+/i))||[''])[0];
+const srcHTML=s=>String(s||'').split('\n').map(l=>l.split(/(https?:\/\/[^\s<>"'，。；、）)】]+)/gi).map(p=>/^https?:\/\//i.test(p)?`<a href="${esc(p)}" target="_blank" rel="noopener noreferrer">${esc(p)}</a>`:esc(p)).join('')).join('<br>');
 function linkBadge(it){const l=(S.linkSt||{})[it.id];if(!l||l.url!==String(it.src||'').trim().split(/\s+/)[0])return '';
   if(l.st==='dead')return `<div class="small" style="color:var(--acc);margin-top:4px">⚠ 链接可能失效了：${esc(l.note)}（${esc(String(l.at).slice(0,10))} 查的）${it.snap?'。还好有网页存档。':'。如果还能打开，记得存一份网页存档。'}</div>`;
   if(l.st==='unsure')return `<div class="small" style="margin-top:4px">${esc(String(l.at).slice(0,10))} 自动检查没打开：${esc(l.note)}</div>`;return ''}
@@ -737,7 +739,7 @@ function bodyHTML(it){
 function itemHTML(it){
   const s=SEC[it.sec],o=S.open[it.id];
   /* 案卷夹卡片：左上角栏目抽签，右上角回形针（收藏），底边右侧档案袋口袋（下载附件），修改删除收进底栏的“···” */
-  const days=it.sec==='calendar'&&it.d1?(()=>{const d=Math.ceil((new Date(it.d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'})():'';
+  const days=it.sec==='calendar'&&it.d1?(()=>{const d=Math.round((new Date(it.d1+'T12:00')-new Date(today()+'T12:00'))/864e5);return Number.isFinite(d)?(d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'):''})():'';
   const no=it.id>0?'No.'+String(it.id).padStart(4,'0'):'待上传';
   const nc=it.cmts.filter(c=>memOK(c.by,it)).length,nn=it.notes.filter(n=>memOK(n.by,it)||(n.rep||[]).some(x=>memOK(x.by,it))).length;
   const cnt=[nc?'留言 '+nc:'',nn?'划线 '+nn:''].filter(Boolean).join(' · ');
@@ -754,7 +756,7 @@ function itemHTML(it){
    ${it.sec==='law'&&it.body?`<div><button class="btn ghost" data-cite="${it.id}">复制引用</button></div>`:''}
    <dl>${s.ex.map(([k,l])=>it.ex[k]!==undefined&&(it.ex[k]||k==='done')?`<dt>${l}</dt>${hlOK(k)?`<dd class="txt" data-body="${it.id}" data-f="ex:${k}">${hl(it,'ex:'+k,it.ex[k])}</dd>`:`<dd class="txt">${esc(exVal(k,it.ex[k]))}</dd>`}`:'').join('')}</dl>
    ${bodyHTML(it)}
-   <dl><dt>原始来源</dt><dd>${it.src?(/^https?:\/\/[^\s]+$/i.test(it.src.trim())?`<a href="${esc(it.src.trim())}" target="_blank" rel="noopener noreferrer">${esc(it.src)}</a>`:`<span>${esc(it.src)}</span>`)+linkBadge(it):'（没填）'}</dd>${it.src?`<dt>网页存档</dt><dd>${SNAPPING.has(it.id)?'正在存……':it.snap?`${esc(it.snap.kind)}，${esc(it.snap.at)} ${it.snap.a?`<button class="exp" data-snap="${it.id}">看存档</button>`:''} <button class="exp" data-snapnow="${it.id}">重新存</button>`:`还没有存档 <button class="exp" data-snapnow="${it.id}">存一份</button>`}</dd>`:''}
+   <dl><dt>原始来源</dt><dd>${it.src?srcHTML(it.src)+linkBadge(it):'（没填）'}</dd>${it.snap||firstUrl(it.src)?`<dt>网页存档</dt><dd>${SNAPPING.has(it.id)?'正在存……':it.snap?`${esc(it.snap.kind)}，${esc(it.snap.at)} ${it.snap.a?`<button class="exp" data-snap="${it.id}">看存档</button>`:''} <button class="exp" data-snapnow="${it.id}">重新存</button>`:`还没有存档 <button class="exp" data-snapnow="${it.id}">存一份</button>`}</dd>`:''}
    <dt>添加</dt><dd>${esc(author(it))}，${esc(it.at)}</dd>${it.ed?`<dt>最后修改</dt><dd>${esc(it.ed)}</dd>`:''}
    ${it.tags.length?`<dt>标签</dt><dd>${it.tags.map(esc).join('、')}</dd>`:''}</dl>
    ${it.sec==='species'?(()=>{const ev=seen().filter(i=>i.sec==='timeline'&&(i.ex.species||'').includes(it.title));const mine=ev.map(i=>spRows(i).filter(x=>x.n===it.title||(x.n||'').includes(it.title))),cs=mine.flat().filter(x=>Number.isFinite(x.c)),tot=cs.reduce((n,x)=>n+x.c,0),un=[...new Set(cs.map(x=>x.u||'只'))].join('/')||'只',unk=mine.filter(r=>!r.some(x=>Number.isFinite(x.c))).length;return `<div><div class="sec">放生记录里出现过 ${ev.length} 次${cs.length?`，这个物种已知一共约 ${tot.toLocaleString()} ${un}`:''}${unk?`（其中 ${unk} 次没写这个物种单独的数量）`:''}</div>${ev.length?`<ul style="margin:0;padding-left:18px">${ev.map(i=>`<li>${esc(i.d1)} ${esc(i.title)}</li>`).join('')}</ul>`:'<div class="small">还没出现在放生记录里</div>'}</div>`})():''}
@@ -1099,7 +1101,7 @@ function form(sec,it){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px">${f('fD1','开始日期',d.d1,'date')}${f('fD2','结束日期（可不填）',d.d2,'date')}</div>
   ${f('fG','标签（逗号或空格分开）',d.tags.join('，'))}
   <label>谁能看${canMng(it)?'':'<span class="small">（只有发布人和管理员能改）</span>'}<select id="fV"${canMng(it)?'':' disabled'}><option value="group"${d.vis==='group'?' selected':''}>只给组内</option><option value="public"${d.vis==='public'?' selected':''}>公开</option></select></label>
-  <label class="chk"><input type="checkbox" id="fA"${d.anon?' checked':''}>匿名发布（不显示你的名字）</label>
+  <label class="chk"><input type="checkbox" id="fA"${d.anon?' checked':''}${canMng(it)?'':' disabled'}>匿名发布（不显示你的名字）${canMng(it)?'':'<span class="small">（只有发布人和管理员能改）</span>'}</label>
   <p class="small" style="margin:0">${it?'保存后会记下修改日期，原始添加日期不变。':'会自动标上你的名字和今天的日期。'}</p>`,
   `<button class="btn ghost" id="fCancel">取消</button><button class="btn acc" id="fOk">${it?'保存修改':'添加'}</button>`);
   $('fCancel').onclick=close;
@@ -1124,9 +1126,9 @@ function form(sec,it){
   $('shB').oninput=e=>{if(e.target.dataset.cap!==undefined)pf[+e.target.dataset.cap].cap=e.target.value};
   $('fOk').onclick=async()=>{
     if(!ME){toast('先登录并加入小组');return}
-    const wantSnap=!!$('fSnap')?.checked&&!!$('fSrc').value.trim();
+    const wantSnap=!!$('fSnap')?.checked&&!!firstUrl($('fSrc').value);
     const ups=[],files=pf.map(f=>{const g={...f};if(g.isNew){g.vers=[{...g.vers[0],at:nowStr()}];g.clean=false;g.blur=false;ups.push([g,f.file])}delete g.isNew;delete g.img;delete g.file;return g});
-    const v={files,cols:cs,links:lk,lang:$('fLang').value,snap:d.snap||null,title:$('fT').value.trim(),sum:$('fS').value.trim(),body:$('fB').value,src:$('fSrc').value.trim(),place:$('fP').value.trim(),d1:$('fD1').value,d2:$('fD2').value,topic:$('fTop')?$('fTop').value:d.topic,tags:$('fG').value.split(/[,，\s]+/).filter(Boolean),vis:$('fV').value,anon:$('fA').checked,ex:{...d.ex}};
+    const v={files,cols:cs,links:lk,lang:$('fLang').value,snap:d.snap||null,title:$('fT').value.trim(),sum:$('fS').value.trim(),body:$('fB').value,src:$('fSrc').value.trim(),place:$('fP').value.trim(),d1:$('fD1').value,d2:$('fD2').value,topic:$('fTop')?$('fTop').value:d.topic,tags:$('fG').value.split(/[,，\s]+/).filter(Boolean),vis:canMng(it)?$('fV').value:d.vis,anon:canMng(it)?$('fA').checked:!!d.anon,ex:{...d.ex}};
     s.ex.forEach(([k])=>{if($('x-'+k))v.ex[k]=$('x-'+k).value.trim()});
     if(czs.length)v.ex.cases=czs;else delete v.ex.cases;
     if(sec==='timeline'){const sp=readSp();if(sp.length){v.ex.sp=sp;v.ex.species=spText(sp);const k=sp.filter(r=>r.c!=null);if(k.length)v.ex.count=String(k.reduce((a,r)=>a+r.c,0));else delete v.ex.count}else{delete v.ex.sp;v.ex.species='';delete v.ex.count}
@@ -1245,7 +1247,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.goitem){gotoItem(find(t.dataset.goitem));return}
   if(t.dataset.purge){const it=find(t.dataset.purge);sheet('彻底删除？',`<p style="margin:0">《${esc(it.title)}》会从 app 里彻底删掉，不能在回收站恢复了。之前的每日备份里还留着。</p>`,'<button class="btn ghost" id="pNo">取消</button><button class="btn acc" id="pYes">彻底删除</button>');$('pNo').onclick=close;$('pYes').onclick=()=>{S._purge.push(it.id);S.items=S.items.filter(i=>i!==it);close();render();save();toast('已彻底删除')};return}
   if(t.dataset.tview){const it=find(t.dataset.tview);sheet('回收站里的内容',`<p style="margin:0"><b>${esc(it.title)}</b></p><div class="small">${esc(SEC[it.sec].n)} · ${esc(author(it))} 添加于 ${esc(it.at)}</div>${it.sum?`<p style="margin:0">${esc(it.sum)}</p>`:''}${it.body?`<div class="txt note">${esc(it.body)}</div>`:''}${it.files.length?`<div class="small">附件：${it.files.map(f=>esc(f.name)).join('、')}</div>`:''}`,`<button class="btn ghost" id="tvX">关闭</button><button class="btn acc" data-undel="${it.id}" id="tvR">恢复</button>`);$('tvX').onclick=close;$('tvR').onclick=()=>close();return}
-  if(t.dataset.tr){const id=+t.dataset.tr,it=find(id);if(!it)return;const runTr=()=>{S.tr[id]=true;it.tr='翻译中……';render();translate(it).then(x=>{it.tr=x||'没翻译出来，稍后再试';render()},()=>{it.tr='翻译服务连不上，稍后再试';render()})};if(S.tr[id]){S.tr[id]=false;render();return}if(it.tr){S.tr[id]=true;render();return}if(it.vis!=='public'){sheet('用外部服务翻译？','<p style="margin:0">这条资料是「只给组内」的。点翻译会把摘要和正文发给免费的第三方机器翻译接口（MyMemory，可能留存公开语料）。</p><p class="small" style="margin:8px 0 0">如果里面有受访者信息、访谈原话或敏感内容，请不要用这个按钮；公开论文、法规原文等可以放心翻译。</p>','<button class="btn ghost" id="trNo">取消</button><button class="btn acc" id="trGo">不含敏感信息，翻译</button>');$('trNo').onclick=close;$('trGo').onclick=()=>{close();runTr()};return}runTr();return}
+  if(t.dataset.tr){const id=+t.dataset.tr,it=find(id);if(!it)return;const runTr=()=>{S.tr[id]=true;it.tr='翻译中……';render();translate(it).then(x=>{if(!x){it.tr='';S.tr[id]=false;render();toast('没翻译出来，稍后再试');return}it.tr=x;render()},err=>{it.tr='';S.tr[id]=false;render();toast(err?.message||'翻译服务连不上，稍后再试')})};if(S.tr[id]){S.tr[id]=false;render();return}if(it.tr){S.tr[id]=true;render();return}if(it.vis!=='public'){sheet('用外部服务翻译？','<p style="margin:0">这条资料是「只给组内」的。点翻译会把摘要和正文发给免费的第三方机器翻译接口（MyMemory，可能留存公开语料）。</p><p class="small" style="margin:8px 0 0">如果里面有受访者信息、访谈原话或敏感内容，请不要用这个按钮；公开论文、法规原文等可以放心翻译。</p>','<button class="btn ghost" id="trNo">取消</button><button class="btn acc" id="trGo">不含敏感信息，翻译</button>');$('trNo').onclick=close;$('trGo').onclick=()=>{close();runTr()};return}runTr();return}
   if(t.id==='rCopy'){clip(reportText()).then(()=>toast('已复制，可以粘贴到 Word'),()=>toast('这个浏览器不让复制'));return}
   if(t.id==='rWord'&&S.ratt&&repFiles(report().its).length){repZip(t);return}
   if(t.id==='rWord'){try{saveBlob(S.rtitle+'.docx',reportDocx());toast('Word 文件下载好了，每条资料都有脚注')}catch(e){console.error(e);toast('生成 Word 出错：'+(e.message||e))}return}
@@ -1320,7 +1322,7 @@ M.addEventListener('change',e=>{
   const t=e.target;
   if(t.dataset.cc){render();save();return}
   if(t.dataset.sel){S.sel[+t.dataset.sel]=t.checked;render();return}
-  if(t.dataset.nv){const [id,fi]=t.dataset.nv.split(':').map(Number),it=find(id),f=t.files[0];if(!f)return;t.value='';toast('上传中：'+f.name);uploadFile(id,f,it.files[fi].clean).then(up=>{const at=nowStr();it.files[fi].vers.unshift({...up,at,by:S.me});it.files[fi]._src=f;it.files[fi].txtst='';it.files[fi].name=f.name;it.ed=at;it.hist.push({by:S.me,at,w:'上传新版本'});render();toast('新版本已替换，旧版本还在')},err=>toast('上传失败：'+(err.message||err)));return}
+  if(t.dataset.nv){const [id,fi]=t.dataset.nv.split(':').map(Number),it=find(id),f=t.files[0];if(!f)return;t.value='';toast('上传中：'+f.name);uploadFile(id,f,it.files[fi].clean).then(up=>{const at=nowStr();it.files[fi].vers.unshift({...up,at,by:S.me});it.files[fi]._src=f;it.files[fi].txtst='';it.files[fi].name=f.name;it.ed=at;it.hist.push({by:S.me,at,w:'上传新版本'});render();queueSync();toast('新版本已替换，旧版本还在')},err=>toast('上传失败：'+(err.message||err)));return}
   if(t.id==='sort'){S.sort=t.value;render();return}
   if(t.id==='rTpl'){S.rtpl=t.value;render();return}
   if(t.id==='rTitle'){S.rtitle=t.value.trim()||'上海放生调查资料汇编';render();return}
@@ -1525,11 +1527,12 @@ async function fileURL(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?a
 /* 网页存档 */
 const SNAPPING=new Set();
 async function snapPage(it,quiet){
-  if(!it||!it.src||SNAPPING.has(it.id))return;
+  const url=it&&firstUrl(it.src);
+  if(!it||!url||SNAPPING.has(it.id))return;
   SNAPPING.add(it.id);if(!quiet)toast('正在存网页存档，可以先干别的');render();
-  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?snap=${it.id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:it.src})});
+  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?snap=${it.id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('存档失败 '+r.status));
-    const at=nowStr();it.snap={kind:'网页存档',at,a:j.a,n:j.n,title:j.title||'',url:j.url||it.src,text:j.text||''};
+    const at=nowStr();it.snap={kind:'网页存档',at,a:j.a,n:j.n,title:j.title||'',url:j.url||url,text:j.text||''};
     it.hist.push({by:S.me,at,w:it.snap&&it.hist.some(h=>h.w==='存了网页存档')?'重新存了网页存档':'存了网页存档'});queueSync();toast('网页存档存好了：'+(it.title||''))}
   catch(e){toast('网页存档没存上：'+(e.message||e)+'。可以把网页存成 PDF 或截图当附件')}
   finally{SNAPPING.delete(it.id);render()}}
@@ -1571,9 +1574,10 @@ async function doExport(rows,sec,fm){
   }}
 /* 翻译（免费的 MyMemory，机器翻译） */
 async function translate(it){
-  const src=it.lang==='ja'?'ja':'en',text=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
-  (text.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(s=>{if((cur+s).length>450){if(cur)parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
-  const out=[];for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair='+src+'|zh-CN');const j=await r.json();out.push(j?.responseData?.translatedText||'')}
+  const src=it.lang==='ja'?'ja':it.lang==='en'?'en':'autodetect',txt=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
+  const pushC=s=>{while(s.length>450){if(cur){parts.push(cur);cur=''}parts.push(s.slice(0,450));s=s.slice(450)}if((cur+s).length>450){if(cur)parts.push(cur);cur=s}else cur+=s};
+  (txt.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(pushC);if(cur)parts.push(cur);
+  const out=[];for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair='+src+'|zh-CN');if(!r.ok)throw new Error('翻译服务暂时连不上（'+r.status+'）');const j=await r.json();const t=j?.responseData?.translatedText||'';if((j&&j.responseStatus&&+j.responseStatus!==200)||/^MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t))throw new Error('免费翻译额度暂时用完了，稍后再试');out.push(t)}
   return out.join('')}
 /* 登录、加入 */
 function loginSheet(msg){
@@ -1633,7 +1637,7 @@ async function boot(){
     if(ev==='PASSWORD_RECOVERY'){sheet('设一个新密码','<label>新密码（至少 6 位）<input type="password" id="np"></label>','<button class="btn acc" id="npOk">保存</button>');$('npOk').onclick=async()=>{const {error}=await sb.auth.updateUser({password:$('np').value});toast(error?error.message:'密码改好了');if(!error)close()};return}
     if(ev==='TOKEN_REFRESHED'){SESSION=s;return}
     if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){const was=SESSION?.user?.id;if((s?.user?.id)===was&&ev==='SIGNED_IN'){SESSION=s;return}
-      await setSession(s);LOADED=false;S.items=[];await load().catch(e=>toast(e.message));applyPending();render();if(s&&!ME)joinSheet()}
+      await setSession(s);LOADED=false;S.items=[];if(typeof OUTBOX!=='undefined')OUTBOX.length=0;await load().catch(e=>toast(e.message));if(typeof obLoad==='function')await obLoad();applyPending();render();if(s&&!ME)joinSheet()}
   });
   RT=sb.channel('bird82').on('postgres_changes',{event:'*',schema:'public'},onRT).subscribe();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});
@@ -2046,8 +2050,8 @@ async function obRun(){if(obBusy||!OUTBOX.length||offline()||!ME||!SESSION)retur
       o.k='add';o.id=n.id;o.item=null;await obSave()}
     const it=S.items.find(x=>x.id===o.id);if(!it){OUTBOX.splice(OUTBOX.indexOf(o),1);continue}
     for(const u of [...o.ups]){let f=it.files.find(x=>x._ob===u.g._ob);if(!f){f=u.g;it.files.push(f)}
-      if(!f.vers.some(v=>!v.a)){o.ups.splice(o.ups.indexOf(u),1);continue}
-      const r=await uploadFile(it.id,u.file,false);const vi=f.vers.findIndex(v=>!v.a);f.vers[vi]={...f.vers[vi],...r};f._src=u.file;f.txtst='';
+      if(f.vers.some(v=>!v.a)){const r=await uploadFile(it.id,u.file,false);const vi=f.vers.findIndex(v=>!v.a);f.vers[vi]={...f.vers[vi],...r};f._src=u.file;f.txtst='';await obSave()}
+      if(!f.id){const q=await insOne('files',{item_id:it.id,...fileRow(f)},f,'id');chk(q);f.id=q.data.id;(it._files||(it._files={}))[f.id]=JSON.stringify(fileRow(f))}
       o.ups.splice(o.ups.indexOf(u),1);await obSave();done++}
     OUTBOX.splice(OUTBOX.indexOf(o),1);await obSave();done++}
   }catch(e){console.error(e);if(!isNetErr(e))toast('现场记录上传出错：'+(e.message||e))}
@@ -2160,7 +2164,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-29 19:28（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-29 20:19（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -2324,7 +2328,7 @@ async function runImport(xf,log,files,picks){const BEFORE=new Set(S.items.map(i=
       if(stopped)break}
     if(stopped)break}
   /* 关联：按标题连起来 */
-  const byTitle={};S.items.forEach(i=>{byTitle[i.title]=i.id});
+  const byTitle={};seen().forEach(i=>{byTitle[i.title]=i.id});
   for(const [n,o] of made){const ids=splitL(o.links).map(t=>byTitle[t]).filter(x=>x&&x!==n.id);if(ids.length){n.links=ids;const r=await sb.from('items').update({links:ids}).eq('id',n.id);if(!r.error)n._row=rowOf(n)}}
   try{await listSave(LISTS.colList)}catch(e){console.error(e)}
   progUI(null);render();
@@ -2374,7 +2378,7 @@ function showExtra(extra){
       const path=(file.webkitRelativePath||file.name).split('/');const dirs=path.slice(1,-1);const title=nfc(file.name).replace(/\.[^.]+$/,'').slice(0,300);
       const topic=dirs.map(nfc).find(d=>TOPICS.includes(d))||'';
       try{const n=I('files',{title,sum:'',body:'',topic,tags:dirs.map(nfc).filter(d=>d&&d!==topic),cols:[],links:[],lang:'zh',vis:'group',anon:false,ex:{folder:path.slice(0,-1).map(nfc).join('/')},files:[],cmts:[],notes:[],hist:[],by:ME.id});
-        await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);n.files=[{name:nfc(file.name),cap:'',clean:false,blur:false,_src:file,vers:[{...u,at:nowStr(),by:ME.id}]}]}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
+        await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);const fr={name:nfc(file.name),cap:'',clean:false,blur:false,_src:file,vers:[{...u,at:nowStr(),by:ME.id}]};const q=await insOne('files',{item_id:n.id,...fileRow(fr)},fr,'id');if(q.error)throw q.error;fr.id=q.data.id;n.files=[fr];(n._files||(n._files={}))[fr.id]=JSON.stringify(fileRow(fr))}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
         S.items.push(n);ok++}catch(e){bad.push(file.name+'：'+zhErr(e.message||e))}}
     render();queueSync();box.innerHTML=`<div class="note" style="margin-top:8px">多出来的文件导进来了 ${ok} 个，在“文件整合”里。${bad.length?'<br>没成功的：<br>'+bad.map(esc).join('<br>'):''}</div>`};
 }
@@ -2942,7 +2946,9 @@ function repPicker(){const all=seen(),hit=all.filter(repMatch),hs=hit.filter(i=>
   <div class="rbulk"><span class="small">筛出 ${hit.length} 条，其中已选 ${hs} 条</span>${hit.length?`<button type="button" class="btn ghost" data-rall="1">全选这 ${hit.length} 条</button>`:''}${hs?`<button type="button" class="btn ghost" data-rnone="1">取消这 ${hs} 条</button>`:''}</div>
   ${SECS.map(s=>{const g=hit.filter(i=>i.sec===s.id);return g.length?`<div class="small" style="margin-top:10px;font-weight:600">${s.n}（${g.length}）</div>${s.id==='files'?filesTree(g):g.map(ck).join('')}`:''}).join('')||'<div class="small" style="margin-top:8px">没有符合条件的资料，换个条件试试。</div>'}`}
 if(typeof document!=='undefined'){
-  document.addEventListener('input',e=>{if(e.target.id==='rq'&&!e.isComposing){S.rq=e.target.value;S.repOpen=true;render();const q=$('rq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}});
+  let _rqT=0;
+  document.addEventListener('input',e=>{if(e.target.id==='rq'&&!e.isComposing){S.rq=e.target.value;S.repOpen=true;clearTimeout(_rqT);_rqT=setTimeout(()=>{if(S.page!=='report')return;const cur=$('rq'),p=cur?cur.selectionStart:S.rq.length;render();const q=$('rq');if(q){q.focus();try{q.setSelectionRange(p,p)}catch{}}},160)}});
+  document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='rq')e.target.dispatchEvent(new Event('input',{bubbles:true}))},true);
   document.addEventListener('change',e=>{const t=e.target;
     if(['rsec','rcase','rtag'].includes(t.id)){S[t.id]=t.value;S.repOpen=true;render();return}
     if(t.id==='ronly'){S.ronly=t.checked;S.repOpen=true;render();return}

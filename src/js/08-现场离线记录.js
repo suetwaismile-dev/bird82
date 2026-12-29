@@ -23,8 +23,8 @@ async function obRun(){if(obBusy||!OUTBOX.length||offline()||!ME||!SESSION)retur
       o.k='add';o.id=n.id;o.item=null;await obSave()}
     const it=S.items.find(x=>x.id===o.id);if(!it){OUTBOX.splice(OUTBOX.indexOf(o),1);continue}
     for(const u of [...o.ups]){let f=it.files.find(x=>x._ob===u.g._ob);if(!f){f=u.g;it.files.push(f)}
-      if(!f.vers.some(v=>!v.a)){o.ups.splice(o.ups.indexOf(u),1);continue}
-      const r=await uploadFile(it.id,u.file,false);const vi=f.vers.findIndex(v=>!v.a);f.vers[vi]={...f.vers[vi],...r};f._src=u.file;f.txtst='';
+      if(f.vers.some(v=>!v.a)){const r=await uploadFile(it.id,u.file,false);const vi=f.vers.findIndex(v=>!v.a);f.vers[vi]={...f.vers[vi],...r};f._src=u.file;f.txtst='';await obSave()}
+      if(!f.id){const q=await insOne('files',{item_id:it.id,...fileRow(f)},f,'id');chk(q);f.id=q.data.id;(it._files||(it._files={}))[f.id]=JSON.stringify(fileRow(f))}
       o.ups.splice(o.ups.indexOf(u),1);await obSave();done++}
     OUTBOX.splice(OUTBOX.indexOf(o),1);await obSave();done++}
   }catch(e){console.error(e);if(!isNetErr(e))toast('现场记录上传出错：'+(e.message||e))}

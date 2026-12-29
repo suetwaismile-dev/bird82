@@ -181,11 +181,12 @@ async function fileURL(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?a
 /* 网页存档 */
 const SNAPPING=new Set();
 async function snapPage(it,quiet){
-  if(!it||!it.src||SNAPPING.has(it.id))return;
+  const url=it&&firstUrl(it.src);
+  if(!it||!url||SNAPPING.has(it.id))return;
   SNAPPING.add(it.id);if(!quiet)toast('正在存网页存档，可以先干别的');render();
-  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?snap=${it.id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:it.src})});
+  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?snap=${it.id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('存档失败 '+r.status));
-    const at=nowStr();it.snap={kind:'网页存档',at,a:j.a,n:j.n,title:j.title||'',url:j.url||it.src,text:j.text||''};
+    const at=nowStr();it.snap={kind:'网页存档',at,a:j.a,n:j.n,title:j.title||'',url:j.url||url,text:j.text||''};
     it.hist.push({by:S.me,at,w:it.snap&&it.hist.some(h=>h.w==='存了网页存档')?'重新存了网页存档':'存了网页存档'});queueSync();toast('网页存档存好了：'+(it.title||''))}
   catch(e){toast('网页存档没存上：'+(e.message||e)+'。可以把网页存成 PDF 或截图当附件')}
   finally{SNAPPING.delete(it.id);render()}}
@@ -227,9 +228,10 @@ async function doExport(rows,sec,fm){
   }}
 /* 翻译（免费的 MyMemory，机器翻译） */
 async function translate(it){
-  const src=it.lang==='ja'?'ja':'en',text=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
-  (text.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(s=>{if((cur+s).length>450){if(cur)parts.push(cur);cur=s}else cur+=s});if(cur)parts.push(cur);
-  const out=[];for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair='+src+'|zh-CN');const j=await r.json();out.push(j?.responseData?.translatedText||'')}
+  const src=it.lang==='ja'?'ja':it.lang==='en'?'en':'autodetect',txt=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
+  const pushC=s=>{while(s.length>450){if(cur){parts.push(cur);cur=''}parts.push(s.slice(0,450));s=s.slice(450)}if((cur+s).length>450){if(cur)parts.push(cur);cur=s}else cur+=s};
+  (txt.match(/[^.!?。！？\n]*[.!?。！？\n]?/g)||[]).filter(Boolean).forEach(pushC);if(cur)parts.push(cur);
+  const out=[];for(const p of parts){const r=await fetch('https://api.mymemory.translated.net/get?q='+encodeURIComponent(p)+'&langpair='+src+'|zh-CN');if(!r.ok)throw new Error('翻译服务暂时连不上（'+r.status+'）');const j=await r.json();const t=j?.responseData?.translatedText||'';if((j&&j.responseStatus&&+j.responseStatus!==200)||/^MYMEMORY WARNING|QUERY LENGTH LIMIT/i.test(t))throw new Error('免费翻译额度暂时用完了，稍后再试');out.push(t)}
   return out.join('')}
 /* 登录、加入 */
 function loginSheet(msg){
@@ -289,7 +291,7 @@ async function boot(){
     if(ev==='PASSWORD_RECOVERY'){sheet('设一个新密码','<label>新密码（至少 6 位）<input type="password" id="np"></label>','<button class="btn acc" id="npOk">保存</button>');$('npOk').onclick=async()=>{const {error}=await sb.auth.updateUser({password:$('np').value});toast(error?error.message:'密码改好了');if(!error)close()};return}
     if(ev==='TOKEN_REFRESHED'){SESSION=s;return}
     if(ev==='SIGNED_IN'||ev==='SIGNED_OUT'){const was=SESSION?.user?.id;if((s?.user?.id)===was&&ev==='SIGNED_IN'){SESSION=s;return}
-      await setSession(s);LOADED=false;S.items=[];await load().catch(e=>toast(e.message));applyPending();render();if(s&&!ME)joinSheet()}
+      await setSession(s);LOADED=false;S.items=[];if(typeof OUTBOX!=='undefined')OUTBOX.length=0;await load().catch(e=>toast(e.message));if(typeof obLoad==='function')await obLoad();applyPending();render();if(s&&!ME)joinSheet()}
   });
   RT=sb.channel('bird82').on('postgres_changes',{event:'*',schema:'public'},onRT).subscribe();
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});

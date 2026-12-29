@@ -156,6 +156,8 @@ function filtered(sec){
   return a.sort(f);
 }
 /* 链接检查结果：每周自动查一次原始来源还能不能打开 */
+const firstUrl=s=>((String(s||'').match(/https?:\/\/[^\s<>"'，。；、）)】]+/i))||[''])[0];
+const srcHTML=s=>String(s||'').split('\n').map(l=>l.split(/(https?:\/\/[^\s<>"'，。；、）)】]+)/gi).map(p=>/^https?:\/\//i.test(p)?`<a href="${esc(p)}" target="_blank" rel="noopener noreferrer">${esc(p)}</a>`:esc(p)).join('')).join('<br>');
 function linkBadge(it){const l=(S.linkSt||{})[it.id];if(!l||l.url!==String(it.src||'').trim().split(/\s+/)[0])return '';
   if(l.st==='dead')return `<div class="small" style="color:var(--acc);margin-top:4px">⚠ 链接可能失效了：${esc(l.note)}（${esc(String(l.at).slice(0,10))} 查的）${it.snap?'。还好有网页存档。':'。如果还能打开，记得存一份网页存档。'}</div>`;
   if(l.st==='unsure')return `<div class="small" style="margin-top:4px">${esc(String(l.at).slice(0,10))} 自动检查没打开：${esc(l.note)}</div>`;return ''}
@@ -196,7 +198,7 @@ function bodyHTML(it){
 function itemHTML(it){
   const s=SEC[it.sec],o=S.open[it.id];
   /* 案卷夹卡片：左上角栏目抽签，右上角回形针（收藏），底边右侧档案袋口袋（下载附件），修改删除收进底栏的“···” */
-  const days=it.sec==='calendar'&&it.d1?(()=>{const d=Math.ceil((new Date(it.d1+'T00:00')-new Date(today()+'T00:00'))/864e5);return d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'})():'';
+  const days=it.sec==='calendar'&&it.d1?(()=>{const d=Math.round((new Date(it.d1+'T12:00')-new Date(today()+'T12:00'))/864e5);return Number.isFinite(d)?(d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'):''})():'';
   const no=it.id>0?'No.'+String(it.id).padStart(4,'0'):'待上传';
   const nc=it.cmts.filter(c=>memOK(c.by,it)).length,nn=it.notes.filter(n=>memOK(n.by,it)||(n.rep||[]).some(x=>memOK(x.by,it))).length;
   const cnt=[nc?'留言 '+nc:'',nn?'划线 '+nn:''].filter(Boolean).join(' · ');
@@ -213,7 +215,7 @@ function itemHTML(it){
    ${it.sec==='law'&&it.body?`<div><button class="btn ghost" data-cite="${it.id}">复制引用</button></div>`:''}
    <dl>${s.ex.map(([k,l])=>it.ex[k]!==undefined&&(it.ex[k]||k==='done')?`<dt>${l}</dt>${hlOK(k)?`<dd class="txt" data-body="${it.id}" data-f="ex:${k}">${hl(it,'ex:'+k,it.ex[k])}</dd>`:`<dd class="txt">${esc(exVal(k,it.ex[k]))}</dd>`}`:'').join('')}</dl>
    ${bodyHTML(it)}
-   <dl><dt>原始来源</dt><dd>${it.src?(/^https?:\/\/[^\s]+$/i.test(it.src.trim())?`<a href="${esc(it.src.trim())}" target="_blank" rel="noopener noreferrer">${esc(it.src)}</a>`:`<span>${esc(it.src)}</span>`)+linkBadge(it):'（没填）'}</dd>${it.src?`<dt>网页存档</dt><dd>${SNAPPING.has(it.id)?'正在存……':it.snap?`${esc(it.snap.kind)}，${esc(it.snap.at)} ${it.snap.a?`<button class="exp" data-snap="${it.id}">看存档</button>`:''} <button class="exp" data-snapnow="${it.id}">重新存</button>`:`还没有存档 <button class="exp" data-snapnow="${it.id}">存一份</button>`}</dd>`:''}
+   <dl><dt>原始来源</dt><dd>${it.src?srcHTML(it.src)+linkBadge(it):'（没填）'}</dd>${it.snap||firstUrl(it.src)?`<dt>网页存档</dt><dd>${SNAPPING.has(it.id)?'正在存……':it.snap?`${esc(it.snap.kind)}，${esc(it.snap.at)} ${it.snap.a?`<button class="exp" data-snap="${it.id}">看存档</button>`:''} <button class="exp" data-snapnow="${it.id}">重新存</button>`:`还没有存档 <button class="exp" data-snapnow="${it.id}">存一份</button>`}</dd>`:''}
    <dt>添加</dt><dd>${esc(author(it))}，${esc(it.at)}</dd>${it.ed?`<dt>最后修改</dt><dd>${esc(it.ed)}</dd>`:''}
    ${it.tags.length?`<dt>标签</dt><dd>${it.tags.map(esc).join('、')}</dd>`:''}</dl>
    ${it.sec==='species'?(()=>{const ev=seen().filter(i=>i.sec==='timeline'&&(i.ex.species||'').includes(it.title));const mine=ev.map(i=>spRows(i).filter(x=>x.n===it.title||(x.n||'').includes(it.title))),cs=mine.flat().filter(x=>Number.isFinite(x.c)),tot=cs.reduce((n,x)=>n+x.c,0),un=[...new Set(cs.map(x=>x.u||'只'))].join('/')||'只',unk=mine.filter(r=>!r.some(x=>Number.isFinite(x.c))).length;return `<div><div class="sec">放生记录里出现过 ${ev.length} 次${cs.length?`，这个物种已知一共约 ${tot.toLocaleString()} ${un}`:''}${unk?`（其中 ${unk} 次没写这个物种单独的数量）`:''}</div>${ev.length?`<ul style="margin:0;padding-left:18px">${ev.map(i=>`<li>${esc(i.d1)} ${esc(i.title)}</li>`).join('')}</ul>`:'<div class="small">还没出现在放生记录里</div>'}</div>`})():''}

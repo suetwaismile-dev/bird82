@@ -154,7 +154,7 @@ async function runImport(xf,log,files,picks){const BEFORE=new Set(S.items.map(i=
       if(stopped)break}
     if(stopped)break}
   /* 关联：按标题连起来 */
-  const byTitle={};S.items.forEach(i=>{byTitle[i.title]=i.id});
+  const byTitle={};seen().forEach(i=>{byTitle[i.title]=i.id});
   for(const [n,o] of made){const ids=splitL(o.links).map(t=>byTitle[t]).filter(x=>x&&x!==n.id);if(ids.length){n.links=ids;const r=await sb.from('items').update({links:ids}).eq('id',n.id);if(!r.error)n._row=rowOf(n)}}
   try{await listSave(LISTS.colList)}catch(e){console.error(e)}
   progUI(null);render();
@@ -204,7 +204,7 @@ function showExtra(extra){
       const path=(file.webkitRelativePath||file.name).split('/');const dirs=path.slice(1,-1);const title=nfc(file.name).replace(/\.[^.]+$/,'').slice(0,300);
       const topic=dirs.map(nfc).find(d=>TOPICS.includes(d))||'';
       try{const n=I('files',{title,sum:'',body:'',topic,tags:dirs.map(nfc).filter(d=>d&&d!==topic),cols:[],links:[],lang:'zh',vis:'group',anon:false,ex:{folder:path.slice(0,-1).map(nfc).join('/')},files:[],cmts:[],notes:[],hist:[],by:ME.id});
-        await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);n.files=[{name:nfc(file.name),cap:'',clean:false,blur:false,_src:file,vers:[{...u,at:nowStr(),by:ME.id}]}]}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
+        await insertItem(n);if(file.size<=100*1024*1024){const isImg=/^image\//.test(file.type);const u=await uploadFile(n.id,file,isImg);const fr={name:nfc(file.name),cap:'',clean:false,blur:false,_src:file,vers:[{...u,at:nowStr(),by:ME.id}]};const q=await insOne('files',{item_id:n.id,...fileRow(fr)},fr,'id');if(q.error)throw q.error;fr.id=q.data.id;n.files=[fr];(n._files||(n._files={}))[fr.id]=JSON.stringify(fileRow(fr))}else bad.push(file.name+'（超过 100 MB，只建了条目没传文件）');
         S.items.push(n);ok++}catch(e){bad.push(file.name+'：'+zhErr(e.message||e))}}
     render();queueSync();box.innerHTML=`<div class="note" style="margin-top:8px">多出来的文件导进来了 ${ok} 个，在“文件整合”里。${bad.length?'<br>没成功的：<br>'+bad.map(esc).join('<br>'):''}</div>`};
 }

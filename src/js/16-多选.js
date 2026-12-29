@@ -100,7 +100,9 @@ function repPicker(){const all=seen(),hit=all.filter(repMatch),hs=hit.filter(i=>
   <div class="rbulk"><span class="small">筛出 ${hit.length} 条，其中已选 ${hs} 条</span>${hit.length?`<button type="button" class="btn ghost" data-rall="1">全选这 ${hit.length} 条</button>`:''}${hs?`<button type="button" class="btn ghost" data-rnone="1">取消这 ${hs} 条</button>`:''}</div>
   ${SECS.map(s=>{const g=hit.filter(i=>i.sec===s.id);return g.length?`<div class="small" style="margin-top:10px;font-weight:600">${s.n}（${g.length}）</div>${s.id==='files'?filesTree(g):g.map(ck).join('')}`:''}).join('')||'<div class="small" style="margin-top:8px">没有符合条件的资料，换个条件试试。</div>'}`}
 if(typeof document!=='undefined'){
-  document.addEventListener('input',e=>{if(e.target.id==='rq'&&!e.isComposing){S.rq=e.target.value;S.repOpen=true;render();const q=$('rq');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}}});
+  let _rqT=0;
+  document.addEventListener('input',e=>{if(e.target.id==='rq'&&!e.isComposing){S.rq=e.target.value;S.repOpen=true;clearTimeout(_rqT);_rqT=setTimeout(()=>{if(S.page!=='report')return;const cur=$('rq'),p=cur?cur.selectionStart:S.rq.length;render();const q=$('rq');if(q){q.focus();try{q.setSelectionRange(p,p)}catch{}}},160)}});
+  document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='rq')e.target.dispatchEvent(new Event('input',{bubbles:true}))},true);
   document.addEventListener('change',e=>{const t=e.target;
     if(['rsec','rcase','rtag'].includes(t.id)){S[t.id]=t.value;S.repOpen=true;render();return}
     if(t.id==='ronly'){S.ronly=t.checked;S.repOpen=true;render();return}

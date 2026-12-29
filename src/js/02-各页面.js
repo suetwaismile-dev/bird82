@@ -312,7 +312,7 @@ function form(sec,it){
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px">${f('fD1','开始日期',d.d1,'date')}${f('fD2','结束日期（可不填）',d.d2,'date')}</div>
   ${f('fG','标签（逗号或空格分开）',d.tags.join('，'))}
   <label>谁能看${canMng(it)?'':'<span class="small">（只有发布人和管理员能改）</span>'}<select id="fV"${canMng(it)?'':' disabled'}><option value="group"${d.vis==='group'?' selected':''}>只给组内</option><option value="public"${d.vis==='public'?' selected':''}>公开</option></select></label>
-  <label class="chk"><input type="checkbox" id="fA"${d.anon?' checked':''}>匿名发布（不显示你的名字）</label>
+  <label class="chk"><input type="checkbox" id="fA"${d.anon?' checked':''}${canMng(it)?'':' disabled'}>匿名发布（不显示你的名字）${canMng(it)?'':'<span class="small">（只有发布人和管理员能改）</span>'}</label>
   <p class="small" style="margin:0">${it?'保存后会记下修改日期，原始添加日期不变。':'会自动标上你的名字和今天的日期。'}</p>`,
   `<button class="btn ghost" id="fCancel">取消</button><button class="btn acc" id="fOk">${it?'保存修改':'添加'}</button>`);
   $('fCancel').onclick=close;
@@ -337,9 +337,9 @@ function form(sec,it){
   $('shB').oninput=e=>{if(e.target.dataset.cap!==undefined)pf[+e.target.dataset.cap].cap=e.target.value};
   $('fOk').onclick=async()=>{
     if(!ME){toast('先登录并加入小组');return}
-    const wantSnap=!!$('fSnap')?.checked&&!!$('fSrc').value.trim();
+    const wantSnap=!!$('fSnap')?.checked&&!!firstUrl($('fSrc').value);
     const ups=[],files=pf.map(f=>{const g={...f};if(g.isNew){g.vers=[{...g.vers[0],at:nowStr()}];g.clean=false;g.blur=false;ups.push([g,f.file])}delete g.isNew;delete g.img;delete g.file;return g});
-    const v={files,cols:cs,links:lk,lang:$('fLang').value,snap:d.snap||null,title:$('fT').value.trim(),sum:$('fS').value.trim(),body:$('fB').value,src:$('fSrc').value.trim(),place:$('fP').value.trim(),d1:$('fD1').value,d2:$('fD2').value,topic:$('fTop')?$('fTop').value:d.topic,tags:$('fG').value.split(/[,，\s]+/).filter(Boolean),vis:$('fV').value,anon:$('fA').checked,ex:{...d.ex}};
+    const v={files,cols:cs,links:lk,lang:$('fLang').value,snap:d.snap||null,title:$('fT').value.trim(),sum:$('fS').value.trim(),body:$('fB').value,src:$('fSrc').value.trim(),place:$('fP').value.trim(),d1:$('fD1').value,d2:$('fD2').value,topic:$('fTop')?$('fTop').value:d.topic,tags:$('fG').value.split(/[,，\s]+/).filter(Boolean),vis:canMng(it)?$('fV').value:d.vis,anon:canMng(it)?$('fA').checked:!!d.anon,ex:{...d.ex}};
     s.ex.forEach(([k])=>{if($('x-'+k))v.ex[k]=$('x-'+k).value.trim()});
     if(czs.length)v.ex.cases=czs;else delete v.ex.cases;
     if(sec==='timeline'){const sp=readSp();if(sp.length){v.ex.sp=sp;v.ex.species=spText(sp);const k=sp.filter(r=>r.c!=null);if(k.length)v.ex.count=String(k.reduce((a,r)=>a+r.c,0));else delete v.ex.count}else{delete v.ex.sp;v.ex.species='';delete v.ex.count}
