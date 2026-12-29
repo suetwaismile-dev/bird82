@@ -160,7 +160,7 @@ async function tdyReadFile(file){await loadScript('vendor/xlsx.full.min.js');con
   const hi=a.findIndex(r=>r.map(x=>nfc(x)).includes('编号'));if(hi<0)throw new Error('表里没有“编号”这一列');const H=a[hi].map(x=>nfc(x).replace(/\*$/,''));
   return a.slice(hi+1).map((r,k)=>{const o={};H.forEach((h,j)=>{if(h)o[h]=nfc(r[j])});o._ln=hi+k+2;return o}).filter(o=>o['编号']||o['标题'])}
 function tdyPlanOf(rows){const out=[],seenNo={};
-  for(const o of rows){const id=tdyNum(o['编号']),it=id?S.items.find(i=>i.id===id):null,act=o['处理']||'收入',secN=o['栏目'],sec=(SECS.find(s=>s.n===secN)||{}).id||'',w=[],block=[];
+  for(const o of rows){const id=tdyNum(o['编号']),it=id?S.items.find(i=>i.id===id):null,act=o['处理']||'收入',secN=o['栏目'],sec=(SECS.find(s=>s.n===secN)||{}).id||(secN==='国外外地案例'?'cases':''),w=[],block=[];
     const first=!seenNo[id];seenNo[id]=(seenNo[id]||0)+1;
     if(!id)block.push('没写编号');else if(!it)block.push('找不到这个编号');else if(it.del)block.push('这条已经在回收站');else if(it.sec!=='inbox'&&!(act==='拆分'&&!first&&it.ex&&it.ex.drop))block.push('这条已经不在待整理（在「'+(SEC[it.sec]?SEC[it.sec].n:it.sec)+'」），不会导入。补旧条目以后另外做');
     /* 上次导入停在半路：原来那条整理好了，但后面拆出来的几行还没加，这次照常补上 */

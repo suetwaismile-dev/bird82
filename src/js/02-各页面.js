@@ -1,7 +1,7 @@
 /* 文件整合：按文件夹折叠 */
-const allFolders=()=>{const o=new Set();seen().filter(i=>i.sec==='files'&&i.ex.folder).forEach(i=>{const p=i.ex.folder.split('/').filter(Boolean);for(let k=1;k<=p.length;k++)o.add(p.slice(0,k).join('/'))});return [...o].sort((a,b)=>a.localeCompare(b,'zh'))};
+const allFolders=()=>{const o=new Set();seen().filter(i=>inSec(i,'files')&&i.ex.folder).forEach(i=>{const p=i.ex.folder.split('/').filter(Boolean);for(let k=1;k<=p.length;k++)o.add(p.slice(0,k).join('/'))});return [...o].sort((a,b)=>a.localeCompare(b,'zh'))};
 /* 从别处跳到一条资料：文件整合里把它所在的每一层文件夹都打开 */
-function revealItem(it){if(!it)return;S.open[it.id]=true;if(it.sec!=='files')return;const fo=S.fdOpen||(S.fdOpen={}),p=(it.ex&&it.ex.folder||'').split('/').map(x=>x.trim()).filter(Boolean);
+function revealItem(it){if(!it)return;S.open[it.id]=true;if(isWaterSite(it)){S.waterOpen=true;S.waterDist='';return}if(it.sec!=='files')return;const fo=S.fdOpen||(S.fdOpen={}),p=(it.ex&&it.ex.folder||'').split('/').map(x=>x.trim()).filter(Boolean);
   if(!p.length){fo['']=true;return}let k='';p.forEach(x=>{k=k?k+'/'+x:x;fo[k]=true})}
 function folderTree(list){
   const root={kids:{},items:[]},none=[];
@@ -40,11 +40,11 @@ const nsp=x=>String(x||'').replace(/\s+/g,'');
 function lawKeys(l){const n=nsp((l.ex&&l.ex.statute)||l.title),ks=new Set();
   const short=n.replace(/^中华人民共和国/,'').replace(/[（(][^）)]*[）)]?$/,'').replace(/[《》“”"]/g,'');if(short.length>=4)ks.add(short);
   (n.match(/[\u4e00-\u9fa5]{1,6}〔\d{4}〕\d+号/g)||[]).forEach(k=>ks.add(k));return [...ks]}
-function gapRows(){const laws=seen().filter(i=>i.sec==='law'),gaps=seen().filter(i=>i.sec==='gaps'),used=new Set();
+function gapRows(){const laws=seen().filter(i=>inSec(i,'law')),gaps=seen().filter(i=>inSec(i,'gaps')),used=new Set();
   const rows=gaps.map(g=>{const txt=nsp([g.title,g.sum,g.body,g.ex&&g.ex.related].join(' '));
     const hit=laws.map(l=>{const man=g.links.includes(l.id)||l.links.includes(g.id);const auto=!man&&lawKeys(l).some(k=>txt.includes(k));return man||auto?[l,man?'pick':'auto']:null}).filter(Boolean);
     hit.forEach(([l])=>used.add(l.id));
-    const plans=seen().filter(p=>p.sec==='plans'&&(g.links.includes(p.id)||p.links.includes(g.id)));
+    const plans=seen().filter(p=>inSec(p,'plans')&&(g.links.includes(p.id)||p.links.includes(g.id)));
     const sug=hit.map(([l])=>l.ex&&l.ex.suggest?(((l.ex&&l.ex.statute)||l.title)+'：'+l.ex.suggest):'').filter(Boolean);
     return {g,hit,plans,sug,related:(g.ex&&g.ex.related)||''}});
   return {rows,free:laws.filter(l=>!used.has(l.id))}}
@@ -93,10 +93,21 @@ function spEditor(d){const rows=spRows({ex:d.ex||{}});if(!rows.length)rows.push(
   ${sel('who','谁放的',WHO)}${sel('from','动物从哪来',FROM)}`}
 const spRow=r=>`<div class="sprow"><input type="text" list="spdl" placeholder="物种" value="${esc(r.n||'')}" data-sp="n"><input type="number" min="0" inputmode="numeric" placeholder="数量" value="${r.c!=null?r.c:''}" data-sp="c"><select data-sp="u">${UNITS.map(u=>`<option${(r.u||'只')===u?' selected':''}>${u}</option>`).join('')}</select><input type="hidden" data-sp="note" value="${esc(r.note||'')}"><button type="button" class="btn ghost" data-sprm="1" aria-label="删掉这一种">✕</button></div>`;
 function readSp(){return [...document.querySelectorAll('#spRows .sprow')].map(el=>{const g=k=>el.querySelector(`[data-sp="${k}"]`).value.trim();const c=g('c').replace(/[,，\s]/g,'');const cn=Math.round(+c);return {n:g('n'),c:c===''||!Number.isFinite(cn)?null:cn,u:g('u'),note:g('note')}}).filter(r=>r.n)}
+function waterDrawerHTML(){
+  const all=seen().filter(isWaterSite).sort((a,b)=>a.id-b.id);
+  if(!all.length)return '';
+  const dists=[...new Set(all.flatMap(i=>(i.tags||[]).filter(t=>/区$|县$/.test(t))))].sort((a,b)=>a.localeCompare(b,'zh'));
+  const cur=S.waterDist||'',list=cur?all.filter(i=>(i.tags||[]).includes(cur)):all;
+  return `<details class="fold water-fold" id="waterFold"${S.waterOpen?' open':''}><summary><span class="fname">上海官方适宜放生水域（${all.length} 处）</span><span class="small">速查与各区农委 · 不计入放生统计</span></summary><div class="water-in">
+    <div class="small" style="margin-bottom:8px">上海市农业农村委公布的适宜放生水域。每条保留独立编号、地点和各区农委联系方式关联；可在「地点视图」与实际放生点叠图对照。</div>
+    ${dists.length?`<div class="chips" style="margin-bottom:10px">${['',...dists].map(d=>`<button type="button" data-wdist="${esc(d)}" aria-pressed="${cur===d}">${d?esc(d)+' '+all.filter(i=>(i.tags||[]).includes(d)).length:'全部 '+all.length+' 处'}</button>`).join('')}</div>`:''}
+    <div class="list">${list.map(itemHTML).join('')}</div>
+  </div></details>`;
+}
 function secPage(sec){
   const s=SEC[sec],list=filtered(sec);
   let extra='';
-  if(sec==='timeline')extra=statsBlock();
+  if(sec==='timeline')extra=statsBlock()+waterDrawerHTML();
   if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">法律缺口对照表</div><div class="small" style="margin-bottom:6px">每个缺口对上相关法条、条款和修改意见，一张表看完，可以导出 Excel 或 Word。</div><button class="btn lineb" data-p="gaptable">打开对照表</button></div><div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
   if(sec==='contacts')extra=ctTabs();
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
@@ -136,10 +147,10 @@ function homePage(){
   const box=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>有人 @ 你（${atme.length}）</h2>${atme.length?`<ul>${atme.map(c=>`<li><button ${c._n?`data-jn="${c.it.id}:${c._n}"`:`data-goto="${c.it.id}"`}>${esc(anm(c.by,c.it))}：${esc(c.t.slice(0,40))}</button> <span class="small">${esc(c.at.slice(5,16))}</span></li>`).join('')}</ul>`:'<div class="small">暂时没有</div>'}</div>
   <div class="place"><h2>你上次来之后（${esc(lv.slice(5,10))} 以后）有 ${neu.length} 条新动态</h2>${neu.length?`<ul>${neu.slice(0,6).map(a=>`<li><button data-goto="${a.it.id}">${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</button></li>`).join('')}</ul>`:'<div class="small">没有新内容</div>'}</div></div>`:'';
   const pins=(S.pins[S.me]||[]).filter(x=>SEC[x]),stars=(S.stars[S.me]||[]).map(find).filter(x=>x&&!x.del&&(member()||x.vis==='public'));
-  const mine=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>我置顶的栏目</h2>${pins.length?`<div class="chips">${pins.map(x=>`<button data-p="${x}">${esc(SEC[x].n)} <span class="small">${seen().filter(i=>i.sec===x).length}</span></button>`).join('')}</div>`:'<div class="small">在任何栏目页点“置顶到首页”，常用的就会出现在这里。</div>'}</div><div class="place"><h2>我收藏的（${stars.length}）</h2>${stars.length?`<ul>${stars.map(x=>`<li><button data-goto="${x.id}">${esc(x.title)}</button> <span class="small">${esc(SEC[x.sec].n)}</span></li>`).join('')}</ul>`:'<div class="small">在任何条目上点“☆ 收藏”，就会出现在这里。</div>'}</div></div>`:'';
+  const secCnt={};ps.forEach(i=>{if(!(i.sec==='files'&&isWaterSite(i)))secCnt[i.sec]=(secCnt[i.sec]||0)+1;if(i.sec!=='cols'&&Array.isArray(i.cols)&&i.cols.length)secCnt.cols=(secCnt.cols||0)+1;if(Array.isArray(i.ex&&i.ex.also))i.ex.also.forEach(a=>{if(a!==i.sec&&ALSO_SECS.includes(a))secCnt[a]=(secCnt[a]||0)+1})});
+  const mine=member()?`<div class="places" style="margin-top:16px"><div class="place"><h2>我置顶的栏目</h2>${pins.length?`<div class="chips">${pins.map(x=>`<button data-p="${x}">${esc(SEC[x].n)} <span class="small">${secCnt[x]||0}</span></button>`).join('')}</div>`:'<div class="small">在任何栏目页点“置顶到首页”，常用的就会出现在这里。</div>'}</div><div class="place"><h2>我收藏的（${stars.length}）</h2>${stars.length?`<ul>${stars.map(x=>`<li><button data-goto="${x.id}">${esc(x.title)}</button> <span class="small">${esc(SEC[x.sec].n)}</span></li>`).join('')}</ul>`:'<div class="small">在任何条目上点“☆ 收藏”，就会出现在这里。</div>'}</div></div>`:'';
   const filesN=ps.reduce((n,i)=>n+i.files.length,0),todos=ps.filter(i=>i.sec==='todo'&&!i.ex.done);
   const tdy=member()&&typeof tdyItems==='function'?tdyItems():[],tdyAsk=tdy.filter(i=>i.ex&&i.ex.ask);
-  const secCnt={};ps.forEach(i=>{secCnt[i.sec]=(secCnt[i.sec]||0)+1});
   const mAlerts=[];
   atme.slice(0,3).forEach(c=>mAlerts.push(`<button type="button" class="mrow" ${c._n?`data-jn="${c.it.id}:${c._n}"`:`data-goto="${c.it.id}"`}><span class="mbdg hot">@你</span><span class="mtxt"><b>${esc(anm(c.by,c.it))}：${esc(c.t.slice(0,34))}</b><small>${esc(c.it.title)} · ${esc(c.at.slice(5,16))}</small></span></button>`));
   tdyAsk.slice(0,3).forEach(i=>mAlerts.push(`<button type="button" class="mrow" data-goto="${i.id}"><span class="mbdg hot">等答</span><span class="mtxt"><b>${esc(i.ex.ask.slice(0,34))}</b><small>待整理 · ${esc(i.title)}</small></span></button>`));
@@ -264,6 +275,7 @@ function searchPage(){
 
 function render(){
   applyTheme();
+  if(typeof mapDestroy==='function'&&S.page!=='map')mapDestroy();
   $('side').innerHTML=navHTML();
   $('acct').textContent=ME?ME.name:SESSION?'加入小组':'登录';
   $('gq').value=S.gq;
@@ -307,6 +319,10 @@ function form(sec,it){
   <label>原文语言<select id="fLang">${[['zh','中文'],['en','英文'],['ja','日文'],['other','其他外文']].map(([k,l])=>`<option value="${k}"${d.lang===k?' selected':''}>${l}</option>`).join('')}</select></label>
   ${s.b===0?`<label>主题<select id="fTop"><option value="">（不选）</option>${TOPICS.map(t=>`<option${d.topic===t?' selected':''}>${t}</option>`).join('')}</select></label>`:''}
   ${sec==='cols'?`<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">放进哪些专栏（可以多选）</div><div class="chips" id="colChips"></div><div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="colNew" placeholder="开一个新专栏，比如：城市生态" style="flex:1"><button type="button" class="btn ghost" id="colAdd">添加</button></div></div>`:''}
+  <details class="fold" id="xrefBox"${(sec!=='cols'&&(d.cols||[]).length)||((d.ex&&d.ex.also)||[]).length?' open':''}><summary class="small" style="padding:6px 0;min-height:36px">跨栏目 / 专栏引用显示（不复制，改一处同步）</summary><div style="display:grid;gap:10px;padding:4px 0 8px">
+    ${sec!=='cols'?`<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">同时显示在哪些专栏（原条留在「${esc(s.n)}」不动）</div><div class="chips" id="colChips"></div><div style="display:flex;gap:6px;margin-top:6px"><input type="text" id="colNew" placeholder="开一个新专栏" style="flex:1"><button type="button" class="btn ghost" id="colAdd">添加</button></div></div>`:''}
+    <div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">同时显示在其他栏目（仅非统计栏目，改可见范围/内容同步生效）</div><div class="chips" id="alsoChips"></div></div>
+  </div></details>
   ${f('fSrc','原始网页或文件链接',d.src,'url')}
   <label class="chk"><input type="checkbox" id="fSnap"${d.snap?'':' checked'}>${d.snap?'重新存一份网页存档（来源改了才需要）':'保存网页存档（原网页被删了也能看）'}</label>
   ${f('fP','地点',d.place)}
@@ -325,14 +341,16 @@ function form(sec,it){
   $('fAuto').onclick=()=>{const v=autoSum($('fB').value,60);if(!v){toast('正文还空着');return}$('fS').value=v;toast('提好了，可以再改改')};
   $('lkQ').oninput=()=>{const q=$('lkQ').value.trim().toLowerCase();$('lkRes').innerHTML=q?seen().filter(x=>x.id!==d.id&&!lk.includes(x.id)&&x.title.toLowerCase().includes(q)).slice(0,5).map(x=>`<button type="button" data-lka="${x.id}"><b>${esc(x.title)}</b><span>${esc(SEC[x.sec].n)}</span></button>`).join('')||'<div class="small">没找到</div>':''};
   $('shB').onchange=e=>{const t=e.target;if(t.dataset.other){const o=$('x-'+t.dataset.other+'-o');if(o){o.style.display=t.value==='__o'?'':'none';if(t.value==='__o')o.focus()}}};
-  $('shB').onclick=e=>{if(e.target.id==='spAdd'){$('spRows').insertAdjacentHTML('beforeend',spRow({n:'',c:null,u:'只',note:''}));$('spRows').lastElementChild.querySelector('input').focus();return}const sr=e.target.closest('[data-sprm]');if(sr){sr.closest('.sprow').remove();return}const rm=e.target.closest('[data-rm]'),cb=e.target.closest('[data-cs]');if(rm){pf.splice(+rm.dataset.rm,1);drawPf();return}if(cb){const c=cb.dataset.cs,k=cs.indexOf(c);k<0?cs.push(c):cs.splice(k,1);drawCs();return}const cz=e.target.closest('[data-cz]');if(cz){const c=+cz.dataset.cz,k=czs.indexOf(c);k<0?czs.push(c):czs.splice(k,1);drawCz();return}const ci=e.target.closest('[data-cins]');if(ci){const L=find(+ci.dataset.cins),ta=$('fB'),c=citeOf(L),p0=ta.selectionStart??ta.value.length,p1=ta.selectionEnd??p0,pre=ta.value.slice(0,p0),add=(pre&&!pre.endsWith('\n')?'\n':'')+c+'\n';ta.value=pre+add+ta.value.slice(p1);try{ta.selectionStart=ta.selectionEnd=p0+add.length}catch{}if(!lk.includes(L.id)&&L.id!==d.id){lk.push(L.id);drawLk()}toast('插入了，也连上关联了');return}const a=e.target.closest('[data-lka]'),x=e.target.closest('[data-lkx]');if(a){lk.push(+a.dataset.lka);$('lkQ').value='';$('lkRes').innerHTML='';drawLk()}if(x){lk=lk.filter(i=>i!==+x.dataset.lkx);drawLk()}};
-  let pf=(d.files||[]).map(f=>({...f,vers:f.vers.map(v=>({...v}))})),cs=[...(d.cols||[])],czs=[...((d.ex&&d.ex.cases)||[])];
+  $('shB').onclick=e=>{if(e.target.id==='spAdd'){$('spRows').insertAdjacentHTML('beforeend',spRow({n:'',c:null,u:'只',note:''}));$('spRows').lastElementChild.querySelector('input').focus();return}const sr=e.target.closest('[data-sprm]');if(sr){sr.closest('.sprow').remove();return}const rm=e.target.closest('[data-rm]'),cb=e.target.closest('[data-cs]'),al=e.target.closest('[data-also]');if(rm){pf.splice(+rm.dataset.rm,1);drawPf();return}if(cb){const c=cb.dataset.cs,k=cs.indexOf(c);k<0?cs.push(c):cs.splice(k,1);drawCs();return}if(al){const a=al.dataset.also,k=also.indexOf(a);k<0?also.push(a):also.splice(k,1);drawAlso();return}const cz=e.target.closest('[data-cz]');if(cz){const c=+cz.dataset.cz,k=czs.indexOf(c);k<0?czs.push(c):czs.splice(k,1);drawCz();return}const ci=e.target.closest('[data-cins]');if(ci){const L=find(+ci.dataset.cins),ta=$('fB'),c=citeOf(L),p0=ta.selectionStart??ta.value.length,p1=ta.selectionEnd??p0,pre=ta.value.slice(0,p0),add=(pre&&!pre.endsWith('\n')?'\n':'')+c+'\n';ta.value=pre+add+ta.value.slice(p1);try{ta.selectionStart=ta.selectionEnd=p0+add.length}catch{}if(!lk.includes(L.id)&&L.id!==d.id){lk.push(L.id);drawLk()}toast('插入了，也连上关联了');return}const a=e.target.closest('[data-lka]'),x=e.target.closest('[data-lkx]');if(a){lk.push(+a.dataset.lka);$('lkQ').value='';$('lkRes').innerHTML='';drawLk()}if(x){lk=lk.filter(i=>i!==+x.dataset.lkx);drawLk()}};
+  let pf=(d.files||[]).map(f=>({...f,vers:f.vers.map(v=>({...v}))})),cs=[...(d.cols||[])],czs=[...((d.ex&&d.ex.cases)||[])],also=[...((d.ex&&d.ex.also)||[])].filter(k=>k!==sec&&ALSO_SECS.includes(k));
   const drawPf=()=>{$('fList').innerHTML=pf.map((f,i)=>`<div class="frow"><span style="font-size:14px">${esc(f.name)} · ${KIND(f.name)} · ${esc(f.vers[0].s)}${f.isNew?' · 新加':''}</span><button type="button" class="exp" data-rm="${i}">移除</button><input type="text" data-cap="${i}" value="${esc(f.cap||'')}" placeholder="说明（可不填）" aria-label="附件说明"></div>`).join('')||'<div class="small">还没有附件</div>'};
   drawPf();
   const picked=e=>{[...e.target.files].forEach(x=>pf.push({file:x,name:x.name,cap:'',isNew:true,img:/^image\//.test(x.type)||/\.(jpe?g|png|heic|webp)$/i.test(x.name),vers:[{s:size(x.size),at:'',by:S.me}]}));if(pf.length&&!$('fT').value)$('fT').value=pf[0].name.replace(/\.[^.]+$/,'');e.target.value='';drawPf()};
   $('fF').onchange=picked;$('fCam').onchange=picked;
   const drawCs=()=>{if($('colChips'))$('colChips').innerHTML=S.colList.map(c=>`<button type="button" data-cs="${esc(c)}" aria-pressed="${cs.includes(c)}">${esc(c)}</button>`).join('')};
   drawCs();
+  const drawAlso=()=>{if($('alsoChips'))$('alsoChips').innerHTML=ALSO_SECS.filter(k=>k!==sec&&SEC[k]).map(k=>`<button type="button" data-also="${k}" aria-pressed="${also.includes(k)}">${esc(SEC[k].n)}</button>`).join('')};
+  drawAlso();
   const drawCz=()=>{if($('czChips'))$('czChips').innerHTML=(S.cases||[]).map(c=>`<button type="button" data-cz="${c.id}" aria-pressed="${czs.includes(c.id)}">${esc(c.n)}</button>`).join('')};drawCz();
   if($('colAdd'))$('colAdd').onclick=()=>{const v=$('colNew').value.trim();if(!v)return;if(!S.colList.includes(v))S.colList.push(v);if(!cs.includes(v))cs.push(v);$('colNew').value='';drawCs();toast('新专栏「'+v+'」开好了')};
   $('shB').oninput=e=>{if(e.target.dataset.cap!==undefined)pf[+e.target.dataset.cap].cap=e.target.value};
@@ -343,6 +361,7 @@ function form(sec,it){
     const v={files,cols:cs,links:lk,lang:$('fLang').value,snap:d.snap||null,title:$('fT').value.trim(),sum:$('fS').value.trim(),body:$('fB').value,src:$('fSrc').value.trim(),place:$('fP').value.trim(),d1:$('fD1').value,d2:$('fD2').value,topic:$('fTop')?$('fTop').value:d.topic,tags:$('fG').value.split(/[,，\s]+/).filter(Boolean),vis:canMng(it)?$('fV').value:d.vis,anon:canMng(it)?$('fA').checked:!!d.anon,ex:{...d.ex}};
     s.ex.forEach(([k])=>{if($('x-'+k))v.ex[k]=$('x-'+k).value.trim()});
     if(czs.length)v.ex.cases=czs;else delete v.ex.cases;
+    if(also.length)v.ex.also=also;else delete v.ex.also;
     if(sec==='timeline'){const sp=readSp();if(sp.length){v.ex.sp=sp;v.ex.species=spText(sp);const k=sp.filter(r=>r.c!=null);if(k.length)v.ex.count=String(k.reduce((a,r)=>a+r.c,0));else delete v.ex.count}else{delete v.ex.sp;v.ex.species='';delete v.ex.count}
       ['who','from'].forEach(k=>{const x=$('x-'+k);if(!x)return;v.ex[k]=x.value==='__o'?$('x-'+k+'-o').value.trim():x.value})}
     if(!v.title.trim()){toast('证物还没贴标签：标题要填');$('fT').focus();return}
@@ -367,7 +386,7 @@ function form(sec,it){
 }
 
 /* 修改记录里写清楚改的是哪个字段（以前只写“字段”） */
-function exNames(a,b,sec){a=a||{};b=b||{};const s=SEC[sec]||{},lab=Object.fromEntries((s.ex||[]).map(([k,l])=>[k,l]));const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>{const n=x=>x==null||x===''||(Array.isArray(x)&&!x.length)?'':JSON.stringify(x);return n(a[k])!==n(b[k])});const ns=ks.map(k=>k==='cases'?'案件':k==='sp'?'物种':lab[k]).filter(Boolean);return ns.length?[...new Set(ns)]:['字段']}
+function exNames(a,b,sec){a=a||{};b=b||{};const s=SEC[sec]||{},lab=Object.fromEntries((s.ex||[]).map(([k,l])=>[k,l]));const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>{const n=x=>x==null||x===''||(Array.isArray(x)&&!x.length)?'':JSON.stringify(x);return n(a[k])!==n(b[k])});const ns=ks.map(k=>k==='cases'?'案件':k==='sp'?'物种':k==='also'?'跨栏目引用':lab[k]).filter(Boolean);return ns.length?[...new Set(ns)]:['字段']}
 
 const tablesIn=b=>{const out=[];let cur=[];(b||'').split('\n').forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){if(!/^\s*\|[\s:|-]+\|\s*$/.test(l))cur.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else if(cur.length){out.push(cur);cur=[]}});if(cur.length)out.push(cur);return out};
 function buildExport(rows,sec){

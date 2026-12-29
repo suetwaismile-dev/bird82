@@ -1,9 +1,16 @@
-/* ===== 地图放生分布控制条 + 手机端页面重设计（桌面端 >820px 保持原样不动）===== */
+/* ===== 地图多图层 + 官方水域抽屉 + 手机端页面重设计（桌面端 >820px 保持原样不动）===== */
 .mapctrl{display:grid;gap:8px;margin-top:12px}
 .mapflt{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .mapflt select{min-height:38px;padding:4px 10px;font-size:14px}
 .mapck{margin:0;font-size:14px!important}
 .mapsum{margin:0;line-height:1.5}
+.ml-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.chips button[aria-pressed=true] .small{color:inherit;opacity:.8}
+.mleg{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px}
+.mleg span{display:inline-flex;align-items:center}
+.water-fold{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:14px!important;margin:0 0 12px!important}
+.water-fold>summary{padding:11px 14px!important}
+.water-in{padding:0 14px 14px}
 
 .mhome,.home-ph .m-logo{display:none}
 @media(max-width:820px){

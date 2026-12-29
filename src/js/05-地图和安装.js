@@ -10,8 +10,13 @@ const plCoord=n=>{const c=(S.places||{})[plAlias(n)];return Array.isArray(c)?c:n
 const plAliasesOf=n=>Object.entries(S.places||{}).filter(([k,v])=>/^≈/.test(k)&&v===n).map(([k])=>k.slice(1));
 const placeGroups=list=>{const by={};(list||seen()).filter(plc).forEach(i=>{const m=plAlias(plc(i));(by[m]=by[m]||[]).push(i)});return Object.entries(by).sort((a,b)=>b[1].length-a[1].length)};
 const plRaw=()=>{const c={};seen().forEach(i=>{const p=plc(i);if(p)c[p]=(c[p]||0)+1});return c};
-/* 放生分布图：从“放生记录”按年份、物种、是否排除待核对切片，按地点汇总次数和已知数量 */
-const mapIsTl=()=>S.mapMode==='tl';
+/* 双图层地点视图：放生地点（放生记录）与官方适宜水域（31 处），可自由勾选叠加对照 */
+const MAP_LAYERS=[
+  ['tl','放生地点','#c8231f'],
+  ['water','官方适宜水域','#0d9488']
+];
+const mapLayers=()=>{if(!S.mapL)S.mapL={tl:true,water:true};return S.mapL};
+const mapLayerOn=k=>!!mapLayers()[k];
 function mapTlMeta(){
   const all=seen().filter(i=>i.sec==='timeline');
   const yrs=[...new Set(all.map(i=>(i.d1||'').slice(0,4)).filter(Boolean))].sort((a,b)=>b.localeCompare(a));
@@ -45,6 +50,15 @@ function mapTlGroups(){
     return {p,its,tot,known,unk:its.length-known,topSp};
   }).sort((a,b)=>b.tot-a.tot||b.its.length-a.its.length);
 }
+function mapLayerItems(k){
+  if(k==='tl')return mapTlFiltered();
+  return seen().filter(isWaterSite);
+}
+function mapActiveItems(){
+  const out=[];
+  for(const [k] of MAP_LAYERS)if(mapLayerOn(k))out.push(...mapLayerItems(k));
+  return out;
+}
 
 /* —— 撤销：地点的每一步改动都记下来，可以一步步退回 —— */
 const PLU=[];
@@ -57,57 +71,71 @@ function plUndo(){const u=PLU.pop();if(!u)return;S.places=u.before;
   queueSync();render();toast('已撤销：'+u.label)}
 
 function mapPage(){
-  const tlMode=mapIsTl();
-  const tlG=tlMode?mapTlGroups():[],ps=tlMode?tlG.map(g=>[g.p,g.its]):placeGroups();
-  const tlMap=tlMode?Object.fromEntries(tlG.map(g=>[g.p,g])):{};
+  const onTl=mapLayerOn('tl'),onW=mapLayerOn('water');
+  const tlG=onTl?mapTlGroups():[],tlMap=onTl?Object.fromEntries(tlG.map(g=>[g.p,g])):{};
+  const ps=placeGroups(mapActiveItems());
   const ed=member()&&S.placesOK,has=ps.filter(([p])=>plCoord(p)),no=ps.filter(([p])=>!plCoord(p));
-  const row=([p,its])=>{const al=plAliasesOf(p),c=plCoord(p),g=tlMap[p];return `<div class="place"><h2>${esc(p)}</h2><div class="small">${tlMode&&g?`放生 ${its.length} 次${g.tot?` · 已知约 ${g.tot.toLocaleString()} 只/尾`:' · 数量不明'}${g.topSp.length?' · '+g.topSp.map(esc).join('、'):''}`:`${its.length} 条 · ${[...new Set(its.map(i=>SEC[i.sec].n))].map(esc).join('、')}`}${c?' · 已在地图上':''}</div>
+  const layCnt=Object.fromEntries(MAP_LAYERS.map(([k])=>[k,placeGroups(mapLayerItems(k)).length]));
+  const row=([p,its])=>{const al=plAliasesOf(p),c=plCoord(p),g=tlMap[p],hasW=its.some(isWaterSite);return `<div class="place"><h2>${esc(p)}</h2><div class="small">${g?`放生 ${g.its.length} 次${g.tot?` · 已知约 ${g.tot.toLocaleString()} 只/尾`:' · 数量不明'}`:''}${g&&hasW?' · ':''}${hasW?'官方适宜放生水域':''}${!g&&!hasW?`${its.length} 条 · ${[...new Set(its.map(i=>SEC[i.sec].n))].map(esc).join('、')}`:''}${c?' · 已在地图上':''}</div>
     ${al.length?`<div class="small">也叫：${al.map(a=>`${esc(a)}${ed?` <button class="exp" type="button" data-munal="${esc(a)}" title="不再把「${esc(a)}」算成「${esc(p)}」">取消</button>`:''}`).join('、')}</div>`:''}
     ${ed?`<div class="chips" style="margin:6px 0">${c?`<button data-mfly="${esc(p)}">在地图上看</button><button data-mpick="${esc(p)}">改位置</button><button data-mdel="${esc(p)}">去掉位置</button>`:`<button data-mgeo="${esc(p)}">自动找位置</button><button data-mpick="${esc(p)}">在地图上点</button>`}<button data-mren="${esc(p)}">改名</button></div>`:''}
-    <ul>${its.map(i=>`<li><button data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${tlMode?esc(i.d1||'日期不明')+(mapTlCountOf(i)!=null?' · 约 '+mapTlCountOf(i).toLocaleString():''):esc(SEC[i.sec].n)}${plc(i)!==p?' · 写的是“'+esc(plc(i))+'”':''}</span></li>`).join('')}</ul></div>`};
-  const sim=ed&&!tlMode?plSimilar():[];
-  const tm=tlMode?mapTlMeta():null;
-  const tlAllN=tlMode?mapTlFiltered().length:0,tlLocN=has.reduce((a,[,its])=>a+its.length,0),tlTot=has.reduce((a,[p])=>a+(tlMap[p]?.tot||0),0);
-  const ctrl=`<div class="mapctrl"><div class="chips" role="group" aria-label="地图视图模式"><button type="button" data-mapmode="all" aria-pressed="${!tlMode}">全部资料</button><button type="button" data-mapmode="tl" aria-pressed="${tlMode}">上海放生分布</button></div>
-  ${tlMode?`<div class="mapflt"><select id="mapYr" aria-label="年份"><option value="">全部年份</option>${tm.yrs.map(y=>`<option value="${y}"${S.mapYr===y?' selected':''}>${y} 年</option>`).join('')}</select><select id="mapSp" aria-label="物种"><option value="">全部物种</option>${tm.sps.map(sp=>`<option value="${esc(sp)}"${S.mapSp===sp?' selected':''}>${esc(sp)}</option>`).join('')}</select><label class="chk mapck"><input type="checkbox" id="mapNC"${S.mapNoCheck?' checked':''}>排除“待核对”</label>${S.mapYr||S.mapSp||S.mapNoCheck?'<button type="button" class="btn ghost" id="mapClr" style="min-height:36px;padding:4px 12px;font-size:13px">重置</button>':''}</div>
-  <div class="small mapsum">当前筛出 <b>${tlAllN}</b> 次放生记录：地图已标出 <b>${has.length}</b> 个地点（${tlLocN} 次${tlTot?`，已知共约 <b>${tlTot.toLocaleString()}</b> 只/尾`:''}）${no.length?`，另有 <b>${no.length}</b> 个放生地点还没标坐标`:''}。圆圈越大代表已知放生数量越多。</div>`:''}</div>`;
-  return `<div class="ph"><h1>地点视图</h1><p class="desc">${tlMode?'把“放生记录”按地点、年份和物种标在地图上，直观看出上海放生高发地带与数量分布。':'所有栏目里填了地点的内容都标在地图上，同一个地方的事放在一起看。'}</p><div class="zz">同一个地方的事放在一起看，常常能看出新东西。</div></div>
+    <ul>${its.map(i=>`<li><button data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${isWaterSite(i)?'官方适宜水域':i.sec==='timeline'?esc(i.d1||'日期不明')+(mapTlCountOf(i)!=null?' · 约 '+mapTlCountOf(i).toLocaleString():''):esc(SEC[i.sec].n)}${plc(i)!==p?' · 写的是“'+esc(plc(i))+'”':''}</span></li>`).join('')}</ul></div>`};
+  const sim=ed?plSimilar():[];
+  const tm=onTl?mapTlMeta():null;
+  const tlHas=onTl?tlG.filter(g=>plCoord(g.p)):[],tlTot=tlHas.reduce((a,g)=>a+g.tot,0);
+  const wG=onW?placeGroups(mapLayerItems('water')):[],wHas=wG.filter(([p])=>plCoord(p)).length;
+  const sumParts=[];
+  if(onTl)sumParts.push(`放生地点已标 <b>${tlHas.length}/${tlG.length}</b> 处${tlTot?`（已知约 <b>${tlTot.toLocaleString()}</b> 只/尾）`:''}`);
+  if(onW)sumParts.push(`官方适宜水域已标 <b>${wHas}/${wG.length}</b> 处`);
+  const ctrl=`<div class="mapctrl"><div class="chips" role="group" aria-label="地图图层（可多选叠加）">${MAP_LAYERS.map(([k,n,col])=>`<button type="button" data-mapl="${k}" aria-pressed="${mapLayerOn(k)}"><i class="ml-dot" style="background:${col}"></i>${n} <span class="small">${layCnt[k]}</span></button>`).join('')}</div>
+  ${onTl?`<div class="mapflt"><select id="mapYr" aria-label="年份"><option value="">全部年份</option>${tm.yrs.map(y=>`<option value="${y}"${S.mapYr===y?' selected':''}>${y} 年</option>`).join('')}</select><select id="mapSp" aria-label="物种"><option value="">全部物种</option>${tm.sps.map(sp=>`<option value="${esc(sp)}"${S.mapSp===sp?' selected':''}>${esc(sp)}</option>`).join('')}</select><label class="chk mapck"><input type="checkbox" id="mapNC"${S.mapNoCheck?' checked':''}>排除“待核对”</label>${S.mapYr||S.mapSp||S.mapNoCheck?'<button type="button" class="btn ghost" id="mapClr" style="min-height:36px;padding:4px 12px;font-size:13px">重置</button>':''}</div>`:''}
+  <div class="small mapsum">${sumParts.join(' · ')}${no.length?` · 另有 <b>${no.length}</b> 个地点还没标坐标`:''}。</div></div>`;
+  const leg=MAP_LAYERS.filter(([k])=>mapLayerOn(k)).map(([k,n,col])=>`<span><i class="ml-dot" style="background:${col}"></i>${n}${k==='tl'?'（圆越大数量越多）':''}</span>`).join('');
+  return `<div class="ph"><h1>地点视图</h1><p class="desc">把「放生地点」和「31 处官方适宜放生水域」叠在同一张上海地图上对照，直观看出实际放生高发区与官方划定水域的分布差异。</p><div class="zz">同一个地方的事放在一起看，常常能看出新东西。</div></div>
   ${ctrl}
   ${ed&&PLU.length?`<div class="note plundo" style="margin:10px 0"><span>上一步：${esc(PLU[PLU.length-1].label)}</span><button class="btn ghost" type="button" id="plUndo">撤销</button></div>`:''}
   ${S.mapPick?`<div class="note" style="margin:10px 0">在地图上点一下「${esc(S.mapPick)}」的位置，点完会先问你确认。 <button class="btn ghost" id="mpX">取消</button></div>`:''}
-  ${ed&&no.length?`<div class="note" style="margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>还有 <b>${no.length}</b> 个${tlMode?'放生':''}地点没在地图上。</span><button class="btn acc" type="button" id="geoAll">一键自动找位置</button><span class="small">会一个个去 OpenStreetMap 找，找到的先列出来给你确认，不会直接标上。</span></div>`:''}
+  ${ed&&no.length?`<div class="note" style="margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>当前选中图层还有 <b>${no.length}</b> 个地点没在地图上。</span><button class="btn acc" type="button" id="geoAll">一键自动找位置</button><span class="small">会一个个去 OpenStreetMap 找，找到的先列出来给你确认，不会直接标上。</span></div>`:''}
   <div id="lmap" style="height:min(60vh,560px);border-radius:14px;border:1px solid var(--line);margin-top:10px;background:var(--card)"><p class="small" style="padding:12px">地图加载中……</p></div>
+  ${leg?`<div class="mleg small">${leg}</div>`:''}
   <p class="small" style="margin:6px 0 0">底图来自 OpenStreetMap，免费、不用注册。在上海打不开底图的话，开 VPN 再刷新。${member()&&!S.placesOK?' 定位功能暂时用不了，请告诉管理员。':''}</p>
   ${sim.length?`<h2 style="margin-top:18px">可能是同一个地方（${sim.length} 组）</h2><p class="small" style="margin:0 0 8px">名字很像、或者在地图上离得很近。合并以后，别的名字会当成别名，资料里写的字不会改，只是在地图和这页上放在一起算。</p><div class="places">${sim.map((g,gi)=>`<div class="place"><div class="small">选一个当正式名字：</div>${g.map((n,k)=>`<label class="ck"><input type="radio" name="sim${gi}" value="${esc(n)}" ${k===0?'checked':''}>${esc(n)} <span class="small">${(plRaw()[n]||0)} 条${plCoord(n)?' · 已定位':''}</span></label>`).join('')}<div class="chips" style="margin-top:6px"><button type="button" data-msim="${gi}">合并成一个</button><button type="button" data-mnot="${gi}">不是同一个</button></div></div>`).join('')}</div>`:''}
-  ${no.length?`<h2 style="margin-top:18px">还没定位的${tlMode?'放生':''}地点（${no.length}）</h2><div class="places">${no.map(row).join('')}</div>`:''}
-  ${has.length?`<h2 style="margin-top:18px">已经在地图上的${tlMode?'放生':''}地点（${has.length}）</h2><div class="places">${has.map(row).join('')}</div>`:''}
-  ${ps.length?'':`<div class="empty" style="margin-top:12px"><b>${tlMode?'当前筛选下没有填了地点的放生记录。':'还没有填了地点的资料。'}</b><br>${tlMode?'换个年份或物种条件试试。':'添加资料时填“地点”，就会出现在这里。'}</div>`}`;
+  ${no.length?`<h2 style="margin-top:18px">还没定位的地点（${no.length}）</h2><div class="places">${no.map(row).join('')}</div>`:''}
+  ${has.length?`<h2 style="margin-top:18px">已经在地图上的地点（${has.length}）</h2><div class="places">${has.map(row).join('')}</div>`:''}
+  ${ps.length?'':`<div class="empty" style="margin-top:12px"><b>当前勾选的图层里没有填了地点的资料。</b><br>可以勾选上面的其他图层，或调整年份/物种筛选。</div>`}`;
+}
+function mapDestroy(){
+  if(!LMAP)return;
+  try{S.mapView={c:LMAP.getCenter(),z:LMAP.getZoom()}}catch{}
+  try{LMAP.stop();LMAP.off();LMAP.remove()}catch{}
+  LMAP=null;
 }
 function mapAfter(){
-  if(S.page!=='map'){if(LMAP){try{LMAP.remove()}catch{}LMAP=null}return}
+  if(S.page!=='map'){mapDestroy();return}
   const el=document.getElementById('lmap');if(!el)return;
   loadCSS('vendor/leaflet/leaflet.css');
   loadScript('vendor/leaflet/leaflet.js').then(()=>{let n=0;const go=()=>{if(document.getElementById('lmap')!==el)return;if(typeof L!=='undefined')drawMap(el);else if(n++<50)setTimeout(go,200)};go()},()=>{el.innerHTML='<p class="small" style="padding:12px">地图组件没加载上，刷新再试。</p>'});
 }
 function drawMap(el){
-  if(LMAP){try{S.mapView={c:LMAP.getCenter(),z:LMAP.getZoom()};LMAP.remove()}catch{}LMAP=null}
+  mapDestroy();
   el.innerHTML='';
   const m=L.map(el,{zoomControl:true}).setView(S.mapView?.c||[31.2304,121.4737],S.mapView?.z||11);
   const tl=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(m);
   tl.on('tileerror',()=>{if(!TILE_WARN){TILE_WARN=true;toast('地图底图加载不出来，可能要开 VPN')}});
   const acc=getComputedStyle(document.documentElement).getPropertyValue('--acc').trim()||'#c8231f';
-  if(mapIsTl()){
+  if(mapLayerOn('tl')){
     mapTlGroups().forEach(g=>{const c=plCoord(g.p);if(!c)return;const al=plAliasesOf(g.p);
       const rad=g.tot>0?Math.min(28,8+Math.sqrt(g.tot)*0.85):Math.min(18,7+g.its.length*1.5);
-      const tip=`${esc(g.p)} · ${g.its.length} 次${g.tot?' · 约 '+g.tot.toLocaleString():''}`;
-      L.circleMarker(c,{radius:rad,color:'#fff',weight:2,fillColor:acc,fillOpacity:.78}).addTo(m)
-        .bindPopup(`<b>${esc(g.p)}</b>${al.length?`<div class="small">也叫：${al.map(esc).join('、')}</div>`:''}<div class="small">放生 <b>${g.its.length}</b> 次${g.tot?` · 已知共约 <b>${g.tot.toLocaleString()}</b> 只/尾`:' · 数量不明'}${g.unk&&g.tot?`（另 ${g.unk} 次未写数）`:''}</div>${g.topSp.length?`<div class="small">主要物种：${g.topSp.map(esc).join('、')}</div>`:''}${g.its.slice(0,8).map(i=>{const n=mapTlCountOf(i);return `<div><button class="exp" data-goto="${i.id}">${esc(i.d1||'')} ${esc(i.title)}${n!=null?'（'+n+'）':''}</button></div>`}).join('')}${g.its.length>8?`<div class="small">还有 ${g.its.length-8} 次，看下面的列表</div>`:''}`)
+      const tip=`放生地点 · ${esc(g.p)} · ${g.its.length} 次${g.tot?' · 约 '+g.tot.toLocaleString():''}`;
+      L.circleMarker(c,{radius:rad,color:'#fff',weight:2,fillColor:acc,fillOpacity:.68}).addTo(m)
+        .bindPopup(`<div class="small" style="color:${acc};font-weight:700">放生地点</div><b>${esc(g.p)}</b>${al.length?`<div class="small">也叫：${al.map(esc).join('、')}</div>`:''}<div class="small">放生 <b>${g.its.length}</b> 次${g.tot?` · 已知共约 <b>${g.tot.toLocaleString()}</b> 只/尾`:' · 数量不明'}${g.unk&&g.tot?`（另 ${g.unk} 次未写数）`:''}</div>${g.topSp.length?`<div class="small">主要物种：${g.topSp.map(esc).join('、')}</div>`:''}${g.its.slice(0,8).map(i=>{const n=mapTlCountOf(i);return `<div><button class="exp" data-goto="${i.id}">${esc(i.d1||'')} ${esc(i.title)}${n!=null?'（'+n+'）':''}</button></div>`}).join('')}${g.its.length>8?`<div class="small">还有 ${g.its.length-8} 次，看下面的列表</div>`:''}`)
         .bindTooltip(tip)});
-  }else{
-    placeGroups().forEach(([p,its])=>{const c=plCoord(p);if(!c)return;const al=plAliasesOf(p);
-      L.circleMarker(c,{radius:Math.min(18,7+its.length*1.5),color:'#fff',weight:2,fillColor:acc,fillOpacity:.9}).addTo(m)
-        .bindPopup(`<b>${esc(p)}</b>${al.length?`<div class="small">也叫：${al.map(esc).join('、')}</div>`:''}<div class="small">${its.length} 条</div>${its.slice(0,8).map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.title)}</button></div>`).join('')}${its.length>8?`<div class="small">还有 ${its.length-8} 条，看下面的列表</div>`:''}`)
-        .bindTooltip(esc(p))});
+  }
+  if(mapLayerOn('water')){
+    placeGroups(mapLayerItems('water')).forEach(([p,its])=>{const c=plCoord(p);if(!c)return;const al=plAliasesOf(p);
+      L.circleMarker(c,{radius:8,color:'#fff',weight:2.5,fillColor:'#0d9488',fillOpacity:.92}).addTo(m)
+        .bindPopup(`<div class="small" style="color:#0d9488;font-weight:700">官方适宜放生水域</div><b>${esc(p)}</b>${al.length?`<div class="small">也叫：${al.map(esc).join('、')}</div>`:''}${its.map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.title)}</button></div>`).join('')}`)
+        .bindTooltip('官方适宜水域 · '+esc(p))});
   }
   if(S.mapPick){el.style.cursor='crosshair';m.on('click',e=>{const p=S.mapPick,c=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];S.mapPick=null;plConfirmSet(p,c,'在地图上点的位置')})}
   m.on('moveend',()=>{S.mapView={c:m.getCenter(),z:m.getZoom()}});
@@ -133,7 +161,7 @@ async function geoPlace(p){
 
 /* —— 一键自动找位置：一个个去找（OpenStreetMap 要求每秒最多一次），找完列出来，你勾了才标上 —— */
 const GEOQ={run:false,stop:false};
-async function geoAll(){if(GEOQ.run)return;const no=placeGroups().filter(([p])=>!plCoord(p)).map(([p])=>p);if(!no.length)return;
+async function geoAll(){if(GEOQ.run)return;const no=placeGroups(mapActiveItems()).filter(([p])=>!plCoord(p)).map(([p])=>p);if(!no.length)return;
   GEOQ.run=true;GEOQ.stop=false;const res=[];
   sheet('一键自动找位置',`<div id="gaProg" class="note">准备开始……</div><div id="gaList"></div>`,'<button class="btn ghost" id="gaStop">停下</button><button class="btn acc" id="gaOk" disabled>标上勾选的</button>');
   const draw=()=>{const L2=$('gaList');if(!L2)return;L2.innerHTML=res.map((r,i)=>`<div class="place" style="margin-top:8px"><h2 style="margin:0">${esc(r.p)}</h2>${r.err?`<div class="small">${esc(r.err)}</div>`:!r.list.length?'<div class="small">没找到，之后可以在地图上自己点</div>':`<label class="ck"><input type="checkbox" data-gak="${i}" ${r.on?'checked':''}>用这个</label><select data-gas="${i}" style="width:100%">${r.list.map((x,k)=>`<option value="${k}"${k===r.pick?' selected':''}>${esc(nomiName(x))}（${esc((x.display_name||'').split(',').slice(2,4).join('，'))}）</option>`).join('')}</select>`}</div>`).join('');
@@ -188,7 +216,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.munal){const a=t.dataset.munal,m=plAlias(a);sheet(`不再把「${a}」算成「${m}」？`,'<p style="margin:0">取消以后它会单独列出来。</p>','<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">取消别名</button>');$('plNo').onclick=close;$('plYes').onclick=()=>{close();plDo(`取消了别名「${a}」`,()=>{const o={...(S.places||{})};delete o['≈'+a];o['≠'+[a,m].sort().join('|')]=1;S.places=o})};return}
   if(t.dataset.msim!==undefined){const g=plSimilar()[+t.dataset.msim];if(!g)return;const r=document.querySelector(`input[name="sim${t.dataset.msim}"]:checked`);plMerge(g,r?r.value:g[0]);return}
   if(t.dataset.mnot!==undefined){const g=plSimilar()[+t.dataset.mnot];if(!g)return;plDo(`记下了${g.map(n=>'「'+n+'」').join('、')}不是同一个地方`,()=>{const o={...(S.places||{})};for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++)o['≠'+[g[i],g[j]].sort().join('|')]=1;S.places=o});return}
-  if(t.dataset.mapmode){S.mapMode=t.dataset.mapmode;render();return}
+  if(t.dataset.mapl){const L=mapLayers(),k=t.dataset.mapl;L[k]=!L[k];if(!MAP_LAYERS.some(([x])=>L[x]))L[k]=true;render();return}
   if(t.id==='mapClr'){S.mapYr='';S.mapSp='';S.mapNoCheck=false;render();return}
   if(t.id==='geoAll'){geoAll();return}
   if(t.id==='plUndo'){plUndo();return}

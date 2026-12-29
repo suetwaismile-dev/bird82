@@ -21,7 +21,7 @@ function mbarDraw(){if(typeof document==='undefined')return;let bar=document.get
   const ids=selIds(),here=SEC[S.page]?ids.filter(id=>find(id).sec===S.page).length:0,secs=new Set(ids.map(id=>find(id).sec)).size;
   bar.innerHTML=`<div class="mb-n"><b>已选 ${ids.length} 条</b>${ids.length&&secs>1?`<span class="small">来自 ${secs} 个栏目</span>`:SEC[S.page]&&ids.length>here?`<span class="small">其中 ${ids.length-here} 条在别的栏目</span>`:`<span class="small">点卡片选上或取消，换栏目也能接着选</span>`}</div>
   <div class="mb-b">${SEC[S.page]?`<button type="button" data-mb="all">${(()=>{const l=filtered(S.page);return l.length&&l.every(i=>S.sel[i.id])?'取消本页':'全选本页（'+l.length+'）'})()}</button>`:''}
-  <button type="button" data-mb="exp"${ids.length?'':' disabled'}>导出</button><button type="button" data-mb="rep"${ids.length?'':' disabled'}>生成报告</button><button type="button" data-mb="del" class="mb-del"${ids.length?'':' disabled'}>删除</button>
+  <button type="button" data-mb="exp"${ids.length?'':' disabled'}>导出</button><button type="button" data-mb="rep"${ids.length?'':' disabled'}>生成报告</button>${ADMIN.includes(S.me)?`<button type="button" data-mb="mv"${ids.length?'':' disabled'}>移到栏目</button>`:''}<button type="button" data-mb="del" class="mb-del"${ids.length?'':' disabled'}>删除</button>
   ${ids.length?'<button type="button" data-mb="clr">清空</button>':''}<button type="button" data-mb="done" class="mb-done">完成</button></div>`}
 HOOK.afterRender.push(()=>{selPaint();mbarDraw()});
 
@@ -56,6 +56,7 @@ function selAct(k){const ids=selIds(),its=ids.map(find);
   if(k==='all'){const l=filtered(S.page),all=l.length&&l.every(i=>S.sel[i.id]);l.forEach(i=>{if(all)delete S.sel[i.id];else S.sel[i.id]=true});selPaint();mbarDraw();return}
   if(k==='rep'){S.repOpen=false;go('report');return}
   if(k==='exp'){selExport(its);return}
+  if(k==='mv'&&typeof moveItemsSheet==='function'){moveItemsSheet(its);return}
   if(k==='del'){selDelete(its);return}}
 
 /* 一起删：只删自己发的（管理员可以删全部），都先放回收站，30 天内能恢复 */
