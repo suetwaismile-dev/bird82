@@ -259,7 +259,7 @@ function backupPage(){
 function searchPage(){
   const q=S.gq.trim().toLowerCase(),hits=seenAll().filter(i=>text(i).includes(q));
   return `<div class="ph"><h1>搜索「${esc(S.gq)}」</h1><p class="desc">在所有栏目里找到 ${hits.length} 条。</p></div>
-  ${[...SECS,SEC.inbox].map(s=>{const h=hits.filter(i=>i.sec===s.id);return h.length?`<h2 style="font-size:16px;margin:18px 0 8px">${s.n}</h2><div class="list">${h.map(itemHTML).join('')}</div>`:''}).join('')||'<div class="empty" style="margin-top:14px">没找到，换个词试试</div>'}`;
+  ${[...SECS,SEC.inbox].map(s=>{const h=hits.filter(i=>i.sec===s.id);return h.length?`<h2 style="font-size:16px;margin:18px 0 8px">${s.n}</h2><div class="list">${(s.id==='inbox'&&typeof tdyCard==='function'?h.map(tdyCard):h.map(itemHTML)).join('')}</div>`:''}).join('')||'<div class="empty" style="margin-top:14px">没找到，换个词试试</div>'}`;
 }
 
 function render(){
@@ -287,6 +287,7 @@ const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic=
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
+  if(sec==='inbox'){if(it)gotoItem(it);else go('tidy');return}
   const s=SEC[sec],d=it||I(sec,{by:S.me});if(!it)uid--;S._dupOk=false;
   const f=(id,l,v,t='text')=>`<label>${l}<input type="${t}" id="${id}" value="${esc(v)}"></label>`;
   sheet(it?'修改':'添加到「'+s.n+'」',`
@@ -367,19 +368,6 @@ function form(sec,it){
 
 /* 修改记录里写清楚改的是哪个字段（以前只写“字段”） */
 function exNames(a,b,sec){a=a||{};b=b||{};const s=SEC[sec]||{},lab=Object.fromEntries((s.ex||[]).map(([k,l])=>[k,l]));const ks=[...new Set([...Object.keys(a),...Object.keys(b)])].filter(k=>{const n=x=>x==null||x===''||(Array.isArray(x)&&!x.length)?'':JSON.stringify(x);return n(a[k])!==n(b[k])});const ns=ks.map(k=>k==='cases'?'案件':k==='sp'?'物种':lab[k]).filter(Boolean);return ns.length?[...new Set(ns)]:['字段']}
-function exportSheet(kind,rows){
-  const s=SEC[S.page];
-  const cols=['标题','摘要',s.bodyLabel||'内容',...s.ex.map(x=>x[1]),'主题','地点','开始日期','结束日期','标签','添加人','添加时间','最后修改','原始来源','留言','划线备注'];
-  const data=rows.map(i=>[i.title,i.sum,i.body,...s.ex.map(([k])=>k==='priv'&&!member()?'':k==='done'?(i.ex.done?'已完成':'未完成'):(i.ex[k]||'')),i.topic,i.place,i.d1,i.d2,i.tags.join('、'),author(i),i.at,i.ed,i.src,i.cmts.map(c=>anm(c.by,i)+'：'+c.t).join('；'),i.notes.map(n=>'「'+n.q+'」'+anm(n.by,i)+'：'+n.t).join('；')]);
-  const tsv=[cols,...data].map(r=>r.map(c=>String(c??'').replace(/[\t\n]/g,' ')).join('\t')).join('\n');
-  const doc=data.map(r=>cols.map((c,j)=>r[j]?c+'：'+r[j]:'').filter(Boolean).join('\n')).join('\n\n————\n\n');
-  sheet('导出 '+rows.length+' 条（'+(kind==='word'?'Word':kind==='excel'?'Excel':'本页全部')+'）',`
-  
-  <div class="scroll"><table><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr>${data.map(r=>`<tr>${r.map(c=>`<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>`,
-  `<button class="btn ghost" id="cpW">复制成文档格式</button><button class="btn acc" id="cpE">复制成表格格式</button>`);
-  const cp=t=>clip(t).then(()=>toast('已复制，去粘贴吧'),()=>toast('这个浏览器不让复制'));
-  $('cpW').onclick=()=>cp(doc);$('cpE').onclick=()=>cp(tsv);
-}
 
 const tablesIn=b=>{const out=[];let cur=[];(b||'').split('\n').forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){if(!/^\s*\|[\s:|-]+\|\s*$/.test(l))cur.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else if(cur.length){out.push(cur);cur=[]}});if(cur.length)out.push(cur);return out};
 function buildExport(rows,sec){

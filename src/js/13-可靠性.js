@@ -18,7 +18,7 @@ async function insOne(t,row,o,sel){
   return await sb.from(t).insert(row).select(sel).single()}
 async function idbDel(k){const d=await idb();return await new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').delete(k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}
 /* 退出登录：删掉这台设备上缓存的组内资料；还没上传的改动和现场记录先问一声 */
-function unsentCount(){let n=0;try{n+=localChanges().length}catch(e){}try{n+=DQ.reduce((a,k)=>a+(S[k]||[]).length,0)}catch(e){}try{n+=OUTBOX.reduce((a,o)=>a+(o.k==='new'?1:0)+o.ups.length,0)}catch(e){}return n}
+function unsentCount(){let n=0;try{n+=localChanges().length}catch(e){}try{if(typeof extraPending==='function'&&extraPending())n++}catch(e){}try{n+=DQ.reduce((a,k)=>a+(S[k]||[]).length,0)}catch(e){}try{n+=OUTBOX.reduce((a,o)=>a+(o.k==='new'?1:0)+o.ups.length,0)}catch(e){}return n}
 async function wipeLocal(){const uid=ME&&ME.id;try{if(uid)await idbDel('raw_'+uid)}catch(e){}}
 async function doLogout(){const n=unsentCount();
   const go=async()=>{await wipeLocal();try{await sb.auth.signOut()}catch(e){}if(typeof location!=='undefined')location.reload()};

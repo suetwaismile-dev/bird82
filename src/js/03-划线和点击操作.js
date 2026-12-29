@@ -21,7 +21,7 @@ $('hlBtn').onclick=()=>{
   <label>写点什么<textarea id="nT" rows="4"></textarea></label>`,`<button class="btn ghost" id="nC">取消</button><button class="btn acc" id="nOk">保存</button>`);
   $('nC').onclick=close;
   $('nOk').onclick=()=>{const t=$('nT').value.trim();if(!t){toast('空白卷宗不收哦，写点内容再保存');return}
-    const at=nowStr();it.notes.push({id:S.nextId++,f:p.f,s:p.s,e:p.e,q:p.q,by:S.me,at,k:$('nK').value,t,rep:[]});S.hideHL=false;close();getSelection().removeAllRanges();render();toast('划线备注已保存，大家都能看到并回复')};
+    const at=nowStr();it.notes.push({id:'n'+(S.nextId++),f:p.f,s:p.s,e:p.e,q:p.q,by:S.me,at,k:$('nK').value,t,rep:[]});S.hideHL=false;close();getSelection().removeAllRanges();render();toast('划线备注已保存，大家都能看到并回复')};
 };
 
 document.addEventListener('click',e=>{
@@ -88,8 +88,6 @@ document.addEventListener('click',e=>{
   if(t.dataset.done){const it=find(t.dataset.done);it.ex.done=it.ex.done?'':'是';it.ed=nowStr();it.hist.push({by:S.me,at:it.ed,w:it.ex.done?'标记完成':'标为未完成'});render();toast(it.ex.done?'划掉一件，好耶':'已改回未完成');return}
   if(t.dataset.star){const id=+t.dataset.star,a=S.stars[S.me]||(S.stars[S.me]=[]),k=a.indexOf(id);k<0?a.push(id):a.splice(k,1);if(k<0)S.pop=id;render();toast(k<0?'已收进口袋，首页能找到':'已取消收藏');return}
   if(t.dataset.pin){const a=S.pins[S.me]||(S.pins[S.me]=[]),k=a.indexOf(t.dataset.pin);k<0?a.push(t.dataset.pin):a.splice(k,1);render();toast(k<0?'已置顶到首页':'已取消置顶');return}
-  if(t.dataset.dl1){const it=find(t.dataset.dl1),f=it&&it.files[0];if(f){toast('下载中：'+f.name);downloadFile(f).catch(err=>toast(f.name+' 下载失败：'+(err.message||err)))}return}
-  if(t.dataset.dl){dlSheet(find(t.dataset.dl));return}
   if(t.id==='expBtn'){expSheet();return}
   if(t.id==='add'){form(S.page,null);return}
   if(t.id==='menu'||t.id==='tabMenu'){$('side').classList.toggle('on');$('scrim').classList.toggle('on',$('side').classList.contains('on'));return}
