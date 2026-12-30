@@ -816,7 +816,7 @@ function filtersHTML(sec){
 
 const citeOf=it=>{const st=(it.ex.statute||'').trim(),ar=(it.ex.article||'').trim(),body=(it.body||'').replace(/\s+/g,' ').trim();const q=body.length>300?body.slice(0,300)+'……':body;return (st?`《${st.replace(/^《|》$/g,'')}》`:`《${it.title}》`)+(ar?ar:'')+(q?`：「${q}」`:'')};
 const LAWQ={flk:['国家法律法规数据库',q=>q?'https://cn.bing.com/search?q='+encodeURIComponent('site:flk.npc.gov.cn '+q):'https://flk.npc.gov.cn/'],gjgzk:['国家规章库',q=>'https://www.gov.cn/zhengce/xxgk/gjgzk/index.htm?searchWord='+encodeURIComponent(q||'')],gov:['政府网站文件',q=>'https://cn.bing.com/search?q='+encodeURIComponent('site:gov.cn '+(q||'放生 管理'))],sh:['上海本地法规',q=>'https://cn.bing.com/search?q='+encodeURIComponent('site:sh.gov.cn '+(q||'放生'))]};
-function lawSearch(q){q=(q||'').trim();const hit=q?seen().filter(i=>(i.sec==='law'||i.sec==='gaps')&&[i.title,i.body,i.ex.statute,i.ex.article,(i.tags||[]).join(' ')].join(' ').toLowerCase().includes(q.toLowerCase())).slice(0,20):[];
+function lawSearch(q){q=(q||'').trim();const hit=q?seen().filter(i=>(inSec(i,'law')||inSec(i,'gaps'))&&[i.title,i.body,i.ex.statute,i.ex.article,(i.tags||[]).join(' ')].join(' ').toLowerCase().includes(q.toLowerCase())).slice(0,20):[];
   sheet(q?'一起搜「'+q+'」':'一起搜法条',`${q?'':'<p class="small" style="margin:0">先在本页搜索框打关键词，再点“一起搜”。</p>'}<div class="sec">去这些网站搜（新窗口打开，已带上关键词）</div><div class="chips">${Object.entries(LAWQ).map(([k,[n,f]])=>`<a class="btn lineb" style="display:inline-flex;gap:6px;min-height:38px;text-decoration:none" href="${esc(f(q))}" target="_blank" rel="noopener noreferrer">${n}<span>↗</span></a>`).join('')}</div><p class="small" style="margin:6px 0 0">国家法律法规数据库要在它自己的搜索框里再粘贴一次，<span id="lawCp">${q?'关键词正在复制……':''}</span>找到后点“+ 添加”把原文贴进「法律条文」，就能划线写意见。</p>${q?`<div class="sec" style="margin-top:12px">组里已经有的（${hit.length}）</div>${hit.length?`<div class="pick">${hit.map(i=>`<button data-goto="${i.id}"><b>${esc(i.title)}</b><span>${esc(SEC[i.sec].n)}${i.ex.statute?' · '+esc(i.ex.statute):''}</span></button>`).join('')}</div>`:'<p class="small" style="margin:0">组里还没有相关的。</p>'}`:''}`,'');
   if(q){const say=t=>{const e=document.getElementById('lawCp');if(e)e.textContent=t};const fail=()=>say('这台设备没能自动复制，请手动复制关键词「'+q+'」。');
     try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(q).then(()=>say('关键词已经复制好了。'),fail);else fail()}catch(e){fail()}}}
@@ -978,8 +978,8 @@ function homePage(){
   tdyAsk.slice(0,3).forEach(i=>mAlerts.push(`<button type="button" class="mrow" data-goto="${i.id}"><span class="mbdg hot">等答</span><span class="mtxt"><b>${esc(i.ex.ask.slice(0,34))}</b><small>待整理 · ${esc(i.title)}</small></span></button>`));
   todos.slice(0,3).forEach(i=>mAlerts.push(`<button type="button" class="mrow" data-goto="${i.id}"><span class="mbdg">待办</span><span class="mtxt"><b>${esc(i.title)}</b><small>${esc([i.ex.who,i.ex.due?'截止 '+i.ex.due:''].filter(Boolean).join(' · ')||'点开查看')}</small></span></button>`));
   const mFeed=(neu.length?neu.slice(0,4):recent).map(a=>`<button type="button" class="mrow" data-goto="${a.it.id}"><span class="mbdg">${ACT[a.t]||'动态'}</span><span class="mtxt"><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</b><small>${esc(SEC[a.it.sec]?.n||'')} · ${esc(String(a.at||'').slice(5,16))}</small></span></button>`).join('');
-  const tlPlN=new Set(ps.filter(i=>i.sec==='timeline'&&plc(i)).map(i=>typeof plAlias==='function'?plAlias(plc(i)):plc(i))).size;
-  const mQuick=[['timeline','放生记录',secCnt.timeline||0],['calendar','放生日历',secCnt.calendar||0],['map','放生分布图',tlPlN],['anjian','案件',(S.cases||[]).length]];
+  const mapPlN=new Set(ps.filter(i=>(i.sec==='timeline'||isWaterSite(i))&&plc(i)).map(i=>typeof plAlias==='function'?plAlias(plc(i)):plc(i))).size;
+  const mQuick=[['timeline','放生记录',secCnt.timeline||0],['calendar','放生日历',secCnt.calendar||0],['map','地点视图',mapPlN],['anjian','案件',(S.cases||[]).length]];
   const mhome=`<div class="mhome">
     ${member()&&(tdy.length||pins.length)?`<div class="mchips">${tdy.length?`<button type="button" class="mchip acc" data-p="tidy">待整理 <b>${tdy.length}</b></button>`:''}${pins.map(x=>`<button type="button" class="mchip" data-p="${x}">★ ${esc(SEC[x].n)} <span>${secCnt[x]||0}</span></button>`).join('')}</div>`:''}
     ${mAlerts.length?`<section class="mcard"><div class="mhd"><h2>需要你留意</h2><button type="button" class="mlink" data-p="todo">全部待办 →</button></div>${mAlerts.join('')}</section>`:''}
@@ -1132,7 +1132,7 @@ function form(sec,it){
   <label>一句话摘要（收起时显示）<input type="text" id="fS" value="${esc(d.sum)}" placeholder="写最重要的一点；不写的话，收起时会从正文自动挑一两句"></label>
   <div style="margin-top:-6px"><button type="button" class="exp" id="fAuto">从正文提一句</button></div>
   <label>${s.bodyLabel||'详细内容'}<textarea id="fB" rows="6">${esc(d.body)}</textarea></label>
-  ${sec!=='law'&&seen().some(x=>x.sec==='law')?`<details id="ciBox"><summary class="small" style="cursor:pointer">插入法条引用</summary><input type="search" id="ciQ" placeholder="打几个字找法条" aria-label="找法条" style="width:100%;margin-top:6px"><div class="pick" id="ciRes" style="margin-top:6px"></div><div class="small">点一条，会在光标处插入「《法规》条款：原文」，并自动加进关联。</div></details>`:''}
+  ${sec!=='law'&&seen().some(x=>inSec(x,'law'))?`<details id="ciBox"><summary class="small" style="cursor:pointer">插入法条引用</summary><input type="search" id="ciQ" placeholder="打几个字找法条" aria-label="找法条" style="width:100%;margin-top:6px"><div class="pick" id="ciRes" style="margin-top:6px"></div><div class="small">点一条，会在光标处插入「《法规》条款：原文」，并自动加进关联。</div></details>`:''}
   ${it&&it.notes.length?'<p class="small" style="margin:0">改了正文的话，对不上原文的划线会先隐藏，划线备注本身还留着。</p>':''}
   ${sec==='timeline'?spEditor(d):''}${s.ex.filter(([k])=>k!=='done'&&!(sec==='timeline'&&['species','count','who','from'].includes(k))).map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:sec==='contacts'&&k==='kind'?(()=>{const cur=String(d.ex.kind||'').split(/[、，,;；\/|]+/).map(x=>x.trim()).filter(Boolean),opts=[...new Set(['个人','政府部门','组织','媒体','寺庙','公益组织','学校',...seen().filter(i=>i.sec==='contacts').flatMap(i=>String(i.ex.kind||'').split(/[、，,;；\/|]+/)).map(x=>x.trim()).filter(Boolean),...cur])];
       return `<div class="ckbox"><div class="lab">${l}（可以选几个；选了“个人”会放进“联系人”，其他放进“组织和部门”，两样都选就两边都有）</div><div class="chips" style="margin:4px 0 6px">${opts.map(x=>`<button type="button" data-ckk="${esc(x)}" aria-pressed="${cur.includes(x)}">${esc(x)}</button>`).join('')}</div><label class="small">没有的类型可以直接写，用“、”隔开<input type="text" id="x-kind" value="${esc(cur.join('、'))}"></label></div>`})():k==='kind'?`<label>${l}（个人就写“个人”，会放进“联系人”；其他放进“组织和部门”）<input type="text" id="x-kind" list="ckl" value="${esc(d.ex.kind||'')}"><datalist id="ckl">${['个人','政府部门','组织','媒体','寺庙','公益组织','学校',...new Set(seen().filter(i=>i.sec==='contacts').map(i=>i.ex.kind).filter(Boolean))].filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
@@ -1158,7 +1158,7 @@ function form(sec,it){
   let lk=[...d.links];
   const drawLk=()=>{$('lkChips').innerHTML=lk.map(id=>{const x=find(id);return x?`<button type="button" data-lkx="${id}" aria-label="去掉关联">${esc(x.title)} ×</button>`:''}).join('');};
   drawLk();
-  const ciDraw=()=>{if(!$('ciRes'))return;const q=$('ciQ').value.trim().toLowerCase();$('ciRes').innerHTML=seen().filter(x=>x.sec==='law'&&(!q||[x.title,x.ex.statute,x.ex.article,x.body].join(' ').toLowerCase().includes(q))).slice(0,8).map(x=>`<button type="button" data-cins="${x.id}"><b>${esc(x.title)}</b><span>${esc([x.ex.statute,x.ex.article].filter(Boolean).join(' '))}</span></button>`).join('')||'<div class="small">没找到</div>'};
+  const ciDraw=()=>{if(!$('ciRes'))return;const q=$('ciQ').value.trim().toLowerCase();$('ciRes').innerHTML=seen().filter(x=>inSec(x,'law')&&(!q||[x.title,x.ex.statute,x.ex.article,x.body].join(' ').toLowerCase().includes(q))).slice(0,8).map(x=>`<button type="button" data-cins="${x.id}"><b>${esc(x.title)}</b><span>${esc([x.ex.statute,x.ex.article].filter(Boolean).join(' '))}</span></button>`).join('')||'<div class="small">没找到</div>'};
   if($('ciQ')){$('ciQ').oninput=ciDraw;$('ciBox').ontoggle=ciDraw}
   $('fAuto').onclick=()=>{const v=autoSum($('fB').value,60);if(!v){toast('正文还空着');return}$('fS').value=v;toast('提好了，可以再改改')};
   $('lkQ').oninput=()=>{const q=$('lkQ').value.trim().toLowerCase();$('lkRes').innerHTML=q?seen().filter(x=>x.id!==d.id&&!lk.includes(x.id)&&x.title.toLowerCase().includes(q)).slice(0,5).map(x=>`<button type="button" data-lka="${x.id}"><b>${esc(x.title)}</b><span>${esc(SEC[x.sec].n)}</span></button>`).join('')||'<div class="small">没找到</div>':''};
@@ -1691,7 +1691,7 @@ const plAlias=n=>{const P=S.places||{};let x=String(n||'').trim(),k=0;while(type
 const plCoord=n=>{const c=(S.places||{})[plAlias(n)];return Array.isArray(c)?c:null};
 const plAliasesOf=n=>Object.entries(S.places||{}).filter(([k,v])=>/^≈/.test(k)&&v===n).map(([k])=>k.slice(1));
 const placeGroups=list=>{const by={};(list||seen()).filter(plc).forEach(i=>{const m=plAlias(plc(i));(by[m]=by[m]||[]).push(i)});return Object.entries(by).sort((a,b)=>b[1].length-a[1].length)};
-const plRaw=()=>{const c={};seen().forEach(i=>{const p=plc(i);if(p)c[p]=(c[p]||0)+1});return c};
+const plRaw=list=>{const c={};(list||seen()).forEach(i=>{const p=plc(i);if(p)c[p]=(c[p]||0)+1});return c};
 /* 双图层地点视图：放生地点（放生记录）与官方适宜水域（31 处），可自由勾选叠加对照 */
 const MAP_LAYERS=[
   ['tl','放生地点','#c8231f'],
@@ -1781,7 +1781,7 @@ function mapPage(){
   <div id="lmap" style="height:min(60vh,560px);border-radius:14px;border:1px solid var(--line);margin-top:10px;background:var(--card)"><p class="small" style="padding:12px">地图加载中……</p></div>
   ${leg?`<div class="mleg small">${leg}</div>`:''}
   <p class="small" style="margin:6px 0 0">底图来自 OpenStreetMap，免费、不用注册。在上海打不开底图的话，开 VPN 再刷新。${member()&&!S.placesOK?' 定位功能暂时用不了，请告诉管理员。':''}</p>
-  ${sim.length?`<h2 style="margin-top:18px">可能是同一个地方（${sim.length} 组）</h2><p class="small" style="margin:0 0 8px">名字很像、或者在地图上离得很近。合并以后，别的名字会当成别名，资料里写的字不会改，只是在地图和这页上放在一起算。</p><div class="places">${sim.map((g,gi)=>`<div class="place"><div class="small">选一个当正式名字：</div>${g.map((n,k)=>`<label class="ck"><input type="radio" name="sim${gi}" value="${esc(n)}" ${k===0?'checked':''}>${esc(n)} <span class="small">${(plRaw()[n]||0)} 条${plCoord(n)?' · 已定位':''}</span></label>`).join('')}<div class="chips" style="margin-top:6px"><button type="button" data-msim="${gi}">合并成一个</button><button type="button" data-mnot="${gi}">不是同一个</button></div></div>`).join('')}</div>`:''}
+  ${sim.length?`<h2 style="margin-top:18px">可能是同一个地方（${sim.length} 组）</h2><p class="small" style="margin:0 0 8px">名字很像、或者在地图上离得很近。合并以后，别的名字会当成别名，资料里写的字不会改，只是在地图和这页上放在一起算。</p><div class="places">${sim.map((g,gi)=>`<div class="place"><div class="small">选一个当正式名字：</div>${g.map((n,k)=>`<label class="ck"><input type="radio" name="sim${gi}" value="${esc(n)}" ${k===0?'checked':''}>${esc(n)} <span class="small">${(plRaw(mapActiveItems())[n]||0)} 条${plCoord(n)?' · 已定位':''}</span></label>`).join('')}<div class="chips" style="margin-top:6px"><button type="button" data-msim="${gi}">合并成一个</button><button type="button" data-mnot="${gi}">不是同一个</button></div></div>`).join('')}</div>`:''}
   ${no.length?`<h2 style="margin-top:18px">还没定位的地点（${no.length}）</h2><div class="places">${no.map(row).join('')}</div>`:''}
   ${has.length?`<h2 style="margin-top:18px">已经在地图上的地点（${has.length}）</h2><div class="places">${has.map(row).join('')}</div>`:''}
   ${ps.length?'':`<div class="empty" style="margin-top:12px"><b>当前勾选的图层里没有填了地点的资料。</b><br>可以勾选上面的其他图层，或调整年份/物种筛选。</div>`}`;
@@ -1875,7 +1875,7 @@ function plRename(p){const its=seen().filter(i=>plAlias(plc(i))===p&&plc(i)===p)
 /* —— 名字很像、或者离得很近的地点：提示合并成别名 —— */
 const plMulti=s=>/[；;、,，\/]/.test(s);
 const plNorm=s=>String(s||'').replace(/^(中国)?(上海市?)?/,'').replace(/^[\u4e00-\u9fa5]{1,3}区(?=.{2,})/,'').replace(/[（(].*?[)）]/g,'').replace(/[\s·・,，、。\-—_]/g,'').replace(/(禅寺|古寺)$/,'寺').replace(/(放生池|放生点|门口|附近|一带|周边)$/,'');
-function plSimilar(){const P=S.places||{},raw=plRaw(),names=[...new Set(Object.keys(raw).map(plAlias))].filter(n=>!plMulti(n));const no=k=>P['≠'+k]===1;
+function plSimilar(){const P=S.places||{},raw=plRaw(mapActiveItems()),names=[...new Set(Object.keys(raw).map(plAlias))].filter(n=>!plMulti(n));const no=k=>P['≠'+k]===1;
   const pairs=[];for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const a=names[i],b=names[j],key=[a,b].sort().join('|');if(no(key))continue;
     const na=plNorm(a),nb=plNorm(b),ca=plCoord(a),cb=plCoord(b);
     const sim=(na&&na===nb)||(na.length>=2&&nb.length>=2&&(na.includes(nb)||nb.includes(na)))||(ca&&cb&&plDist(ca,cb)<300);
@@ -2230,7 +2230,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-30 01:47（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-30 11:00（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -2931,7 +2931,7 @@ function selPaint(){if(typeof document==='undefined')return;document.body.classL
 function mbarDraw(){if(typeof document==='undefined')return;let bar=document.getElementById('mbar');
   if(!S.selMode||!member()){if(bar)bar.remove();return}
   if(!bar){bar=document.createElement('div');bar.id='mbar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','多选');document.body.appendChild(bar)}
-  const ids=selIds(),here=SEC[S.page]?ids.filter(id=>find(id).sec===S.page).length:0,secs=new Set(ids.map(id=>find(id).sec)).size;
+  const ids=selIds(),here=SEC[S.page]?ids.filter(id=>inSec(find(id),S.page)).length:0,secs=new Set(ids.map(id=>find(id).sec)).size;
   bar.innerHTML=`<div class="mb-n"><b>已选 ${ids.length} 条</b>${ids.length&&secs>1?`<span class="small">来自 ${secs} 个栏目</span>`:SEC[S.page]&&ids.length>here?`<span class="small">其中 ${ids.length-here} 条在别的栏目</span>`:`<span class="small">点卡片选上或取消，换栏目也能接着选</span>`}</div>
   <div class="mb-b">${SEC[S.page]?`<button type="button" data-mb="all">${(()=>{const l=filtered(S.page);return l.length&&l.every(i=>S.sel[i.id])?'取消本页':'全选本页（'+l.length+'）'})()}</button>`:''}
   <button type="button" data-mb="exp"${ids.length?'':' disabled'}>导出</button><button type="button" data-mb="rep"${ids.length?'':' disabled'}>生成报告</button>${ADMIN.includes(S.me)?`<button type="button" data-mb="mv"${ids.length?'':' disabled'}>移到栏目</button>`:''}<button type="button" data-mb="del" class="mb-del"${ids.length?'':' disabled'}>删除</button>
@@ -3660,7 +3660,7 @@ function moveItemsSheet(rawIts){
     `<p class="small" style="margin:0">保留原编号、附件、留言、划线备注、关联链接和案件归属，只改变所在栏目。</p>
      <label>目标栏目<select id="mvSec">${SECS.map(s=>`<option value="${s.id}"${s.id===defaultSec?' selected':''}>${esc(s.n)}${s.id===sameSec?'（当前）':''}</option>`).join('')}</select></label>
      <label class="chk"><input type="checkbox" id="mvKeep" checked>把目标栏目用不到的旧专属字段内容附到正文末尾（保留信息不丢失；文件夹路径不写入正文）</label>
-     ${hasPriv.length?`<div class="note" style="color:var(--acc)">注意：选中条目里有 ${hasPriv.length} 条包含「私人联系方式」。搬出「联系人和组织」时，私人联系方式绝不会写入正文。</div>`:''}
+     ${hasPriv.length?`<div class="note" style="color:var(--acc)">注意：选中条目里有 ${hasPriv.length} 条包含「私人联系方式」。搬出「联系人和组织」会清空该条的私人联系方式（每日备份里仍有留底），且绝不会写入正文。</div>`:''}
      <div class="small" style="white-space:pre-wrap;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">${its.slice(0,30).map(i=>`· No.${String(i.id).padStart(4,'0')} [${esc((SEC[i.sec]||{n:i.sec}).n)}] ${esc(i.title)}`).join('\n')}${its.length>30?`\n……还有 ${its.length-30} 条`:''}</div>`,
     `<button type="button" class="btn ghost" id="mvNo">取消</button><button type="button" class="btn acc" id="mvGo">确认移动</button>`);
   $('mvNo').onclick=close;
@@ -3706,9 +3706,13 @@ const UPD_HEADS={'标题':'title','一句话摘要':'sum','详细内容':'body',
 async function batchUpdRead(file){
   await loadScript('vendor/xlsx.full.min.js');
   const wb=xlDates(XLSX.read(await file.arrayBuffer(),{type:'array',cellNF:true}));
-  const ws=wb.Sheets[wb.SheetNames[0]];
-  const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
-  const hi=a.findIndex(r=>r.map(x=>nfc(x).replace(/\*$/,'')).includes('编号'));
+  let a=null,hi=-1;
+  for(const sn of wb.SheetNames){
+    const ws=wb.Sheets[sn];if(!ws)continue;
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+    const idx=rows.findIndex(r=>r.map(x=>nfc(x).replace(/\*$/,'')).includes('编号'));
+    if(idx>=0){a=rows;hi=idx;break}
+  }
   if(hi<0)throw new Error('表里没找到「编号」列（支持 No.0165 或 165）');
   const H=a[hi].map(x=>nfc(x).replace(/\*$/,''));
   return a.slice(hi+1).map((r,k)=>{const o={};H.forEach((h,j)=>{if(h)o[h]=nfc(r[j])});o._ln=hi+k+2;return o}).filter(o=>o['编号']);
@@ -3729,7 +3733,7 @@ function batchUpdPlan(rows){
         else if(k==='tags'||k==='rmTags'||k==='cols')changes.push({k,h,v:splitL(raw)});
         else if(k==='cases')changes.push({k,h,v:matchCases(raw)});
         else if(k==='links')changes.push({k,h,v:splitL(raw)});
-        else if(exKeys.has(k))changes.push({k:'ex:'+k,h,v:k==='due'?ymd(raw):raw});
+        else if(exKeys.has(k)){if(k==='due'){const d=ymd(raw);if(d)changes.push({k:'ex:due',h,v:d})}else changes.push({k:'ex:'+k,h,v:raw})}
       }
       if(!changes.length)block.push('这一行没有可更新的非空列');
     }
@@ -3746,7 +3750,7 @@ function batchUpdPreview(plan){
   $('shB').onchange=e=>{const t=e.target;if(t.dataset&&t.dataset.bupk!==undefined){const p=plan[+t.dataset.bupk];if(p)p.chk=t.checked;const c=plan.filter(x=>x.chk).length,b=$('bupGo');if(b){b.disabled=!c;b.textContent=`更新勾上的 ${c} 条`}}};
   $('bupGo').onclick=()=>{
     const picked=plan.filter(p=>p.chk&&!p.block.length);if(!picked.length)return;
-    const at=nowStr();const byTitle={};seen().forEach(i=>{byTitle[i.title]=i.id});
+    const at=nowStr();const live=seen(),byTitle={},byId=new Set();live.forEach(i=>{byTitle[i.title]=i.id;byId.add(i.id)});
     picked.forEach(({it,changes})=>{
       const labels=[];
       changes.forEach(c=>{
@@ -3759,9 +3763,10 @@ function batchUpdPreview(plan){
         else if(c.k==='rmTags'){it.tags=(it.tags||[]).filter(t=>!c.v.includes(t))}
         else if(c.k==='cols'){it.cols=[...new Set([...(it.cols||[]),...c.v])];c.v.forEach(x=>{if(!S.colList.includes(x))S.colList.push(x)})}
         else if(c.k==='cases'){if(c.v.ids.length)it.ex={...(it.ex||{}),cases:[...new Set([...((it.ex&&it.ex.cases)||[]),...c.v.ids])]};if(c.v.unknown.length)it.tags=[...new Set([...(it.tags||[]),...c.v.unknown])]}
-        else if(c.k==='links'){const ids=c.v.map(t=>{const num=tdyNum(t);return (/^no\.?\s*\d+$/i.test(t)||/^\d+$/.test(t))?num:byTitle[t]}).filter(x=>x&&x!==it.id);it.links=[...new Set([...(it.links||[]),...ids])]}
+        else if(c.k==='links'){const ids=c.v.map(t=>{const num=tdyNum(t);return (/^no\.?\s*\d+$/i.test(t)||/^\d+$/.test(t))?num:byTitle[t]}).filter(x=>x&&x!==it.id&&byId.has(x));it.links=[...new Set([...(it.links||[]),...ids])]}
         else if(c.k.startsWith('ex:')){it.ex={...(it.ex||{}),[c.k.slice(3)]:c.v}}
       });
+      if(it.notes&&it.notes.length){it.notes.forEach(n=>{const f=nf(n),txt=f==='body'?it.body:f==='sum'?it.sum:(it.ex||{})[f.slice(3)];if(typeof txt!=='string')return;const p=txt.indexOf(n.q);if(p>=0){n.s=p;n.e=p+n.q.length}})}
       it.ed=at;
       it.hist.push({by:S.me,at,w:'按编号批量更新了'+[...new Set(labels)].join('、')});
     });

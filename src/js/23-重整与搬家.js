@@ -45,7 +45,7 @@ function moveItemsSheet(rawIts){
     `<p class="small" style="margin:0">保留原编号、附件、留言、划线备注、关联链接和案件归属，只改变所在栏目。</p>
      <label>目标栏目<select id="mvSec">${SECS.map(s=>`<option value="${s.id}"${s.id===defaultSec?' selected':''}>${esc(s.n)}${s.id===sameSec?'（当前）':''}</option>`).join('')}</select></label>
      <label class="chk"><input type="checkbox" id="mvKeep" checked>把目标栏目用不到的旧专属字段内容附到正文末尾（保留信息不丢失；文件夹路径不写入正文）</label>
-     ${hasPriv.length?`<div class="note" style="color:var(--acc)">注意：选中条目里有 ${hasPriv.length} 条包含「私人联系方式」。搬出「联系人和组织」时，私人联系方式绝不会写入正文。</div>`:''}
+     ${hasPriv.length?`<div class="note" style="color:var(--acc)">注意：选中条目里有 ${hasPriv.length} 条包含「私人联系方式」。搬出「联系人和组织」会清空该条的私人联系方式（每日备份里仍有留底），且绝不会写入正文。</div>`:''}
      <div class="small" style="white-space:pre-wrap;max-height:180px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:8px">${its.slice(0,30).map(i=>`· No.${String(i.id).padStart(4,'0')} [${esc((SEC[i.sec]||{n:i.sec}).n)}] ${esc(i.title)}`).join('\n')}${its.length>30?`\n……还有 ${its.length-30} 条`:''}</div>`,
     `<button type="button" class="btn ghost" id="mvNo">取消</button><button type="button" class="btn acc" id="mvGo">确认移动</button>`);
   $('mvNo').onclick=close;
@@ -91,9 +91,13 @@ const UPD_HEADS={'标题':'title','一句话摘要':'sum','详细内容':'body',
 async function batchUpdRead(file){
   await loadScript('vendor/xlsx.full.min.js');
   const wb=xlDates(XLSX.read(await file.arrayBuffer(),{type:'array',cellNF:true}));
-  const ws=wb.Sheets[wb.SheetNames[0]];
-  const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
-  const hi=a.findIndex(r=>r.map(x=>nfc(x).replace(/\*$/,'')).includes('编号'));
+  let a=null,hi=-1;
+  for(const sn of wb.SheetNames){
+    const ws=wb.Sheets[sn];if(!ws)continue;
+    const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
+    const idx=rows.findIndex(r=>r.map(x=>nfc(x).replace(/\*$/,'')).includes('编号'));
+    if(idx>=0){a=rows;hi=idx;break}
+  }
   if(hi<0)throw new Error('表里没找到「编号」列（支持 No.0165 或 165）');
   const H=a[hi].map(x=>nfc(x).replace(/\*$/,''));
   return a.slice(hi+1).map((r,k)=>{const o={};H.forEach((h,j)=>{if(h)o[h]=nfc(r[j])});o._ln=hi+k+2;return o}).filter(o=>o['编号']);
@@ -114,7 +118,7 @@ function batchUpdPlan(rows){
         else if(k==='tags'||k==='rmTags'||k==='cols')changes.push({k,h,v:splitL(raw)});
         else if(k==='cases')changes.push({k,h,v:matchCases(raw)});
         else if(k==='links')changes.push({k,h,v:splitL(raw)});
-        else if(exKeys.has(k))changes.push({k:'ex:'+k,h,v:k==='due'?ymd(raw):raw});
+        else if(exKeys.has(k)){if(k==='due'){const d=ymd(raw);if(d)changes.push({k:'ex:due',h,v:d})}else changes.push({k:'ex:'+k,h,v:raw})}
       }
       if(!changes.length)block.push('这一行没有可更新的非空列');
     }
@@ -131,7 +135,7 @@ function batchUpdPreview(plan){
   $('shB').onchange=e=>{const t=e.target;if(t.dataset&&t.dataset.bupk!==undefined){const p=plan[+t.dataset.bupk];if(p)p.chk=t.checked;const c=plan.filter(x=>x.chk).length,b=$('bupGo');if(b){b.disabled=!c;b.textContent=`更新勾上的 ${c} 条`}}};
   $('bupGo').onclick=()=>{
     const picked=plan.filter(p=>p.chk&&!p.block.length);if(!picked.length)return;
-    const at=nowStr();const byTitle={};seen().forEach(i=>{byTitle[i.title]=i.id});
+    const at=nowStr();const live=seen(),byTitle={},byId=new Set();live.forEach(i=>{byTitle[i.title]=i.id;byId.add(i.id)});
     picked.forEach(({it,changes})=>{
       const labels=[];
       changes.forEach(c=>{
@@ -144,9 +148,10 @@ function batchUpdPreview(plan){
         else if(c.k==='rmTags'){it.tags=(it.tags||[]).filter(t=>!c.v.includes(t))}
         else if(c.k==='cols'){it.cols=[...new Set([...(it.cols||[]),...c.v])];c.v.forEach(x=>{if(!S.colList.includes(x))S.colList.push(x)})}
         else if(c.k==='cases'){if(c.v.ids.length)it.ex={...(it.ex||{}),cases:[...new Set([...((it.ex&&it.ex.cases)||[]),...c.v.ids])]};if(c.v.unknown.length)it.tags=[...new Set([...(it.tags||[]),...c.v.unknown])]}
-        else if(c.k==='links'){const ids=c.v.map(t=>{const num=tdyNum(t);return (/^no\.?\s*\d+$/i.test(t)||/^\d+$/.test(t))?num:byTitle[t]}).filter(x=>x&&x!==it.id);it.links=[...new Set([...(it.links||[]),...ids])]}
+        else if(c.k==='links'){const ids=c.v.map(t=>{const num=tdyNum(t);return (/^no\.?\s*\d+$/i.test(t)||/^\d+$/.test(t))?num:byTitle[t]}).filter(x=>x&&x!==it.id&&byId.has(x));it.links=[...new Set([...(it.links||[]),...ids])]}
         else if(c.k.startsWith('ex:')){it.ex={...(it.ex||{}),[c.k.slice(3)]:c.v}}
       });
+      if(it.notes&&it.notes.length){it.notes.forEach(n=>{const f=nf(n),txt=f==='body'?it.body:f==='sum'?it.sum:(it.ex||{})[f.slice(3)];if(typeof txt!=='string')return;const p=txt.indexOf(n.q);if(p>=0){n.s=p;n.e=p+n.q.length}})}
       it.ed=at;
       it.hist.push({by:S.me,at,w:'按编号批量更新了'+[...new Set(labels)].join('、')});
     });

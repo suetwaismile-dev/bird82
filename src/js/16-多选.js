@@ -18,7 +18,7 @@ function selPaint(){if(typeof document==='undefined')return;document.body.classL
 function mbarDraw(){if(typeof document==='undefined')return;let bar=document.getElementById('mbar');
   if(!S.selMode||!member()){if(bar)bar.remove();return}
   if(!bar){bar=document.createElement('div');bar.id='mbar';bar.setAttribute('role','toolbar');bar.setAttribute('aria-label','多选');document.body.appendChild(bar)}
-  const ids=selIds(),here=SEC[S.page]?ids.filter(id=>find(id).sec===S.page).length:0,secs=new Set(ids.map(id=>find(id).sec)).size;
+  const ids=selIds(),here=SEC[S.page]?ids.filter(id=>inSec(find(id),S.page)).length:0,secs=new Set(ids.map(id=>find(id).sec)).size;
   bar.innerHTML=`<div class="mb-n"><b>已选 ${ids.length} 条</b>${ids.length&&secs>1?`<span class="small">来自 ${secs} 个栏目</span>`:SEC[S.page]&&ids.length>here?`<span class="small">其中 ${ids.length-here} 条在别的栏目</span>`:`<span class="small">点卡片选上或取消，换栏目也能接着选</span>`}</div>
   <div class="mb-b">${SEC[S.page]?`<button type="button" data-mb="all">${(()=>{const l=filtered(S.page);return l.length&&l.every(i=>S.sel[i.id])?'取消本页':'全选本页（'+l.length+'）'})()}</button>`:''}
   <button type="button" data-mb="exp"${ids.length?'':' disabled'}>导出</button><button type="button" data-mb="rep"${ids.length?'':' disabled'}>生成报告</button>${ADMIN.includes(S.me)?`<button type="button" data-mb="mv"${ids.length?'':' disabled'}>移到栏目</button>`:''}<button type="button" data-mb="del" class="mb-del"${ids.length?'':' disabled'}>删除</button>
