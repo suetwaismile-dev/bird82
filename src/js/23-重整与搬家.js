@@ -142,14 +142,14 @@ function batchUpdPreview(plan){
         labels.push(c.h);
         if(c.k==='title')it.title=c.v.slice(0,300);
         else if(['sum','body','src','place','topic','d1','d2'].includes(c.k)){
-          it[c.k]=c.v;
+          it[c.k]=c.k==='body'?c.v.replace(/\r\n?/g,'\n'):c.v;
           if(c.k==='body'&&c.v.length>80&&(it.tags||[]).includes('待补原文'))it.tags=it.tags.filter(t=>t!=='待补原文');
         }else if(c.k==='tags'){it.tags=[...new Set([...(it.tags||[]),...c.v])]}
         else if(c.k==='rmTags'){it.tags=(it.tags||[]).filter(t=>!c.v.includes(t))}
         else if(c.k==='cols'){it.cols=[...new Set([...(it.cols||[]),...c.v])];c.v.forEach(x=>{if(!S.colList.includes(x))S.colList.push(x)})}
         else if(c.k==='cases'){if(c.v.ids.length)it.ex={...(it.ex||{}),cases:[...new Set([...((it.ex&&it.ex.cases)||[]),...c.v.ids])]};if(c.v.unknown.length)it.tags=[...new Set([...(it.tags||[]),...c.v.unknown])]}
         else if(c.k==='links'){const ids=c.v.map(t=>{const num=tdyNum(t);return (/^no\.?\s*\d+$/i.test(t)||/^\d+$/.test(t))?num:byTitle[t]}).filter(x=>x&&x!==it.id&&byId.has(x));it.links=[...new Set([...(it.links||[]),...ids])]}
-        else if(c.k.startsWith('ex:')){it.ex={...(it.ex||{}),[c.k.slice(3)]:c.v}}
+        else if(c.k.startsWith('ex:')){const ek=c.k.slice(3);it.ex={...(it.ex||{}),[ek]:c.v};if(it.sec==='timeline'&&(ek==='species'||ek==='count'))delete it.ex.sp}
       });
       if(it.notes&&it.notes.length){it.notes.forEach(n=>{const f=nf(n),txt=f==='body'?it.body:f==='sum'?it.sum:(it.ex||{})[f.slice(3)];if(typeof txt!=='string')return;const p=txt.indexOf(n.q);if(p>=0){n.s=p;n.e=p+n.q.length}})}
       it.ed=at;

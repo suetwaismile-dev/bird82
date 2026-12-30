@@ -2230,7 +2230,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-30 11:00（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-30 11:05（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -3757,14 +3757,14 @@ function batchUpdPreview(plan){
         labels.push(c.h);
         if(c.k==='title')it.title=c.v.slice(0,300);
         else if(['sum','body','src','place','topic','d1','d2'].includes(c.k)){
-          it[c.k]=c.v;
+          it[c.k]=c.k==='body'?c.v.replace(/\r\n?/g,'\n'):c.v;
           if(c.k==='body'&&c.v.length>80&&(it.tags||[]).includes('待补原文'))it.tags=it.tags.filter(t=>t!=='待补原文');
         }else if(c.k==='tags'){it.tags=[...new Set([...(it.tags||[]),...c.v])]}
         else if(c.k==='rmTags'){it.tags=(it.tags||[]).filter(t=>!c.v.includes(t))}
         else if(c.k==='cols'){it.cols=[...new Set([...(it.cols||[]),...c.v])];c.v.forEach(x=>{if(!S.colList.includes(x))S.colList.push(x)})}
         else if(c.k==='cases'){if(c.v.ids.length)it.ex={...(it.ex||{}),cases:[...new Set([...((it.ex&&it.ex.cases)||[]),...c.v.ids])]};if(c.v.unknown.length)it.tags=[...new Set([...(it.tags||[]),...c.v.unknown])]}
         else if(c.k==='links'){const ids=c.v.map(t=>{const num=tdyNum(t);return (/^no\.?\s*\d+$/i.test(t)||/^\d+$/.test(t))?num:byTitle[t]}).filter(x=>x&&x!==it.id&&byId.has(x));it.links=[...new Set([...(it.links||[]),...ids])]}
-        else if(c.k.startsWith('ex:')){it.ex={...(it.ex||{}),[c.k.slice(3)]:c.v}}
+        else if(c.k.startsWith('ex:')){const ek=c.k.slice(3);it.ex={...(it.ex||{}),[ek]:c.v};if(it.sec==='timeline'&&(ek==='species'||ek==='count'))delete it.ex.sp}
       });
       if(it.notes&&it.notes.length){it.notes.forEach(n=>{const f=nf(n),txt=f==='body'?it.body:f==='sum'?it.sum:(it.ex||{})[f.slice(3)];if(typeof txt!=='string')return;const p=txt.indexOf(n.q);if(p>=0){n.s=p;n.e=p+n.q.length}})}
       it.ed=at;
