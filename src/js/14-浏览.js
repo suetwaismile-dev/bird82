@@ -206,7 +206,9 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   const plist=fxApply(list,'place'),pc={},pr={};
   plist.forEach(i=>{const p=plc(i);if(!p)return;pc[p]=(pc[p]||0)+1;const rs=(i.tags||[]).filter(t=>tagGroup(t)==='地域').map(geoRank);const m=rs.length?Math.min.apply(null,rs):999;if(pr[p]==null||m<pr[p])pr[p]=m});
   const pall=Object.keys(pc).sort((x,y)=>(pr[x]-pr[y])||(pc[y]-pc[x])||x.localeCompare(y,'zh'));
-  if(pall.length){
+  /* 国内外案例：案例本身已有「地区」字段，地点多为整省/整国/多家，不再设地点筛选块（想恢复把它从 NO_PLACE_FX 里去掉） */
+  const NO_PLACE_FX=['cases'];
+  if(pall.length&&!NO_PLACE_FX.includes(sec)){
     const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
     const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
     const pgOrder=['上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
