@@ -95,23 +95,30 @@ async function batchUpdRead(file){
   for(const sn of wb.SheetNames){
     const ws=wb.Sheets[sn];if(!ws)continue;
     const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
-    const idx=rows.findIndex(r=>r.map(x=>nfc(x).replace(/\*$/,'')).includes('编号'));
+    const idx=rows.findIndex(r=>{const h=r.map(x=>nfc(x).replace(/\*$/,''));return h.includes('编号')||h.includes('标题')});
     if(idx>=0){a=rows;hi=idx;break}
   }
-  if(hi<0)throw new Error('表里没找到「编号」列（支持 No.0165 或 165）');
+  if(hi<0)throw new Error('表里没找到「编号」列（支持 No.0165 或 165），也没找到「标题」列');
   const H=a[hi].map(x=>nfc(x).replace(/\*$/,''));
-  return a.slice(hi+1).map((r,k)=>{const o={};H.forEach((h,j)=>{if(h)o[h]=nfc(r[j])});o._ln=hi+k+2;return o}).filter(o=>o['编号']);
+  return a.slice(hi+1).map((r,k)=>{const o={};H.forEach((h,j)=>{if(h)o[h]=nfc(r[j])});o._ln=hi+k+2;return o}).filter(o=>o['编号']||o['标题']);
 }
 function batchUpdPlan(rows){
   return rows.map(o=>{
-    const id=tdyNum(o['编号']),it=id?S.items.find(x=>x.id===id&&!x.del):null;
+    /* 先按编号找；没填编号（或编号没找到）时按「标题」在这一条上兜底找，标题要与站内完全一致 */
+    const id=tdyNum(o['编号']),ti=nfc(o['标题']||'');
+    let it=id?S.items.find(x=>x.id===id&&!x.del):null,by='id';
     const block=[],changes=[];
-    if(!id)block.push('编号格式不对');
-    else if(!it)block.push('找不到这条资料（或已在回收站）');
+    if(!it&&ti){const m=S.items.filter(x=>!x.del&&nfc(x.title)===ti);
+      if(m.length===1){it=m[0];by='title'}
+      else if(m.length>1)block.push('同标题有 '+m.length+' 条，请改用编号');
+      else if(!id)block.push('按标题没找到这条（标题要与站内完全一致）');
+    }
+    if(!it&&!block.length)block.push(id?'找不到这条资料（或已在回收站）':'编号格式不对');
     if(it){
       const exKeys=new Set(((SEC[it.sec]&&SEC[it.sec].ex)||[]).map(([k])=>k));
       for(const [h,raw] of Object.entries(o)){
         if(h==='编号'||h==='_ln'||!raw)continue;
+        if(h==='标题'&&by==='title')continue;/* 标题只是用来找条目，不当作“改标题” */
         const k=UPD_HEADS[h];if(!k)continue;
         if(['title','sum','body','src','place','topic'].includes(k))changes.push({k,h,v:raw});
         else if(k==='d1'||k==='d2'){const d=ymd(raw);if(d)changes.push({k,h,v:d})}
@@ -122,14 +129,14 @@ function batchUpdPlan(rows){
       }
       if(!changes.length)block.push('这一行没有可更新的非空列');
     }
-    return {id,it,o,block,changes,chk:!block.length};
+    return {id:it?it.id:(id||0),it,by,o,block,changes,chk:!block.length};
   });
 }
 function batchUpdPreview(plan){
   const n=plan.filter(p=>p.chk).length;
   sheet('批量更新旧条目预览',
     `<p class="small" style="margin:0 0 8px">只更新表里非空的列，空白列保持原样；如果更新了正文且原条带有「待补原文」标签，会自动移除「待补原文」。每次更新都会在数据库里留旧版本，随时可退回。</p>
-     <div class="tdyrows">${plan.map((p,k)=>`<label class="tdyrow${p.block.length?' bad':''}"><input type="checkbox" data-bupk="${k}"${p.chk?' checked':''}${p.block.length?' disabled':''}><span><b>${p.id?'No.'+String(p.id).padStart(4,'0'):'第 '+p.o._ln+' 行'}</b>${p.it?' · '+esc(p.it.title):''}<br><span class="small">${p.block.length?p.block.map(esc).join('；'):'将更新：'+p.changes.map(c=>esc(c.h)+(c.k==='body'?`（${c.v.length} 字）`:'')).join('、')}</span></span></label>`).join('')}</div>`,
+     <div class="tdyrows">${plan.map((p,k)=>`<label class="tdyrow${p.block.length?' bad':''}"><input type="checkbox" data-bupk="${k}"${p.chk?' checked':''}${p.block.length?' disabled':''}><span><b>${p.it?'No.'+String(p.it.id).padStart(4,'0'):'第 '+p.o._ln+' 行'}</b>${p.it?' · '+esc(p.it.title)+(p.by==='title'?'（按标题匹配）':''):''}<br><span class="small">${p.block.length?p.block.map(esc).join('；'):'将更新：'+p.changes.map(c=>esc(c.h)+(c.k==='body'?`（${c.v.length} 字）`:'')).join('、')}</span></span></label>`).join('')}</div>`,
     `<button type="button" class="btn ghost" id="bupNo">取消</button><button type="button" class="btn acc" id="bupGo"${n?'':' disabled'}>更新勾上的 ${n} 条</button>`);
   $('bupNo').onclick=close;
   $('shB').onchange=e=>{const t=e.target;if(t.dataset&&t.dataset.bupk!==undefined){const p=plan[+t.dataset.bupk];if(p)p.chk=t.checked;const c=plan.filter(x=>x.chk).length,b=$('bupGo');if(b){b.disabled=!c;b.textContent=`更新勾上的 ${c} 条`}}};
@@ -166,7 +173,7 @@ HOOK.backup.push(()=>{
   if(!ADMIN.includes(S.me))return '';
   return `<section class="place" style="margin-top:16px">
     <h2 style="margin:0">按编号批量更新旧条目（管理员）</h2>
-    <div class="small">适合给已有条目批量补原文（如 #165–#169 待补原文）、补摘要、加/删标签或补字段。准备一张带「编号」列的 Excel 或 CSV（只填要改的列，空白列不动），导入前可预览确认。</div>
+    <div class="small">适合给已有条目批量补原文（如 #165–#169 待补原文）、补摘要、加/删标签或补字段。准备一张带「编号」列的 Excel 或 CSV（只填要改的列，空白列不动），导入前可预览确认。忘了编号时可以用「标题」列代替（写和站里完全一样的标题，按标题匹配的那一行不会改标题本身）。</div>
     <div><label class="btn ghost" style="display:inline-flex;align-items:center">选更新表（.xlsx / .csv）<input type="file" id="bupIn" accept=".xlsx,.xls,.csv" hidden></label></div>
   </section>`;
 });
