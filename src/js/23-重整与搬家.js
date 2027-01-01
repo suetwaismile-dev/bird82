@@ -144,7 +144,7 @@ function batchUpdPreview(plan){
     $('bupGo').disabled=true;
     try{
     const at=nowStr();const live=seen(),byTitle={},byId=new Set();live.forEach(i=>{byTitle[i.title]=i.id;byId.add(i.id)});
-    picked.forEach(({it,changes_})=>{
+    picked.forEach(({it,changes:changes_})=>{
       const labels=[];
       /* 不管表里「标签」「移除标签」谁在前，都先删后加，免得把刚加上的又删掉 */
       const changes=[...changes_.filter(c=>c.k==='rmTags'),...changes_.filter(c=>c.k!=='rmTags')];
