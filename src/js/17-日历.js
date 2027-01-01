@@ -70,8 +70,14 @@ function parseRepeat(t){t=String(t||'').trim();const rules=[],unknown=[];if(!t)r
   return {rules:out,unknown:[...new Set(unknown)].filter(x=>!/^[\s\d:：（）()—-]*$/.test(x))}}
 /* 某条日历在一个日期范围里的所有日子：写明的日期（实线）+ 按规律算出来的（虚线） */
 function calOcc(it,from,to){const out=[];
-  if(it.d1){let a=it.d1,b=it.d2&&it.d2>=it.d1?it.d2:it.d1,n=0;while(a<=b&&n++<60){if(a>=from&&a<=to)out.push({ds:a,it,src:'set'});a=addDays(a,1)}}
-  const {rules}=parseRepeat(it.ex&&it.ex.repeat);if(!rules.length)return out;
+  const {rules}=parseRepeat(it.ex&&it.ex.repeat);
+  if(it.d1){
+    let a=it.d1,b=it.d2&&it.d2>=it.d1?it.d2:it.d1,n=0;
+    /* 写明了起止的一段日期：带重复规律（如「每月十五」）或跨度超过两周的，不是天天都有活动，
+       只算首、末两天，中间交给重复规律推算，免得一条“全年 12 场”在日历里天天出现 */
+    if(b>a&&(rules.length||(new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5>14)){[a,b].forEach(d=>{if(d>=from&&d<=to)out.push({ds:d,it,src:'set'})});a=b+1}
+    while(a<=b&&n++<60){if(a>=from&&a<=to)out.push({ds:a,it,src:'set'});a=addDays(a,1)}}
+  if(!rules.length)return out;
   const y1=+from.slice(0,4),y2=+to.slice(0,4);
   for(let y=y1-1;y<=y2;y++)for(const r of rules){let ds=[];
     if(r.k==='lun')ds=lunarToSolar(y,r.m,r.d);
