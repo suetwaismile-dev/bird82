@@ -187,8 +187,12 @@ async function snapPage(it,quiet){
   SNAPPING.add(it.id);if(!quiet)toast('正在存网页存档，可以先干别的');render();
   try{const r=await fnFetch(`${CFG.url}/functions/v1/files?snap=${it.id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url})});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||('存档失败 '+r.status));
-    const at=nowStr();it.snap={kind:'网页存档',at,a:j.a,n:j.n,title:j.title||'',url:j.url||url,text:j.text||''};
-    it.hist.push({by:S.me,at,w:it.snap&&it.hist.some(h=>h.w==='存了网页存档')?'重新存了网页存档':'存了网页存档'});queueSync();toast('网页存档存好了：'+(it.title||''))}
+    /* 存档要几秒；这期间刚保存的资料可能被同步/实时重绘换成了新对象，所以按编号找回当前那条再写，不然第一次存完会丢 */
+    const at=nowStr(),cur=(S.items||[]).find(x=>x.id===it.id)||null;
+    if(!cur){toast('这条资料已经被删了，网页存档没处放');return}
+    const again=cur.hist.some(h=>/存了网页存档/.test(String(h.w||'')));
+    cur.snap={kind:'网页存档',at,a:j.a,n:j.n,title:j.title||'',url:j.url||url,text:j.text||''};
+    cur.hist.push({by:S.me,at,w:again?'重新存了网页存档':'存了网页存档'});queueSync();toast('网页存档存好了：'+(cur.title||''))}
   catch(e){toast('网页存档没存上：'+(e.message||e)+'。可以把网页存成 PDF 或截图当附件')}
   finally{SNAPPING.delete(it.id);render()}}
 async function snapHTML(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?sv=${a}`);if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'读不到存档')}return await r.text()}
