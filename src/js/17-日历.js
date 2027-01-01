@@ -1,17 +1,67 @@
 /* ===== 放生日历：真正的月历（手机上按周看）、农历和常见放生日、重复规律自动算、图层、去年同期、导出到手机日历 =====
-   农历用浏览器自带的中国农历（Intl 的 chinese 历法），不用联网，也不用另外的工具 */
+   农历以内置的 1900–2100 数据表为准（不联网）；超出范围才退回浏览器自带的 Intl 农历 */
 const CN_NUM='〇一二三四五六七八九十';
 const LMON={'正':1,'一':1,'二':2,'三':3,'四':4,'五':5,'六':6,'七':7,'八':8,'九':9,'十':10,'冬':11,'十一':11,'腊':12,'十二':12};
 const LDAY=d=>d<=10?'初'+(d===10?'十':CN_NUM[d]):d<20?'十'+CN_NUM[d-10]:d===20?'二十':d<30?'廿'+CN_NUM[d-20]:'三十';
 const LMNAME=m=>['','正月','二月','三月','四月','五月','六月','七月','八月','九月','十月','冬月','腊月'][m];
+/* 农历数据表 1900–2100：每年一个数，低 4 位是闰几月，0x10000 是闰月大小（1=30天），
+   0x8000…0x10 依次是正月到腊月的大小（1=30天）。通用的权威农历数据，
+   比浏览器自带的 Intl 农历准（Intl 在 2027 年把正月初一算到 2 月 7 日，实际是 2 月 6 日）。 */
+const LUNAR_INFO=[
+  0x4bd8,0x4ae0,0xa570,0x54d5,0xd260,0xd950,0x16554,0x56a0,0x9ad0,0x55d2,0x4ae0,0xa5b6,
+  0xa4d0,0xd250,0x1d255,0xb540,0xd6a0,0xada2,0x95b0,0x14977,0x4970,0xa4b0,0xb4b5,0x6a50,
+  0x6d40,0x1ab54,0x2b60,0x9570,0x52f2,0x4970,0x6566,0xd4a0,0xea50,0x6e95,0x5ad0,0x2b60,
+  0x186e3,0x92e0,0x1c8d7,0xc950,0xd4a0,0x1d8a6,0xb550,0x56a0,0x1a5b4,0x25d0,0x92d0,0xd2b2,
+  0xa950,0xb557,0x6ca0,0xb550,0x15355,0x4da0,0xa5b0,0x14573,0x52b0,0xa9a8,0xe950,0x6aa0,
+  0xaea6,0xab50,0x4b60,0xaae4,0xa570,0x5260,0xf263,0xd950,0x5b57,0x56a0,0x96d0,0x4dd5,
+  0x4ad0,0xa4d0,0xd4d4,0xd250,0xd558,0xb540,0xb6a0,0x195a6,0x95b0,0x49b0,0xa974,0xa4b0,
+  0xb27a,0x6a50,0x6d40,0xaf46,0xab60,0x9570,0x4af5,0x4970,0x64b0,0x74a3,0xea50,0x6b58,
+  0x5ac0,0xab60,0x96d5,0x92e0,0xc960,0xd954,0xd4a0,0xda50,0x7552,0x56a0,0xabb7,0x25d0,
+  0x92d0,0xcab5,0xa950,0xb4a0,0xbaa4,0xad50,0x55d9,0x4ba0,0xa5b0,0x15176,0x52b0,0xa930,
+  0x7954,0x6aa0,0xad50,0x5b52,0x4b60,0xa6e6,0xa4e0,0xd260,0xea65,0xd530,0x5aa0,0x76a3,
+  0x96d0,0x4afb,0x4ad0,0xa4d0,0x1d0b6,0xd250,0xd520,0xdd45,0xb5a0,0x56d0,0x55b2,0x49b0,
+  0xa577,0xa4b0,0xaa50,0x1b255,0x6d20,0xada0,0x14b63,0x9370,0x49f8,0x4970,0x64b0,0x168a6,
+  0xea50,0x6b20,0x1a6c4,0xaae0,0x92e0,0xd2e3,0xc960,0xd557,0xd4a0,0xda50,0x5d55,0x56a0,
+  0xa6d0,0x55d4,0x52d0,0xa9b8,0xa950,0xb4a0,0xb6a6,0xad50,0x55a0,0xaba4,0xa5b0,0x52b0,
+  0xb273,0x6930,0x7337,0x6aa0,0xad50,0x14b55,0x4b60,0xa570,0x54e4,0xd160,0xe968,0xd520,
+  0xdaa0,0x16aa6,0x56d0,0x4ae0,0xa9d4,0xa4d0,0xd150,0xf252,0xd520
+];
+const LUNAR_BASE=1900;
+const lLeapMonth=y=>LUNAR_INFO[y-LUNAR_BASE]&0xf;
+const lLeapDays=y=>{const v=LUNAR_INFO[y-LUNAR_BASE];return (v&0xf)?(v&0x10000?30:29):0};
+const lMonthDays=(y,m)=>(LUNAR_INFO[y-LUNAR_BASE]&(0x10000>>m))?30:29;
+const lYearDays=y=>{const v=LUNAR_INFO[y-LUNAR_BASE];let s=348;for(let f=0x8000;f>0x8;f>>=1)if(v&f)s++;return s+lLeapDays(y)};
+/* 公历（y,m,d，都是数字）→ 农历 {y,m,d,leap}；超出 1900–2100 返回 null */
+function solarToLunar(y,m,d){
+  if(y<1900||y>2100)return null;
+  let offset=Math.round((Date.UTC(y,m-1,d)-Date.UTC(1900,0,31))/864e5);
+  if(offset<0)return null;
+  let i,temp=0;
+  for(i=1900;i<2101&&offset>0;i++){temp=lYearDays(i);offset-=temp}
+  if(offset<0){offset+=temp;i--}
+  const lY=i,leap=lLeapMonth(lY);let isLeap=false;temp=0;
+  for(i=1;i<13&&offset>0;i++){
+    if(leap>0&&i===leap+1&&!isLeap){--i;isLeap=true;temp=lLeapDays(lY)}
+    else{temp=lMonthDays(lY,i)}
+    if(isLeap&&i===leap+1)isLeap=false;
+    offset-=temp;
+  }
+  if(offset===0&&leap>0&&i===leap+1){if(isLeap){isLeap=false}else{isLeap=true;--i}}
+  if(offset<0){offset+=temp;--i}
+  return {y:lY,m:i,d:offset+1,leap:isLeap};
+}
 let LFMT=null;try{LFMT=new Intl.DateTimeFormat('zh-CN-u-ca-chinese',{year:'numeric',month:'numeric',day:'numeric',timeZone:'Asia/Shanghai'})}catch(e){LFMT=null}
 const LCACHE={};
-/* 公历日期（2026-05-24）→ 农历 {m:4, d:8, leap:false} */
-function lunarOf(ds){if(LCACHE[ds])return LCACHE[ds];if(!LFMT)return null;
-  let p;try{p=LFMT.formatToParts(new Date(ds+'T12:00:00+08:00'))}catch(e){return null}
-  const mp=(p.find(x=>x.type==='month')||{}).value||'',dp=+((p.find(x=>x.type==='day')||{}).value||0);
-  const leap=/闰/.test(mp);let mm=mp.replace(/闰|月/g,'');let m=/^\d+$/.test(mm)?+mm:LMON[mm]||0;
-  const r={m,d:dp,leap};LCACHE[ds]=r;return r}
+/* 公历日期（2026-05-24）→ 农历 {m:4, d:8, leap:false}；优先查内置表，超出 1900–2100 才用 Intl */
+function lunarOf(ds){if(LCACHE[ds])return LCACHE[ds];
+  const p=ds.split('-');let r=null;
+  if(p.length===3){const t=solarToLunar(+p[0],+p[1],+p[2]);if(t)r={m:t.m,d:t.d,leap:t.leap}}
+  if(!r){if(!LFMT)return null;
+    let q;try{q=LFMT.formatToParts(new Date(ds+'T12:00:00+08:00'))}catch(e){return null}
+    const mp=(q.find(x=>x.type==='month')||{}).value||'',dp=+((q.find(x=>x.type==='day')||{}).value||0);
+    const leap=/闰/.test(mp);let mm=mp.replace(/闰|月/g,'');let m=/^\d+$/.test(mm)?+mm:LMON[mm]||0;
+    r={m,d:dp,leap}}
+  LCACHE[ds]=r;return r}
 const ymdOf=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const addDays=(ds,n)=>{const d=new Date(ds+'T12:00:00');d.setDate(d.getDate()+n);return ymdOf(d)};
 /* 某一年里所有日期的农历，按“月-日”找公历日期（只认非闰月） */
@@ -109,7 +159,7 @@ const festOf=ds=>{const l=lunarOf(ds);if(!l||l.leap)return '';const nx=lunarOf(a
 
 /* 接下来最近的一场（写明的和推算的都算） */
 function calNext(){const t=today(),ev=seen().filter(i=>i.sec==='calendar').flatMap(i=>calOcc(i,t,addDays(t,120))).sort((a,b)=>a.ds.localeCompare(b.ds));if(!ev.length)return '';const e=ev[0],d=Math.round((new Date(e.ds+'T12:00:00')-new Date(t+'T12:00:00'))/864e5);
-  return `<div class="rank"><div class="sec">接下来最近的一场</div><div><button class="exp" data-cday="${e.ds}" style="font-size:inherit;text-align:left"><b>${esc(e.it.title)}</b>，${esc(e.ds)}${e.src==='calc'?'（推算）':''}</button>，<span class="days">${d?'还有 '+d+' 天':'就是今天'}</span></div></div>`}
+  return `<div class="calnext"><button type="button" class="calnext-b" data-cday="${e.ds}" title="点开看这一天"><span class="cn-k">最近一场</span><span class="cn-t">${esc(e.it.title)}</span><span class="cn-d">${esc(e.ds.slice(5).replace('-','/'))}${e.src==='calc'?' 推算':''}</span><span class="cn-n${d===0?' today':''}">${d===0?'今天':d===1?'明天':'还有 '+d+' 天'}</span></button></div>`}
 /* 一天的详情 */
 function calDay(ds){const ev=calEvents(ds,ds),l=lunarOf(ds),ly=lastYearHits(ds),f=festOf(ds);
   const row=e=>{const it=e.it,L=e.L;
@@ -130,22 +180,23 @@ function calView(){if(!LFMT)return '<div class="note">这个浏览器算不了�
   else{const d=new Date(base+'T12:00:00'),wd=(d.getDay()+6)%7;from=addDays(base,-wd);to=addDays(from,6);title=`${+from.slice(5,7)}月${+from.slice(8)}日 — ${+to.slice(5,7)}月${+to.slice(8)}日`}
   const ev=calEvents(mode==='month'?addDays(from,-7):from,mode==='month'?addDays(to,7):to),by={};ev.forEach(e=>(by[e.ds]||(by[e.ds]=[])).push(e));
   const unk=seen().filter(i=>i.sec==='calendar'&&i.ex&&i.ex.repeat).map(i=>[i,parseRepeat(i.ex.repeat)]).filter(([i,p])=>p.unknown.length);
-  const cell=ds=>{const l=lunarOf(ds),f=festOf(ds),es=by[ds]||[],ly=calOn('ly')?lastYearHits(ds).length:0,out=ds.slice(0,7)!==from.slice(0,7)&&mode==='month';
+  const cell=ds=>{const l=lunarOf(ds),f=festOf(ds),es=by[ds]||[],ly=calOn('ly')?lastYearHits(ds).length:0,out=ds.slice(0,7)!==from.slice(0,7)&&mode==='month',big=!!f&&!['初一','十五'].includes(f);
     const lab=l?(l.d===1?(l.leap?'闰':'')+LMNAME(l.m):LDAY(l.d)):'';
-    return `<button type="button" class="cd${ds===t?' today':''}${out?' out':''}${f?' fest':''}" data-cday="${ds}" aria-label="${ds}${es.length?'，'+es.length+' 项':''}">
-      <span class="cdn">${+ds.slice(8)}</span><span class="cdl">${esc(f||lab)}</span>${ly?`<span class="cly" title="去年同期有放生记录">去年 ${ly}</span>`:''}
-      <span class="cde">${es.slice(0,mode==='month'?3:20).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}</i>`).join('')}${es.length>(mode==='month'?3:20)?`<i class="ev more">还有 ${es.length-(mode==='month'?3:20)} 项</i>`:''}</span></button>`};
+    const cap=mode==='month'?3:20;
+    return `<button type="button" class="cd${ds===t?' today':''}${out?' out':''}${f?' fest':''}${big?' big':''}" data-cday="${ds}" aria-label="${ds}${f?'，'+esc(f):''}${es.length?'，'+es.length+' 项':''}">
+      <span class="cdtop"><span class="cdn">${+ds.slice(8)}</span>${ds===t?'<em class="cdtoday">今天</em>':''}${ly?`<em class="cly" title="去年同期有放生记录">去年 ${ly}</em>`:''}</span><span class="cdl" title="${esc(f||lab)}">${esc(f||lab)}</span>
+      <span class="cde">${es.slice(0,cap).map(e=>`<i class="ev ev-${e.L}${e.src==='calc'?' calc':''}" title="${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}${e.src==='calc'?'（推算）':''}">${esc(e.L==='cal'?((e.it.ex&&e.it.ex.site)||e.it.title):e.it.title)}</i>`).join('')}${es.length>cap?`<i class="ev more">还有 ${es.length-cap} 项</i>`:''}</span></button>`};
   let grid='';
   if(mode==='month'){const d0=new Date(from+'T12:00:00'),wd=(d0.getDay()+6)%7;let ds=addDays(from,-wd);const cells=[];do{cells.push(ds);ds=addDays(ds,1)}while(ds<=to||cells.length%7);grid=`<div class="cgrid">${['一','二','三','四','五','六','日'].map(w=>`<div class="cw">${w}</div>`).join('')}${cells.map(cell).join('')}</div>`}
   else{const cells=[];for(let k=0;k<7;k++)cells.push(addDays(from,k));grid=`<div class="cweek">${cells.map(ds=>`<div class="cwrow"><div class="cwd">周${'一二三四五六日'[(new Date(ds+'T12:00:00').getDay()+6)%7]}<b>${+ds.slice(5,7)}/${+ds.slice(8)}</b></div>${cell(ds)}</div>`).join('')}</div>`}
-  return `<div class="calbox">
-    <div class="calbar"><button type="button" class="btn ghost" data-cnav="-1" aria-label="上一${mode==='month'?'个月':'周'}">‹</button><b>${title}</b><button type="button" class="btn ghost" data-cnav="1" aria-label="下一${mode==='month'?'个月':'周'}">›</button>
-      <button type="button" class="btn ghost" data-cnav="0">今天</button><span class="ac-sp"></span>
-      <div class="chips" style="margin:0"><button type="button" data-cmode="month" aria-pressed="${mode==='month'}">月</button><button type="button" data-cmode="week" aria-pressed="${mode==='week'}">周</button></div></div>
-    <div class="chips" style="margin:6px 0">${Object.entries(CAL_L).map(([k,[n]])=>`<button type="button" data-clay="${k}" aria-pressed="${calOn(k)}"><i class="dotl ev-${k}"></i>${n}</button>`).join('')}<button type="button" data-clay="ly" aria-pressed="${calOn('ly')}">去年同期</button></div>
+  return `<div class="calbox${mode==='week'?' weekmode':''}">
+    <div class="calbar"><button type="button" class="btn ghost calnav" data-cnav="-1" aria-label="上一${mode==='month'?'个月':'周'}">‹</button><b>${title}</b><button type="button" class="btn ghost calnav" data-cnav="1" aria-label="下一${mode==='month'?'个月':'周'}">›</button>
+      <button type="button" class="btn ghost caltoday" data-cnav="0">今天</button><span class="ac-sp"></span>
+      <div class="chips calmode" style="margin:0"><button type="button" data-cmode="month" aria-pressed="${mode==='month'}">月</button><button type="button" data-cmode="week" aria-pressed="${mode==='week'}">周</button></div></div>
+    <div class="chips calleg">${Object.entries(CAL_L).map(([k,[n]])=>`<button type="button" data-clay="${k}" aria-pressed="${calOn(k)}"><i class="dotl ev-${k}"></i>${n}</button>`).join('')}<button type="button" data-clay="ly" aria-pressed="${calOn('ly')}">去年同期</button></div>
     ${grid}
-    <p class="small" style="margin:6px 0">实线是写明了日期的；虚线是按“重复规律”推算的，去之前最好再确认。每格下面是农历，常见放生日（初一、十五、佛诞、观音诞等）会标出来。点一天看详情。</p>
-    <div class="chips" style="margin:0 0 10px"><button type="button" class="btn ghost" data-ics="1">导出到手机日历（.ics）</button></div>
+    <p class="small calnote">实线＝写明的日期，虚线＝按重复规律推算（去之前最好再确认）。点一天看详情。</p>
+    <div class="chips calics"><button type="button" class="btn ghost" data-ics="1">导出到手机日历（.ics）</button></div>
     ${unk.length?`<details class="fold"${S.calUnk?' open':''} id="calUnk"><summary>有 ${unk.length} 条的重复规律有一部分算不出日子（比如水陆法会、日期见公告），要手填</summary><div class="fkids">${unk.map(([i,p])=>`<div class="place"><b>${esc(i.title)}</b><div class="small">算不出来的部分：${p.unknown.map(esc).join('、')}${p.rules.length?`；算得出来的：${p.rules.map(r=>esc(r.name)).join('、')}`:''}</div><div class="chips" style="margin-top:4px"><button type="button" data-edit="${i.id}">填日期</button></div></div>`).join('')}</div></details>`:''}
   </div>`}
 if(typeof document!=='undefined'){

@@ -148,7 +148,7 @@ function modPage(m){
     if(S.msub==='calendar'&&typeof calView==='function')calBox=(typeof calNext==='function'?calNext():'')+calView();
   }
   const btnTog=(attr,on,label,n)=>`<button type="button" class="mtog" ${attr}="1" aria-pressed="${on}">${label} <span class="small">${n}</span></button>`;
-  return `<div class="ph modph"><h1>${md.id}. ${esc(md.n)}</h1><p class="desc">${esc(md.d)}</p></div>
+  return `<div class="ph modph${m===6&&S.msub==='calendar'?' calph':''}"><h1>${md.id}. ${esc(md.n)}</h1><p class="desc">${esc(md.d)}</p></div>
   <div class="modbar"><div class="chips modtabs">${MODS.map(x=>`<button type="button" data-p="mod${x.id}" aria-pressed="${x.id===m}">${x.id}. ${esc(x.n)} <span class="small">${cnt[x.id]||0}</span></button>`).join('')}</div>
   <button type="button" class="btn ghost" data-view="sec" title="切回原来的 14 个栏目，所有操作和核对习惯都保留">原 14 栏目</button></div>
   ${subBar}

@@ -113,11 +113,12 @@ function secPage(sec){
   if(sec==='contacts')extra=ctTabs();
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
   if(sec==='calendar')extra=(typeof calView==='function'?calNext()+calView():'');
-  return `<div class="ph"><h1>${s.n}</h1><p class="desc">${s.d}</p><div class="zz">${s.z}</div>${member()?`<div style="margin-top:10px"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div>
+  return `<div class="ph${sec==='calendar'?' calph':''}"><h1>${s.n}</h1><p class="desc">${s.d}</p><div class="zz">${s.z}</div>${member()?`<div class="calpin" style="margin-top:10px"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div>
+  ${sec==='calendar'?extra:''}
   <div class="tools"><input class="grow" type="search" id="pq" placeholder="在「${s.n}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">${sec==='calendar'?'按日期（从近到远）':'最新发布'}</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
 </div>
-  ${filtersHTML(sec)}${extra}
+  ${filtersHTML(sec)}${sec==='calendar'?'':extra}
   ${sec==='timeline'&&S.stF?`<div class="stfbar" id="stHit"><span>只看${ST_N[S.stF.by]||''}「${esc(S.stF.k)}」的放生记录</span><button type="button" class="btn ghost" data-stfx="1">清除</button></div>`:''}
   <div class="selbar"><span>${list.length} 条</span><span class="qtogs"><button type="button" class="mtog" data-mcore="1" aria-pressed="${!!S.mcore}">只看核心 <span class="small">${coreN}</span></button><button type="button" class="mtog" data-m3d="1" aria-pressed="${!!S.m3d}">侦探室物证 <span class="small">${d3N}</span></button></span>${member()?`<button class="btn lineb" type="button" data-msel="1" title="手机上长按卡片标题也能进入多选">${S.selMode?'多选中':'多选'}</button>`:''}<button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
