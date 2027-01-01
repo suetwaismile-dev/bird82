@@ -418,12 +418,25 @@ function expSheet(){
   $('shB').onchange=e=>{const t=e.target;if(t.dataset.er){st.all=t.dataset.er==='all';draw()}if(t.dataset.ei){const id=+t.dataset.ei;t.checked?st.ids.add(id):st.ids.delete(id);draw()}};
   $('eNo').onclick=close;
   $('eGo').onclick=async()=>{const rows=st.all?list:list.filter(i=>st.ids.has(i.id));if(!rows.length){toast('先选至少一条');return}
-    $('eGo').disabled=true;try{await doExport(rows,sec,[...st.fm]);close();toast('导出好了：'+[...st.fm].join('、'))}catch(err){toast('导出失败：'+(err.message||err));$('eGo').disabled=false}};
+    $('eGo').disabled=true;try{const r=await doExport(rows,sec,[...st.fm]);close();toast('导出好了：'+[...st.fm].join('、')+(r&&r.zip?'（已合并成一个 zip）':''))}catch(err){toast('导出失败：'+(err.message||err));$('eGo').disabled=false}};
 }
 function dlSheet(it){
   sheet('下载附件',`<div class="small">《${esc(it.title)}》的附件，默认全选，不要的取消勾选。</div>${it.files.map((f,i)=>`<label class="ck"><input type="checkbox" data-dk="${i}" checked><span>${esc(f.name)} · ${KIND(f.name)} · ${esc(f.vers[0].s)}${f.cap?`<br><span class="small">${esc(f.cap)}</span>`:''}</span></label>`).join('')}`,
   `<button class="btn ghost" id="dkNo">取消</button><button class="btn acc" id="dkGo">下载所选（${it.files.length} 个）</button>`);
   const n=()=>$('shB').querySelectorAll('[data-dk]:checked').length;
   $('shB').onchange=()=>{$('dkGo').textContent='下载所选（'+n()+' 个）'};
-  $('dkNo').onclick=close;$('dkGo').onclick=async()=>{const pick=[...$('shB').querySelectorAll('[data-dk]:checked')].map(x=>it.files[+x.dataset.dk]);if(!pick.length){toast('至少选一个');return}close();for(const [k,f] of pick.entries()){toast(`下载中 ${k+1}/${pick.length}：${f.name}`);try{await downloadFile(f)}catch(err){toast(f.name+' 下载失败：'+(err.message||err))}}};
+  $('dkNo').onclick=close;$('dkGo').onclick=async()=>{const pick=[...$('shB').querySelectorAll('[data-dk]:checked')].map(x=>it.files[+x.dataset.dk]);if(!pick.length){toast('至少选一个');return}close();
+    if(pick.length===1){toast('下载中：'+pick[0].name);try{await downloadFile(pick[0])}catch(err){toast(pick[0].name+' 下载失败：'+(err.message||err))}return}
+    /* 多个附件打成一个 zip：连续触发多次下载只会有第一个成功 */
+    const tot=pick.reduce((a,f)=>a+(((f.vers[0]||{}).n)||0),0);
+    if(tot>600*1048576&&!confirm(`附件一共 ${size(tot)}，打包要下载很久，手机上可能会卡住。还要继续吗？`))return;
+    const files=[],bad=[],used=new Set();
+    for(const [k,f] of pick.entries()){toast(`打包 ${k+1}/${pick.length}：${f.name}`);
+      try{const b=await fileBlob(f);if(!b){bad.push(f.name);continue}
+        let nm=zipSafe(f.name),n=2;while(used.has(nm))nm=nm.replace(/(\.[^./]*)?$/,'_'+n+++'$1');used.add(nm);
+        files.push([nm,new Uint8Array(await b.arrayBuffer())])}catch(err){bad.push(f.name+'：'+(err.message||err))}}
+    if(!files.length){toast('这几个附件都没法打包下载');return}
+    if(bad.length)files.push(['没打包进来的附件.txt','这些附件没打包进来，可以在 app 里单独下载：\r\n'+bad.join('\r\n')]);
+    saveBlob(`附件-${today()}.zip`,zipBin(files));
+    toast(`下载好了：${pick.length-bad.length} 个附件打成一个 zip`+(bad.length?`，${bad.length} 个没打包（zip 里有说明）`:''))};
 }

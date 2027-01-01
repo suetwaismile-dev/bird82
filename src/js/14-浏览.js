@@ -217,13 +217,18 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
     const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
     const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
     const pgOrder=['全国','上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
+    /* 已选地点若被别的筛选挤出候选，也要留着显示，不然看不见就取消不了 */
+    const shownP=new Set(Object.values(pg).flat()),lostP=[...new Set(psel)].filter(p=>p&&!shownP.has(p));
     const prows=pgOrder.map(r=>{const all=pg[r],open=!!openP[r],show=[...new Set([...(open?all:all.slice(0,PLIM)),...all.filter(p=>psel.includes(p))])];
-      return `<div class="fxsub">${multi?`<div class="fxsubh">${r}</div>`:''}<div class="chips" style="margin:0">${show.map(p=>fxChip('place',p,placeLabel(p,selRegions),pc[p]||0)).join('')}${all.length>PLIM?`<button type="button" class="exp" data-fxmore="P:${r}">${open?'收起':'展开 +'+(all.length-PLIM)}</button>`:''}</div></div>`}).join('');
+      return `<div class="fxsub">${multi?`<div class="fxsubh">${r}</div>`:''}<div class="chips" style="margin:0">${show.map(p=>fxChip('place',p,placeLabel(p,selRegions),pc[p]||0)).join('')}${all.length>PLIM?`<button type="button" class="exp" data-fxmore="P:${r}">${open?'收起':'展开 +'+(all.length-PLIM)}</button>`:''}</div></div>`}).join('')
+      +(lostP.length?`<div class="fxsub"><div class="fxsubh">已选地点（当前筛选下没有匹配）</div><div class="chips" style="margin:0">${lostP.map(p=>fxChip('place',p,placeLabel(p,selRegions),0)).join('')}</div></div>`:'');
     out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div style="margin-bottom:10px">${prows}</div>`)}
   return out.join('')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
   if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):(S.fxOpenP||(S.fxOpenP={}));o[k]=!o[k];S.fopen=true;render();return}
   const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
+  /* 点了地域标签，地点候选整批换了一批：清掉之前选的地点筛选，免得地点块隐藏后还在悄悄过滤 */
+  if(k==='tag'&&tagBase(v)==='地域'){delete F.place;S.place=''}
   if(k==='place'&&S.place===v){S.place='';o[v]=-1}else if(!o[v])o[v]=1;else if(o[v]>0)o[v]=-1;else delete o[v];
   S.fopen=true;render()},true);
 

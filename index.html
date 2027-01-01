@@ -1270,14 +1270,27 @@ function expSheet(){
   $('shB').onchange=e=>{const t=e.target;if(t.dataset.er){st.all=t.dataset.er==='all';draw()}if(t.dataset.ei){const id=+t.dataset.ei;t.checked?st.ids.add(id):st.ids.delete(id);draw()}};
   $('eNo').onclick=close;
   $('eGo').onclick=async()=>{const rows=st.all?list:list.filter(i=>st.ids.has(i.id));if(!rows.length){toast('先选至少一条');return}
-    $('eGo').disabled=true;try{await doExport(rows,sec,[...st.fm]);close();toast('导出好了：'+[...st.fm].join('、'))}catch(err){toast('导出失败：'+(err.message||err));$('eGo').disabled=false}};
+    $('eGo').disabled=true;try{const r=await doExport(rows,sec,[...st.fm]);close();toast('导出好了：'+[...st.fm].join('、')+(r&&r.zip?'（已合并成一个 zip）':''))}catch(err){toast('导出失败：'+(err.message||err));$('eGo').disabled=false}};
 }
 function dlSheet(it){
   sheet('下载附件',`<div class="small">《${esc(it.title)}》的附件，默认全选，不要的取消勾选。</div>${it.files.map((f,i)=>`<label class="ck"><input type="checkbox" data-dk="${i}" checked><span>${esc(f.name)} · ${KIND(f.name)} · ${esc(f.vers[0].s)}${f.cap?`<br><span class="small">${esc(f.cap)}</span>`:''}</span></label>`).join('')}`,
   `<button class="btn ghost" id="dkNo">取消</button><button class="btn acc" id="dkGo">下载所选（${it.files.length} 个）</button>`);
   const n=()=>$('shB').querySelectorAll('[data-dk]:checked').length;
   $('shB').onchange=()=>{$('dkGo').textContent='下载所选（'+n()+' 个）'};
-  $('dkNo').onclick=close;$('dkGo').onclick=async()=>{const pick=[...$('shB').querySelectorAll('[data-dk]:checked')].map(x=>it.files[+x.dataset.dk]);if(!pick.length){toast('至少选一个');return}close();for(const [k,f] of pick.entries()){toast(`下载中 ${k+1}/${pick.length}：${f.name}`);try{await downloadFile(f)}catch(err){toast(f.name+' 下载失败：'+(err.message||err))}}};
+  $('dkNo').onclick=close;$('dkGo').onclick=async()=>{const pick=[...$('shB').querySelectorAll('[data-dk]:checked')].map(x=>it.files[+x.dataset.dk]);if(!pick.length){toast('至少选一个');return}close();
+    if(pick.length===1){toast('下载中：'+pick[0].name);try{await downloadFile(pick[0])}catch(err){toast(pick[0].name+' 下载失败：'+(err.message||err))}return}
+    /* 多个附件打成一个 zip：连续触发多次下载只会有第一个成功 */
+    const tot=pick.reduce((a,f)=>a+(((f.vers[0]||{}).n)||0),0);
+    if(tot>600*1048576&&!confirm(`附件一共 ${size(tot)}，打包要下载很久，手机上可能会卡住。还要继续吗？`))return;
+    const files=[],bad=[],used=new Set();
+    for(const [k,f] of pick.entries()){toast(`打包 ${k+1}/${pick.length}：${f.name}`);
+      try{const b=await fileBlob(f);if(!b){bad.push(f.name);continue}
+        let nm=zipSafe(f.name),n=2;while(used.has(nm))nm=nm.replace(/(\.[^./]*)?$/,'_'+n+++'$1');used.add(nm);
+        files.push([nm,new Uint8Array(await b.arrayBuffer())])}catch(err){bad.push(f.name+'：'+(err.message||err))}}
+    if(!files.length){toast('这几个附件都没法打包下载');return}
+    if(bad.length)files.push(['没打包进来的附件.txt','这些附件没打包进来，可以在 app 里单独下载：\r\n'+bad.join('\r\n')]);
+    saveBlob(`附件-${today()}.zip`,zipBin(files));
+    toast(`下载好了：${pick.length-bad.length} 个附件打成一个 zip`+(bad.length?`，${bad.length} 个没打包（zip 里有说明）`:''))};
 }
 /* 划线 */
 let pend=null;
@@ -1437,7 +1450,8 @@ async function fetchRaw(){
   const [priv,notes,hist,lists,prefs]=mem?await Promise.all([fetchAll('item_private','item_id'),fetchAll('notes'),fetchAll('history'),sb.from('app_lists').select('*'),sb.from('user_prefs').select('*').eq('id',ME.id).maybeSingle()]):[[],[],[],{data:[]},{data:null}];
   let boards=null,pins=null;
   if(mem){const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);if(!bR.error&&!pR.error){boards=bR.data||[];pins=pR.data||[]}}
-  const lk=mem?await sb.from('link_status').select('item_id,url,st,note,checked_at'):{data:[]};
+  let lk={data:[],error:null};
+  if(mem){try{lk={data:await fetchAll('link_status','item_id','item_id,url,st,note,checked_at'),error:null}}catch(e){lk.error=e}}
   return {links:lk.error?null:(lk.data||[]),uid:ME?ME.id:null,at:Date.now(),profiles,items,files,comments,priv,notes,hist,lists:lists.data||[],prefs:prefs.data||null,boards,pins}}
 async function load(){const r=await fetchRaw();RAW=r;RAW_STALE=false;build(r);saveCache()}
 function build(R){
@@ -1608,13 +1622,25 @@ async function snapPage(it,quiet){
   finally{SNAPPING.delete(it.id);render()}}
 async function snapHTML(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?sv=${a}`);if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'读不到存档')}return await r.text()}
 function saveBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-async function downloadFile(f){
+/* 一次生成/选中多个文件时的统一出口：1 个直接下，多个打成一个 zip 只下一次下载（浏览器会拦同页第二次下载） */
+async function saveMany(base,files){
+  if(!files.length)return {zip:false};
+  if(files.length===1){saveBlob(files[0].name,files[0].blob);return {zip:false}}
+  const arr=[];for(const f of files)arr.push([f.name,new Uint8Array(await f.blob.arrayBuffer())]);
+  saveBlob(base+'.zip',zipBin(arr));return {zip:true};
+}
+async function fileBlob(f){
   const v=f.vers[0];if(!v||!v.a)throw new Error('这个附件还没上传完');
   const url=await fileURL(v.a);
-  if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}
-    /* 直接读不了（仓库链接不许网页读）就经后台转一下，这样文件名不会变 */
-    if((v.n||0)<80*1024*1024&&member()){try{const r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${v.a}`);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}}}
-  window.open(url,'_blank','noopener')}
+  if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(r.ok)return await r.blob()}catch{}}
+  /* 直接读不了（仓库链接不许网页读）就经后台转一下，这样文件名不会变 */
+  if((v.n||0)<80*1024*1024&&member()){try{const r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${v.a}`);if(r.ok)return await r.blob()}catch{}}
+  return null;
+}
+async function downloadFile(f){
+  const b=await fileBlob(f);if(b){saveBlob(f.name,b);return}
+  window.open(await fileURL(f.vers[0].a),'_blank','noopener');
+}
 /* 导出 */
 /* 按需加载的工具（表格、地图、PDF）：同一个文件只加载一次；还在下载时别人也等它下完；失败了下次重新下 */
 const LIBS={'vendor/xlsx.full.min.js':['XLSX','表格工具'],'vendor/leaflet/leaflet.js':['L','地图工具'],'vendor/pdfjs/pdf.min.js':['pdfjsLib','PDF 工具']},LOADING={};
@@ -1629,19 +1655,31 @@ const csvOf=rows=>'\ufeff'+rows.map(r=>r.map(c=>{const v=String(c??'');return /[
 function mdToHTML(t){const out=[];let tb=[];const flush=()=>{if(tb.length){out.push('<table>'+tb.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>');tb=[]}};
   (t||'').split('\n').forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){if(!/^\s*\|[\s:|-]+\|\s*$/.test(l))tb.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else{flush();if(l.trim())out.push('<p>'+esc(l)+'</p>')}});flush();return out.join('')}
 function docHTML(title,blocks){return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:"SimSun","Songti SC",serif;font-size:11pt;line-height:1.6}h1{font-size:18pt}h2{font-size:14pt;margin-top:18pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:3pt 6pt}.f{color:#555}</style></head><body><h1>${esc(title)}</h1>${blocks}</body></html>`}
-async function doExport(rows,sec,fm){
-  const x=buildExport(rows,sec),base=SEC[sec].n+'-'+today();
+/* 生成某一栏/选中条目的导出文件；不直接下载，交给调用方 saveMany 统一出口（多格式/跨栏目都合成一个 zip） */
+async function exportFiles(rows,sec,fm,pw){
+  const x=buildExport(rows,sec),base=SEC[sec].n+'-'+today(),out=[];
   const blocks=rows.map((i,j)=>`<h2>${esc(i.title)}</h2>`+x.cols.slice(1,-1).map((c,k)=>x.data[j][k+1]?`<p class="f"><b>${esc(c)}</b>：${esc(x.data[j][k+1])}</p>`:'').join('')+mdToHTML(i.body)).join('');
   for(const f of fm){
-    if(f==='Markdown')saveBlob(base+'.md',new Blob([x.md],{type:'text/markdown'}));
-    if(f==='CSV'){saveBlob(base+'.csv',new Blob([csvOf([x.cols,...x.data])],{type:'text/csv'}));x.tables.forEach(t=>saveBlob(`${base}-${t.from.slice(0,20)}-表${t.k}.csv`,new Blob([csvOf(t.t)],{type:'text/csv'})))}
-    if(f==='Word')saveBlob(base+'.doc',new Blob(['\ufeff'+docHTML(SEC[sec].n,blocks)],{type:'application/msword'}));
-    if(f==='PDF'){const w=window.open('','_blank');if(!w){toast('浏览器拦住了新窗口，允许弹出窗口后再试');continue}w.document.write(docHTML(SEC[sec].n,blocks));w.document.close();setTimeout(()=>w.print(),400)}
+    if(f==='Markdown')out.push({name:base+'.md',blob:new Blob([x.md],{type:'text/markdown'})});
+    if(f==='CSV'){out.push({name:base+'.csv',blob:new Blob([csvOf([x.cols,...x.data])],{type:'text/csv'})});
+      x.tables.forEach(t=>out.push({name:`${base}-${t.from.slice(0,20)}-表${t.k}.csv`,blob:new Blob([csvOf(t.t)],{type:'text/csv'})}))}
+    if(f==='Word')out.push({name:base+'.doc',blob:new Blob(['\ufeff'+docHTML(SEC[sec].n,blocks)],{type:'application/msword'})});
+    if(f==='PDF'){if(pw){pw.document.write(docHTML(SEC[sec].n,blocks));pw.document.close();setTimeout(()=>pw.print(),400)}else toast('浏览器拦住了新窗口，允许弹出窗口后再试')}
     if(f==='Excel'){await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([x.cols,...x.data]),SEC[sec].n.slice(0,28));
       x.tables.forEach((t,k)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(t.t),('表'+(k+1)+' '+t.from).replace(/[\\/?*\[\]:]/g,'').slice(0,30)));
-      XLSX.writeFile(wb,base+'.xlsx')}
-  }}
+      const b=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+      out.push({name:base+'.xlsx',blob:new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})})}
+  }
+  return {out,base};
+}
+async function doExport(rows,sec,fm,collect,pw){
+  /* 打印窗要在点击当下同步打开（异步以后会被弹窗拦截）；collect 给“跨栏目导出”收集多个文件后统一打包 */
+  if(fm.includes('PDF')&&pw===undefined)pw=window.open('','_blank');
+  const r=await exportFiles(rows,sec,fm,pw);
+  if(collect){collect.push(...r.out);return {zip:false}}
+  return await saveMany(r.base,r.out);
+}
 /* 翻译（免费的 MyMemory，机器翻译） */
 async function translate(it){
   const src=it.lang==='ja'?'ja':it.lang==='en'?'en':'autodetect',txt=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';
@@ -2516,7 +2554,13 @@ HOOK.backup.push(()=>{const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id]
   ${uns.length?`<details class="fold"><summary>自动检查没打开的（${uns.length}）：网站不让程序看，或者在国外打不开，不一定是失效了</summary><ul style="margin:0;padding-left:18px">${uns.map(row).join('')}</ul></details>`:''}
   ${ADMIN.includes(S.me)?'<div><button class="btn lineb" type="button" id="linkGo">现在检查一遍</button></div>':''}`}</section>`});
 document.addEventListener('click',async e=>{const t=e.target.closest('#linkGo');if(!t)return;t.disabled=true;t.textContent='检查中，几分钟后刷新看结果…';
-  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST'});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||r.status);toast('开始检查了，几分钟后刷新这一页看结果')}catch(err){t.disabled=false;t.textContent='现在检查一遍';toast(/404|not found|只给/i.test(String(err.message))?'要先换上新的 files 函数':'没开始：'+(err.message||err))}});
+  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST'});const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.error){const m=String(j.error||('HTTP '+r.status));
+      /* 旧版 files 函数没有 links 分支，POST 会被当成上传请求：报“找不到这条资料”或“只有组员能上传” */
+      if(/找不到这条资料|只有组员能上传/.test(m))throw new Error('后台的 files 函数还是旧版，链接检查走不到：请管理员在 Supabase 换上最新版并 Deploy');
+      if(/只给管理员/.test(m))throw new Error('只有管理员能点这个按钮：当前登录的账号不是管理员');
+      throw new Error(m)}
+    toast('开始检查了，几分钟后刷新这一页看结果')}catch(err){t.disabled=false;t.textContent='现在检查一遍';const m=String(err.message||err);toast(/后台的|只有管理员/.test(m)?m:'没开始：'+m)}});
 /* ===== 出错提示改成中文：常见的英文报错换成一句中文，并写上该怎么办 ===== */
 const ERR_ZH=[
   [/Failed to fetch|NetworkError|Load failed|network ?error|fetch failed|ERR_INTERNET|ERR_NETWORK|ERR_CONNECTION/i,'连不上服务器。先看看网络，在上海可能要开 VPN；改动会先存在这台设备上，连上网自动补存'],
@@ -2556,7 +2600,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 16:06（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 16:12（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -3084,13 +3128,18 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
     const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
     const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
     const pgOrder=['全国','上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
+    /* 已选地点若被别的筛选挤出候选，也要留着显示，不然看不见就取消不了 */
+    const shownP=new Set(Object.values(pg).flat()),lostP=[...new Set(psel)].filter(p=>p&&!shownP.has(p));
     const prows=pgOrder.map(r=>{const all=pg[r],open=!!openP[r],show=[...new Set([...(open?all:all.slice(0,PLIM)),...all.filter(p=>psel.includes(p))])];
-      return `<div class="fxsub">${multi?`<div class="fxsubh">${r}</div>`:''}<div class="chips" style="margin:0">${show.map(p=>fxChip('place',p,placeLabel(p,selRegions),pc[p]||0)).join('')}${all.length>PLIM?`<button type="button" class="exp" data-fxmore="P:${r}">${open?'收起':'展开 +'+(all.length-PLIM)}</button>`:''}</div></div>`}).join('');
+      return `<div class="fxsub">${multi?`<div class="fxsubh">${r}</div>`:''}<div class="chips" style="margin:0">${show.map(p=>fxChip('place',p,placeLabel(p,selRegions),pc[p]||0)).join('')}${all.length>PLIM?`<button type="button" class="exp" data-fxmore="P:${r}">${open?'收起':'展开 +'+(all.length-PLIM)}</button>`:''}</div></div>`}).join('')
+      +(lostP.length?`<div class="fxsub"><div class="fxsubh">已选地点（当前筛选下没有匹配）</div><div class="chips" style="margin:0">${lostP.map(p=>fxChip('place',p,placeLabel(p,selRegions),0)).join('')}</div></div>`:'');
     out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div style="margin-bottom:10px">${prows}</div>`)}
   return out.join('')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
   if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):(S.fxOpenP||(S.fxOpenP={}));o[k]=!o[k];S.fopen=true;render();return}
   const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
+  /* 点了地域标签，地点候选整批换了一批：清掉之前选的地点筛选，免得地点块隐藏后还在悄悄过滤 */
+  if(k==='tag'&&tagBase(v)==='地域'){delete F.place;S.place=''}
   if(k==='place'&&S.place===v){S.place='';o[v]=-1}else if(!o[v])o[v]=1;else if(o[v]>0)o[v]=-1;else delete o[v];
   S.fopen=true;render()},true);
 
@@ -3347,7 +3396,11 @@ function selExport(its){const FM=['Word','PDF','Markdown','Excel','CSV'],by={};i
   sheet('导出选中的','',`<button class="btn ghost" id="eNo">取消</button><button class="btn acc" id="eGo">导出</button>`);draw();
   $('shB').onclick=e=>{const b=e.target.closest('[data-ef]');if(b){const f=b.dataset.ef;st.fm.has(f)?st.fm.delete(f):st.fm.add(f);if(!st.fm.size)st.fm.add(f);draw()}};
   $('eNo').onclick=close;
-  $('eGo').onclick=async()=>{$('eGo').disabled=true;try{for(const s of secs)await doExport(by[s],s,[...st.fm]);close();toast('导出好了：'+secs.length+' 个栏目，'+[...st.fm].join('、'))}catch(err){toast('导出失败：'+(err.message||err));$('eGo').disabled=false}}}
+  $('eGo').onclick=async()=>{$('eGo').disabled=true;
+    const pws=st.fm.has('PDF')?secs.map(()=>window.open('','_blank')):null;
+    try{const out=[];for(let i=0;i<secs.length;i++){const s=secs[i];await doExport(by[s],s,[...st.fm],out,pws?pws[i]:undefined)}
+      const r=await saveMany('导出-'+today(),out);close();toast('导出好了：'+secs.length+' 个栏目，'+[...st.fm].join('、')+(r.zip?`（${out.length} 个文件已合并成一个 zip）`:''));
+    }catch(err){toast('导出失败：'+(err.message||err));$('eGo').disabled=false}}}
 
 /* ===== 生成报告：选资料时可以筛选（搜索、栏目、案件、标签），文件整合按文件夹一起选 ===== */
 function repMatch(i){const q=(S.rq||'').trim().toLowerCase();if(q&&!String(text(i)||'').toLowerCase().includes(q))return false;

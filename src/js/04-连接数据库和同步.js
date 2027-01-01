@@ -21,7 +21,8 @@ async function fetchRaw(){
   const [priv,notes,hist,lists,prefs]=mem?await Promise.all([fetchAll('item_private','item_id'),fetchAll('notes'),fetchAll('history'),sb.from('app_lists').select('*'),sb.from('user_prefs').select('*').eq('id',ME.id).maybeSingle()]):[[],[],[],{data:[]},{data:null}];
   let boards=null,pins=null;
   if(mem){const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);if(!bR.error&&!pR.error){boards=bR.data||[];pins=pR.data||[]}}
-  const lk=mem?await sb.from('link_status').select('item_id,url,st,note,checked_at'):{data:[]};
+  let lk={data:[],error:null};
+  if(mem){try{lk={data:await fetchAll('link_status','item_id','item_id,url,st,note,checked_at'),error:null}}catch(e){lk.error=e}}
   return {links:lk.error?null:(lk.data||[]),uid:ME?ME.id:null,at:Date.now(),profiles,items,files,comments,priv,notes,hist,lists:lists.data||[],prefs:prefs.data||null,boards,pins}}
 async function load(){const r=await fetchRaw();RAW=r;RAW_STALE=false;build(r);saveCache()}
 function build(R){
@@ -192,13 +193,25 @@ async function snapPage(it,quiet){
   finally{SNAPPING.delete(it.id);render()}}
 async function snapHTML(a){const r=await fnFetch(`${CFG.url}/functions/v1/files?sv=${a}`);if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.error||'读不到存档')}return await r.text()}
 function saveBlob(name,blob){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}
-async function downloadFile(f){
+/* 一次生成/选中多个文件时的统一出口：1 个直接下，多个打成一个 zip 只下一次下载（浏览器会拦同页第二次下载） */
+async function saveMany(base,files){
+  if(!files.length)return {zip:false};
+  if(files.length===1){saveBlob(files[0].name,files[0].blob);return {zip:false}}
+  const arr=[];for(const f of files)arr.push([f.name,new Uint8Array(await f.blob.arrayBuffer())]);
+  saveBlob(base+'.zip',zipBin(arr));return {zip:true};
+}
+async function fileBlob(f){
   const v=f.vers[0];if(!v||!v.a)throw new Error('这个附件还没上传完');
   const url=await fileURL(v.a);
-  if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}
-    /* 直接读不了（仓库链接不许网页读）就经后台转一下，这样文件名不会变 */
-    if((v.n||0)<80*1024*1024&&member()){try{const r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${v.a}`);if(!r.ok)throw 0;saveBlob(f.name,await r.blob());return}catch{}}}
-  window.open(url,'_blank','noopener')}
+  if((v.n||0)<200*1024*1024){try{const r=await fetch(url);if(r.ok)return await r.blob()}catch{}}
+  /* 直接读不了（仓库链接不许网页读）就经后台转一下，这样文件名不会变 */
+  if((v.n||0)<80*1024*1024&&member()){try{const r=await fnFetch(`${CFG.url}/functions/v1/files?raw=${v.a}`);if(r.ok)return await r.blob()}catch{}}
+  return null;
+}
+async function downloadFile(f){
+  const b=await fileBlob(f);if(b){saveBlob(f.name,b);return}
+  window.open(await fileURL(f.vers[0].a),'_blank','noopener');
+}
 /* 导出 */
 /* 按需加载的工具（表格、地图、PDF）：同一个文件只加载一次；还在下载时别人也等它下完；失败了下次重新下 */
 const LIBS={'vendor/xlsx.full.min.js':['XLSX','表格工具'],'vendor/leaflet/leaflet.js':['L','地图工具'],'vendor/pdfjs/pdf.min.js':['pdfjsLib','PDF 工具']},LOADING={};
@@ -213,19 +226,31 @@ const csvOf=rows=>'\ufeff'+rows.map(r=>r.map(c=>{const v=String(c??'');return /[
 function mdToHTML(t){const out=[];let tb=[];const flush=()=>{if(tb.length){out.push('<table>'+tb.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>');tb=[]}};
   (t||'').split('\n').forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){if(!/^\s*\|[\s:|-]+\|\s*$/.test(l))tb.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else{flush();if(l.trim())out.push('<p>'+esc(l)+'</p>')}});flush();return out.join('')}
 function docHTML(title,blocks){return `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${esc(title)}</title><style>body{font-family:"SimSun","Songti SC",serif;font-size:11pt;line-height:1.6}h1{font-size:18pt}h2{font-size:14pt;margin-top:18pt}table{border-collapse:collapse}td,th{border:1px solid #999;padding:3pt 6pt}.f{color:#555}</style></head><body><h1>${esc(title)}</h1>${blocks}</body></html>`}
-async function doExport(rows,sec,fm){
-  const x=buildExport(rows,sec),base=SEC[sec].n+'-'+today();
+/* 生成某一栏/选中条目的导出文件；不直接下载，交给调用方 saveMany 统一出口（多格式/跨栏目都合成一个 zip） */
+async function exportFiles(rows,sec,fm,pw){
+  const x=buildExport(rows,sec),base=SEC[sec].n+'-'+today(),out=[];
   const blocks=rows.map((i,j)=>`<h2>${esc(i.title)}</h2>`+x.cols.slice(1,-1).map((c,k)=>x.data[j][k+1]?`<p class="f"><b>${esc(c)}</b>：${esc(x.data[j][k+1])}</p>`:'').join('')+mdToHTML(i.body)).join('');
   for(const f of fm){
-    if(f==='Markdown')saveBlob(base+'.md',new Blob([x.md],{type:'text/markdown'}));
-    if(f==='CSV'){saveBlob(base+'.csv',new Blob([csvOf([x.cols,...x.data])],{type:'text/csv'}));x.tables.forEach(t=>saveBlob(`${base}-${t.from.slice(0,20)}-表${t.k}.csv`,new Blob([csvOf(t.t)],{type:'text/csv'})))}
-    if(f==='Word')saveBlob(base+'.doc',new Blob(['\ufeff'+docHTML(SEC[sec].n,blocks)],{type:'application/msword'}));
-    if(f==='PDF'){const w=window.open('','_blank');if(!w){toast('浏览器拦住了新窗口，允许弹出窗口后再试');continue}w.document.write(docHTML(SEC[sec].n,blocks));w.document.close();setTimeout(()=>w.print(),400)}
+    if(f==='Markdown')out.push({name:base+'.md',blob:new Blob([x.md],{type:'text/markdown'})});
+    if(f==='CSV'){out.push({name:base+'.csv',blob:new Blob([csvOf([x.cols,...x.data])],{type:'text/csv'})});
+      x.tables.forEach(t=>out.push({name:`${base}-${t.from.slice(0,20)}-表${t.k}.csv`,blob:new Blob([csvOf(t.t)],{type:'text/csv'})}))}
+    if(f==='Word')out.push({name:base+'.doc',blob:new Blob(['\ufeff'+docHTML(SEC[sec].n,blocks)],{type:'application/msword'})});
+    if(f==='PDF'){if(pw){pw.document.write(docHTML(SEC[sec].n,blocks));pw.document.close();setTimeout(()=>pw.print(),400)}else toast('浏览器拦住了新窗口，允许弹出窗口后再试')}
     if(f==='Excel'){await loadScript('vendor/xlsx.full.min.js');const wb=XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([x.cols,...x.data]),SEC[sec].n.slice(0,28));
       x.tables.forEach((t,k)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(t.t),('表'+(k+1)+' '+t.from).replace(/[\\/?*\[\]:]/g,'').slice(0,30)));
-      XLSX.writeFile(wb,base+'.xlsx')}
-  }}
+      const b=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+      out.push({name:base+'.xlsx',blob:new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})})}
+  }
+  return {out,base};
+}
+async function doExport(rows,sec,fm,collect,pw){
+  /* 打印窗要在点击当下同步打开（异步以后会被弹窗拦截）；collect 给“跨栏目导出”收集多个文件后统一打包 */
+  if(fm.includes('PDF')&&pw===undefined)pw=window.open('','_blank');
+  const r=await exportFiles(rows,sec,fm,pw);
+  if(collect){collect.push(...r.out);return {zip:false}}
+  return await saveMany(r.base,r.out);
+}
 /* 翻译（免费的 MyMemory，机器翻译） */
 async function translate(it){
   const src=it.lang==='ja'?'ja':it.lang==='en'?'en':'autodetect',txt=[it.sum,it.body].filter(Boolean).join('\n\n').slice(0,3000),parts=[];let cur='';

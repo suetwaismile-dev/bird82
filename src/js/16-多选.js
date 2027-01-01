@@ -78,7 +78,11 @@ function selExport(its){const FM=['Word','PDF','Markdown','Excel','CSV'],by={};i
   sheet('导出选中的','',`<button class="btn ghost" id="eNo">取消</button><button class="btn acc" id="eGo">导出</button>`);draw();
   $('shB').onclick=e=>{const b=e.target.closest('[data-ef]');if(b){const f=b.dataset.ef;st.fm.has(f)?st.fm.delete(f):st.fm.add(f);if(!st.fm.size)st.fm.add(f);draw()}};
   $('eNo').onclick=close;
-  $('eGo').onclick=async()=>{$('eGo').disabled=true;try{for(const s of secs)await doExport(by[s],s,[...st.fm]);close();toast('导出好了：'+secs.length+' 个栏目，'+[...st.fm].join('、'))}catch(err){toast('导出失败：'+(err.message||err));$('eGo').disabled=false}}}
+  $('eGo').onclick=async()=>{$('eGo').disabled=true;
+    const pws=st.fm.has('PDF')?secs.map(()=>window.open('','_blank')):null;
+    try{const out=[];for(let i=0;i<secs.length;i++){const s=secs[i];await doExport(by[s],s,[...st.fm],out,pws?pws[i]:undefined)}
+      const r=await saveMany('导出-'+today(),out);close();toast('导出好了：'+secs.length+' 个栏目，'+[...st.fm].join('、')+(r.zip?`（${out.length} 个文件已合并成一个 zip）`:''));
+    }catch(err){toast('导出失败：'+(err.message||err));$('eGo').disabled=false}}}
 
 /* ===== 生成报告：选资料时可以筛选（搜索、栏目、案件、标签），文件整合按文件夹一起选 ===== */
 function repMatch(i){const q=(S.rq||'').trim().toLowerCase();if(q&&!String(text(i)||'').toLowerCase().includes(q))return false;

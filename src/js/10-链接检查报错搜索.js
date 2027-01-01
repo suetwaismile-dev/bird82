@@ -9,7 +9,13 @@ HOOK.backup.push(()=>{const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id]
   ${uns.length?`<details class="fold"><summary>自动检查没打开的（${uns.length}）：网站不让程序看，或者在国外打不开，不一定是失效了</summary><ul style="margin:0;padding-left:18px">${uns.map(row).join('')}</ul></details>`:''}
   ${ADMIN.includes(S.me)?'<div><button class="btn lineb" type="button" id="linkGo">现在检查一遍</button></div>':''}`}</section>`});
 document.addEventListener('click',async e=>{const t=e.target.closest('#linkGo');if(!t)return;t.disabled=true;t.textContent='检查中，几分钟后刷新看结果…';
-  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST'});const j=await r.json().catch(()=>({}));if(!r.ok||j.error)throw new Error(j.error||r.status);toast('开始检查了，几分钟后刷新这一页看结果')}catch(err){t.disabled=false;t.textContent='现在检查一遍';toast(/404|not found|只给/i.test(String(err.message))?'要先换上新的 files 函数':'没开始：'+(err.message||err))}});
+  try{const r=await fnFetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST'});const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.error){const m=String(j.error||('HTTP '+r.status));
+      /* 旧版 files 函数没有 links 分支，POST 会被当成上传请求：报“找不到这条资料”或“只有组员能上传” */
+      if(/找不到这条资料|只有组员能上传/.test(m))throw new Error('后台的 files 函数还是旧版，链接检查走不到：请管理员在 Supabase 换上最新版并 Deploy');
+      if(/只给管理员/.test(m))throw new Error('只有管理员能点这个按钮：当前登录的账号不是管理员');
+      throw new Error(m)}
+    toast('开始检查了，几分钟后刷新这一页看结果')}catch(err){t.disabled=false;t.textContent='现在检查一遍';const m=String(err.message||err);toast(/后台的|只有管理员/.test(m)?m:'没开始：'+m)}});
 /* ===== 出错提示改成中文：常见的英文报错换成一句中文，并写上该怎么办 ===== */
 const ERR_ZH=[
   [/Failed to fetch|NetworkError|Load failed|network ?error|fetch failed|ERR_INTERNET|ERR_NETWORK|ERR_CONNECTION/i,'连不上服务器。先看看网络，在上海可能要开 VPN；改动会先存在这台设备上，连上网自动补存'],
