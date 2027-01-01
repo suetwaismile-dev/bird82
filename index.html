@@ -446,6 +446,28 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .water-fold{background:var(--card)!important;border:1px solid var(--line)!important;border-radius:14px!important;margin:0 0 12px!important}
 .water-fold>summary{padding:11px 14px!important}
 .water-in{padding:0 14px 14px}
+.mpickbox{margin:10px 0;display:grid;gap:8px;border:1.5px solid var(--acc);background:var(--card)}
+.mp-hd,.mp-ft{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.mp-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.mp-row input:not([type=checkbox]){flex:1 1 200px;min-width:0;min-height:38px;padding:6px 10px;font-size:14px}
+.mp-row select{min-height:38px;padding:4px 8px;font-size:13.5px}
+.mp-row .btn{min-height:38px;padding:4px 12px;font-size:14px}
+.bcprev{margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--soft);border:1px solid var(--line)}
+.bclist{margin:0;padding-left:18px;max-height:180px;overflow:auto;font-size:13px;line-height:1.6}
+.ae-box{display:grid;gap:10px}
+.ae-grp{display:grid;gap:6px}
+.ae-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+label.ae-rad{display:flex!important;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--soft);font-size:14px;font-weight:400;line-height:1.4;cursor:pointer;margin:0}
+label.ae-rad.on{border-color:var(--acc);background:var(--card)}
+label.ae-rad>span{flex:1 1 auto;min-width:0}
+label.ae-rad input{width:19px;height:19px;flex:none;margin:0}
+.ae-tpl-dl{display:inline-flex;align-items:center;min-height:30px;padding:2px 10px;font-size:12.5px;text-decoration:none}
+.ae-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px}
+label.ae-sec{display:flex!important;flex-direction:row;align-items:center;gap:6px;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--soft);font-size:13.5px;font-weight:400;cursor:pointer;min-height:36px;margin:0}
+label.ae-sec input{width:17px;height:17px;flex:none;margin:0}
+label.ae-sec span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+label.ae-sec small{color:var(--mut);margin-left:auto;font-size:12px;flex:none}
+.ae-stat{padding:8px 10px;border-radius:10px;background:var(--soft);border:1px solid var(--line);font-size:13.5px;line-height:1.5}
 
 .mhome,.home-ph .m-logo{display:none}
 @media(max-width:820px){
@@ -698,8 +720,8 @@ function navHTML(){
         +`<button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`;
     }
     if(bi===3)return SECS.filter(s=>s.b===3).map(secBtn).join('')+`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${selN||''}</span></button>`;
-    if(bi===4)return (mem?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${delN}</span></button><button data-p="dups" aria-current="${S.page==='dups'}">疑似重复<span>${dupCount()||''}</span></button>`:'')
-      +`<button data-p="backup" aria-current="${S.page==='backup'}">导入与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`
+    if(bi===4)return (mem?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${delN}</span></button>`:'')
+      +`<button data-p="backup" aria-current="${S.page==='backup'}">导入导出与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`
       +SECS.filter(s=>s.b===4).map(secBtn).join('');
     return SECS.filter(s=>s.b===bi).map(secBtn).join('');
   };
@@ -881,7 +903,7 @@ function gapTablePage(){const {rows,free}=gapRows();
    <td data-l="可行方案">${r.plans.map(p=>`<div><button class="clt" data-goto="${p.id}">${esc(p.title)}</button></div>`).join('')||'<span class="small">—</span>'}</td></tr>`).join('')}</table></div>`:'<div class="empty">还没有法律缺口。</div>'}
   ${free.length?`<h2 style="margin-top:18px">还没对上缺口的法条（${free.length}）</h2><div class="small" style="margin-bottom:6px">这些法条组里贴了，但没有哪个缺口提到它们。</div><div class="chips">${free.map(l=>`<button data-goto="${l.id}">${esc((l.ex&&l.ex.statute)||l.title)}</button>`).join('')}</div>`:''}`}
 /* 放生统计：物种和数量、谁放的、动物从哪来 */
-const WHO=['寺庙法会','民间自发','官方增殖放流','救助放归','放生团/代放生'],FROM=['花鸟市场','养殖场','野外捕捉','水产/农贸市场','网购/电商'],UNITS=['只','尾','条','头','羽','斤','笼','袋'];
+const WHO=['寺庙法会','民间自发','官方增殖放流','救助放归','放生团/代放生','宠物弃养','商业/庆典放飞','休闲钓获放流'],FROM=['花鸟市场','养殖场','野外捕捉','水产/农贸市场','网购/电商'],UNITS=['只','尾','条','头','羽','斤','笼','袋'];
 function parseSp(txt){const out=[];String(txt||'').replace(/(\d)[,，](?=\d{3}(?:\D|$))/g,'$1').split(/[、，,;；]|\s和\s/).map(x=>x.trim()).filter(Boolean).forEach(p=>{
   if(/^未放/.test(p))return;const note=(p.match(/[（(]([^）)]*)[）)]/)||[])[1]||'',q=p.replace(/[（(][^）)]*[）)]/g,'').trim();
   const m=q.match(/^(.*?)\s*约?\s*([\d.]+)\s*(万)?\s*余?\s*(只|尾|条|头|羽|斤|笼|袋|个)?\s*$/);
@@ -894,7 +916,7 @@ const unk=v=>!v||v==='不明';
 function statsBlock(){const tl=seen().filter(i=>i.sec==='timeline'),by=S.stBy||'sp';const B={},N={};
   const add=(k,v)=>{B[k]=(B[k]||0)+(v||0);N[k]=(N[k]||0)+1};
   tl.forEach(it=>{if(by==='sp'){const r=spRows(it);if(!r.length)add('不明',null);else r.forEach(x=>add(x.n,x.c))}
-    else if(by==='site')add(plc(it)||'不明',spTotal(it));
+    else if(by==='site')add((typeof plAlias==='function'?plAlias(plc(it)):plc(it))||'不明',spTotal(it));
     else if(by==='who')add(unk(it.ex&&it.ex.who)?'不明':it.ex.who,spTotal(it));
     else if(by==='from')add(unk(it.ex&&it.ex.from)?'不明':it.ex.from,spTotal(it));
     else add((it.d1||'').slice(0,4)||'不明',spTotal(it))});
@@ -1061,6 +1083,7 @@ function reportPage(){
   const {its,out,refs}=report();
   const picker=`<details class="fold" id="repPick" ${(S.repOpen??!its.length)?'open':''}><summary>选资料（已选 ${its.length} 条）</summary>${repPicker()}<div style="height:8px"></div></details>`;
   return `<div class="ph"><h1>生成报告</h1><p class="desc">在下面选几条资料，就能拼成一份报告：按栏目分章节，每条写摘要和出处，最后自动列参考资料。不用 AI，内容都是大家写的原话。</p><div class="zz">写报告最累的是整理出处，这一步交给它。</div></div>
+  ${member()?`<div style="margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn lineb" type="button" id="repAllExp">导出全库</button><span class="small">不用逐条勾选，可一次导出全库目录或含正文完整版。</span></div>`:''}
   <div style="margin-top:14px">${picker}</div>
   ${its.length?`<div class="tools"><input class="grow" type="text" id="rTitle" value="${esc(S.rtitle)}" aria-label="报告标题"><select id="rTpl" aria-label="模板"><option value="short"${S.rtpl==='short'?' selected':''}>简洁版：摘要和出处</option><option value="full"${S.rtpl==='full'?' selected':''}>详细版：加正文、字段和组员意见</option></select></div>
   <div class="selbar"><span>已选 ${its.length} 条，来自 ${out.length} 个栏目</span><button class="btn acc" id="rWord">${S.ratt&&repFiles(its).length?'下载 Word 和附件（zip）':'下载 Word'}</button><button class="btn ghost" id="rCopy">复制全文</button><button class="btn ghost" id="rClear">清空选择</button></div>
@@ -1080,13 +1103,14 @@ function setPage(){
   </div>`;
 }
 function backupPage(){
-  return `<div class="ph"><h1>导入与备份</h1><p class="desc">资料一次导进来，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
+  return `<div class="ph"><h1>导入导出与备份</h1><p class="desc">资料一次导进来，随时一键导出全库给 AI 或存档，所有内容每天自动备份。</p><div class="zz">资料有备份，心里才踏实。</div></div>
   <div class="places">
   ${member()?`<div class="place"><h2>导入资料</h2><div class="small">每个组员都能用：下载AI模版，填好以后把资料和附件一次放进来。请在电脑上操作，同一张表导两次不会重复。零散的一两条，用首页的“丢进来”更快。</div><div><button class="btn ghost" id="impBtn">导入资料</button></div></div>`:''}
+  ${member()?`<div class="place"><h2>导出全库</h2><div class="small">可导出「轻量全库目录」给 AI 查重找缺口，或「含正文完整版」供深读与写稿；支持 Markdown（含一键复制）、Excel 全库总表、Word、PDF、CSV，可附带下载 AI 导入模板。各栏目页右上角也可单独导出该栏。</div><div><button class="btn ghost" type="button" id="allExpBtn">导出全库</button></div></div>`:''}
   ${ADMIN.includes(S.me)?`<div class="place"><h2>从备份恢复一条</h2><div class="small">误删、彻底删除了也能找回来：在备份仓库里打开那条资料的备份，复制粘贴进来，或者下载文件再选进来，都行。步骤在“备份恢复步骤”那份说明里。</div><div><button class="btn ghost" id="rstBtn">粘贴或选备份</button></div></div>`:''}
   <div class="place"><h2>备份</h2><div class="small">每次有人发帖、留言、划线或修改，都会马上同步一份到私密仓库；每天凌晨 3 点再完整导出一次。每条内容只有一个备份文件，更新时覆盖，仓库会记下每次改了什么。文件本来就在私密仓库里。</div></div>
   <div class="place"><h2>保持在线</h2><div>每天自动访问一次</div><div class="small">免费的 Supabase 项目一周没人用会暂停。自动访问能避免这种情况；万一暂停了，在 Supabase 后台点一下就能恢复，一年内都可以。</div></div>
-  <div class="place"><h2>导出</h2><div class="small">每个栏目页右上角的“导出”能把这一栏下载成 Word、PDF、Markdown、Excel 或 CSV；附件在每条资料里下载。</div></div>
+  ${member()?'':'<div class="place"><h2>导出</h2><div class="small">每个栏目页右上角的“导出”能把这一栏下载成 Word、PDF、Markdown、Excel 或 CSV；附件在每条资料里下载。</div></div>'}
   </div>`;
 }
 function searchPage(){
@@ -1101,7 +1125,7 @@ function render(){
   $('side').innerHTML=navHTML();
   $('acct').textContent=ME?ME.name:SESSION?'加入小组':'登录';
   $('gq').value=S.gq;
-  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='dups'?dupsPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
+  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
   if(member()&&S.page==='home'&&typeof dropBox==='function'){const ph=$('main').querySelector('.ph');(ph||$('main')).insertAdjacentHTML(ph?'afterend':'afterbegin',dropBox(true))}
   if(!member()&&S.page==='home')$('main').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${SESSION?'你已经登录，再输入加入码就能看到组内资料。':'你还没登录，现在只能看公开的内容。'}</span><button class="btn acc" data-login="1">${SESSION?'输入加入码':'登录或注册'}</button></div>`);
   if($('sort'))$('sort').value=S.sort;
@@ -1134,8 +1158,8 @@ function form(sec,it){
   <label>${s.bodyLabel||'详细内容'}<textarea id="fB" rows="6">${esc(d.body)}</textarea></label>
   ${sec!=='law'&&seen().some(x=>inSec(x,'law'))?`<details id="ciBox"><summary class="small" style="cursor:pointer">插入法条引用</summary><input type="search" id="ciQ" placeholder="打几个字找法条" aria-label="找法条" style="width:100%;margin-top:6px"><div class="pick" id="ciRes" style="margin-top:6px"></div><div class="small">点一条，会在光标处插入「《法规》条款：原文」，并自动加进关联。</div></details>`:''}
   ${it&&it.notes.length?'<p class="small" style="margin:0">改了正文的话，对不上原文的划线会先隐藏，划线备注本身还留着。</p>':''}
-  ${sec==='timeline'?spEditor(d):''}${s.ex.filter(([k])=>k!=='done'&&!(sec==='timeline'&&['species','count','who','from'].includes(k))).map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:sec==='contacts'&&k==='kind'?(()=>{const cur=String(d.ex.kind||'').split(/[、，,;；\/|]+/).map(x=>x.trim()).filter(Boolean),opts=[...new Set(['个人','政府部门','组织','媒体','寺庙','公益组织','学校',...seen().filter(i=>i.sec==='contacts').flatMap(i=>String(i.ex.kind||'').split(/[、，,;；\/|]+/)).map(x=>x.trim()).filter(Boolean),...cur])];
-      return `<div class="ckbox"><div class="lab">${l}（可以选几个；选了“个人”会放进“联系人”，其他放进“组织和部门”，两样都选就两边都有）</div><div class="chips" style="margin:4px 0 6px">${opts.map(x=>`<button type="button" data-ckk="${esc(x)}" aria-pressed="${cur.includes(x)}">${esc(x)}</button>`).join('')}</div><label class="small">没有的类型可以直接写，用“、”隔开<input type="text" id="x-kind" value="${esc(cur.join('、'))}"></label></div>`})():k==='kind'?`<label>${l}（个人就写“个人”，会放进“联系人”；其他放进“组织和部门”）<input type="text" id="x-kind" list="ckl" value="${esc(d.ex.kind||'')}"><datalist id="ckl">${['个人','政府部门','组织','媒体','寺庙','公益组织','学校',...new Set(seen().filter(i=>i.sec==='contacts').map(i=>i.ex.kind).filter(Boolean))].filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
+  ${sec==='timeline'?spEditor(d):''}${s.ex.filter(([k])=>k!=='done'&&!(sec==='timeline'&&['species','count','who','from'].includes(k))).map(([k,l])=>k==='folder'?`<label>${l}（用 / 分层，比如：龙华寺资料/分项整理/事件梳理描述；可以写新的）<input type="text" id="x-folder" list="fdl" value="${esc(d.ex.folder||S._preFolder||'')}"><datalist id="fdl">${allFolders().map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:k==='col'?`<label>${l}<select id="x-${k}">${s.cols.map(c=>`<option${d.ex[k]===c?' selected':''}>${c}</option>`).join('')}</select></label>`:['suggest','views'].includes(k)?`<label>${l}<textarea id="x-${k}" rows="3">${esc(d.ex[k]||'')}</textarea></label>`:sec==='contacts'&&k==='kind'?(()=>{const cur=String(d.ex.kind||'').split(/[、，,;；\/|]+/).map(x=>x.trim()).filter(Boolean),opts=[...new Set(['个人','政府部门','组织','媒体','寺庙','公益组织','学校','企业','科研机构','动物医院',...seen().filter(i=>i.sec==='contacts').flatMap(i=>String(i.ex.kind||'').split(/[、，,;；\/|]+/)).map(x=>x.trim()).filter(Boolean),...cur])];
+      return `<div class="ckbox"><div class="lab">${l}（可以选几个；选了“个人”会放进“联系人”，其他放进“组织和部门”，两样都选就两边都有）</div><div class="chips" style="margin:4px 0 6px">${opts.map(x=>`<button type="button" data-ckk="${esc(x)}" aria-pressed="${cur.includes(x)}">${esc(x)}</button>`).join('')}</div><label class="small">没有的类型可以直接写，用“、”隔开<input type="text" id="x-kind" value="${esc(cur.join('、'))}"></label></div>`})():k==='kind'?`<label>${l}（个人就写“个人”，会放进“联系人”；其他放进“组织和部门”）<input type="text" id="x-kind" list="ckl" value="${esc(d.ex.kind||'')}"><datalist id="ckl">${['个人','政府部门','组织','媒体','寺庙','公益组织','学校','企业','科研机构','动物医院',...new Set(seen().filter(i=>i.sec==='contacts').map(i=>i.ex.kind).filter(Boolean))].filter((x,i,a)=>a.indexOf(x)===i).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>`:f('x-'+k,l+(k==='priv'?'（外面的人看不到）':''),d.ex[k]||'',k==='due'?'date':'text')).join('')}
   ${(S.cases||[]).length?`<div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">属于哪些案件（可不填；写到案件名字的资料会自动算进去）</div><div class="chips" id="czChips"></div></div>`:''}
   <div><div style="font-size:13px;color:var(--mut);margin-bottom:4px">关联（可不填）：连到相关的人物、地点、线索、法条等</div><div class="chips" id="lkChips"></div><input type="text" id="lkQ" placeholder="打几个字找资料" aria-label="找要关联的资料" style="width:100%;margin-top:6px"><div class="pick" id="lkRes" style="margin-top:6px"></div></div>
   <label>原文语言<select id="fLang">${[['zh','中文'],['en','英文'],['ja','日文'],['other','其他外文']].map(([k,l])=>`<option value="${k}"${d.lang===k?' selected':''}>${l}</option>`).join('')}</select></label>
@@ -1773,11 +1797,12 @@ function mapPage(){
   ${onTl?`<div class="mapflt"><select id="mapYr" aria-label="年份"><option value="">全部年份</option>${tm.yrs.map(y=>`<option value="${y}"${S.mapYr===y?' selected':''}>${y} 年</option>`).join('')}</select><select id="mapSp" aria-label="物种"><option value="">全部物种</option>${tm.sps.map(sp=>`<option value="${esc(sp)}"${S.mapSp===sp?' selected':''}>${esc(sp)}</option>`).join('')}</select><label class="chk mapck"><input type="checkbox" id="mapNC"${S.mapNoCheck?' checked':''}>排除“待核对”</label>${S.mapYr||S.mapSp||S.mapNoCheck?'<button type="button" class="btn ghost" id="mapClr" style="min-height:36px;padding:4px 12px;font-size:13px">重置</button>':''}</div>`:''}
   <div class="small mapsum">${sumParts.join(' · ')}${no.length?` · 另有 <b>${no.length}</b> 个地点还没标坐标`:''}。</div></div>`;
   const leg=MAP_LAYERS.filter(([k])=>mapLayerOn(k)).map(([k,n,col])=>`<span><i class="ml-dot" style="background:${col}"></i>${n}${k==='tl'?'（圆越大数量越多）':''}</span>`).join('');
+  const alCnt=Object.keys(S.places||{}).filter(k=>/^≈/.test(k)).length,noCnt=Object.keys(S.places||{}).filter(k=>/^≠/.test(k)).length;
   return `<div class="ph"><h1>地点视图</h1><p class="desc">把「放生地点」和「31 处官方适宜放生水域」叠在同一张上海地图上对照，直观看出实际放生高发区与官方划定水域的分布差异。</p><div class="zz">同一个地方的事放在一起看，常常能看出新东西。</div></div>
   ${ctrl}
   ${ed&&PLU.length?`<div class="note plundo" style="margin:10px 0"><span>上一步：${esc(PLU[PLU.length-1].label)}</span><button class="btn ghost" type="button" id="plUndo">撤销</button></div>`:''}
-  ${S.mapPick?`<div class="note" style="margin:10px 0">在地图上点一下「${esc(S.mapPick)}」的位置，点完会先问你确认。 <button class="btn ghost" id="mpX">取消</button></div>`:''}
-  ${ed&&no.length?`<div class="note" style="margin:10px 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span>当前选中图层还有 <b>${no.length}</b> 个地点没在地图上。</span><button class="btn acc" type="button" id="geoAll">一键自动找位置</button><span class="small">会一个个去 OpenStreetMap 找，找到的先列出来给你确认，不会直接标上。</span></div>`:''}
+  ${S.mapPick?mapPickPanel():''}
+  ${ed?`<div class="note" style="margin:10px 0;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${no.length?`<span>当前选中图层还有 <b>${no.length}</b> 个地点没在地图上。</span><button class="btn acc" type="button" id="geoAll">一键自动找位置</button>`:'<span>当前选中图层的地点都已标上坐标。</span>'}<button class="btn lineb" type="button" id="bcOpen">批量导入坐标</button>${alCnt+noCnt?`<button class="btn ghost" type="button" id="plClrMerge">清空合并记录（${alCnt} 别名${noCnt?` / ${noCnt} 排除`:''}）</button>`:''}${no.length?'<span class="small">也可在下方点「在地图上点」跳高德/百度粘坐标。</span>':''}</div>`:''}
   <div id="lmap" style="height:min(60vh,560px);border-radius:14px;border:1px solid var(--line);margin-top:10px;background:var(--card)"><p class="small" style="padding:12px">地图加载中……</p></div>
   ${leg?`<div class="mleg small">${leg}</div>`:''}
   <p class="small" style="margin:6px 0 0">底图来自 OpenStreetMap，免费、不用注册。在上海打不开底图的话，开 VPN 再刷新。${member()&&!S.placesOK?' 定位功能暂时用不了，请告诉管理员。':''}</p>
@@ -1786,7 +1811,51 @@ function mapPage(){
   ${has.length?`<h2 style="margin-top:18px">已经在地图上的地点（${has.length}）</h2><div class="places">${has.map(row).join('')}</div>`:''}
   ${ps.length?'':`<div class="empty" style="margin-top:12px"><b>当前勾选的图层里没有填了地点的资料。</b><br>可以勾选上面的其他图层，或调整年份/物种筛选。</div>`}`;
 }
+let DRAFT_MK=null;
+function setDraftPin(m,c){
+  S.mapDraft=[+c[0].toFixed(6),+c[1].toFixed(6)];
+  if(DRAFT_MK){try{DRAFT_MK.setLatLng(S.mapDraft)}catch{}}
+  else if(m&&typeof L!=='undefined'){
+    DRAFT_MK=L.marker(S.mapDraft,{draggable:true}).addTo(m);
+    DRAFT_MK.on('dragend',()=>{const ll=DRAFT_MK.getLatLng();S.mapDraft=[+ll.lat.toFixed(6),+ll.lng.toFixed(6)];updatePickUI()});
+  }
+  updatePickUI();
+}
+function updatePickUI(){
+  const info=$('mpInfo'),ok=$('mpSave');
+  if(info)info.textContent=S.mapDraft?`当前图钉：${S.mapDraft[0]}, ${S.mapDraft[1]}（可在地图上拖动微调）`:'在地图上点一下落图钉，或用上面任一方式定位';
+  if(ok)ok.disabled=!S.mapDraft;
+}
+function mapPickPanel(){
+  const p=S.mapPick,q=encodeURIComponent('上海 '+p),d=S.mapDraft;
+  return `<div class="note mpickbox" id="mapPickBox">
+    <div class="mp-hd"><b>正在给「${esc(p)}」标位置</b><button type="button" class="btn ghost" id="mpX" style="min-height:34px;padding:4px 10px;font-size:13px">取消</button></div>
+    <div class="mp-row">
+      <input type="search" id="mpFlyQ" placeholder="地图内搜镇名或附近地标飞过去（如：四团镇、顾村公园）" value="${esc(S.mpFlyQ||'')}" aria-label="搜附近地标">
+      <button type="button" class="btn lineb" id="mpFlyGo">飞过去</button>
+    </div>
+    <div class="mp-row">
+      <input type="text" id="mpCoord" placeholder="或粘贴高德/百度/Google 经纬度（反序自动识别）" value="${esc(S.mpCoord||'')}" aria-label="粘贴经纬度">
+      <select id="mpCrs" aria-label="坐标系">
+        <option value="gcj"${(S.mpCrs||'gcj')==='gcj'?' selected':''}>高德/腾讯/苹果（自动纠偏）</option>
+        <option value="bd"${S.mpCrs==='bd'?' selected':''}>百度地图（自动纠偏）</option>
+        <option value="wgs"${S.mpCrs==='wgs'?' selected':''}>Google/OSM（不纠偏）</option>
+      </select>
+      <button type="button" class="btn lineb" id="mpApply">落点预览</button>
+    </div>
+    <div class="chips" style="margin:2px 0">
+      <a class="btn ghost" style="display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;font-size:13px;text-decoration:none" href="https://lbs.amap.com/tools/picker" target="_blank" rel="noopener noreferrer">高德坐标拾取器 ↗</a>
+      <a class="btn ghost" style="display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;font-size:13px;text-decoration:none" href="https://ditu.amap.com/search?query=${q}" target="_blank" rel="noopener noreferrer">高德地图搜 ↗</a>
+      <a class="btn ghost" style="display:inline-flex;align-items:center;min-height:34px;padding:4px 10px;font-size:13px;text-decoration:none" href="https://map.baidu.com/search/${q}" target="_blank" rel="noopener noreferrer">百度地图搜 ↗</a>
+    </div>
+    <div class="mp-ft">
+      <span class="small" id="mpInfo">${d?`当前图钉：${d[0]}, ${d[1]}（可在地图上拖动微调）`:'在地图上点一下落图钉，或用上面任一方式定位'}</span>
+      <button type="button" class="btn acc" id="mpSave"${d?'':' disabled'}>✓ 标在这里</button>
+    </div>
+  </div>`;
+}
 function mapDestroy(){
+  DRAFT_MK=null;
   if(!LMAP)return;
   try{S.mapView={c:LMAP.getCenter(),z:LMAP.getZoom()}}catch{}
   try{LMAP.stop();LMAP.off();LMAP.remove()}catch{}
@@ -1819,48 +1888,271 @@ function drawMap(el){
         .bindPopup(`<div class="small" style="color:#0d9488;font-weight:700">官方适宜放生水域</div><b>${esc(p)}</b>${al.length?`<div class="small">也叫：${al.map(esc).join('、')}</div>`:''}${its.map(i=>`<div><button class="exp" data-goto="${i.id}">${esc(i.title)}</button></div>`).join('')}`)
         .bindTooltip('官方适宜水域 · '+esc(p))});
   }
-  if(S.mapPick){el.style.cursor='crosshair';m.on('click',e=>{const p=S.mapPick,c=[+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)];S.mapPick=null;plConfirmSet(p,c,'在地图上点的位置')})}
+  if(S.mapPick){
+    el.style.cursor='crosshair';
+    if(S.mapDraft)setDraftPin(m,S.mapDraft);
+    m.on('click',e=>{setDraftPin(m,[e.latlng.lat,e.latlng.lng])});
+  }
   m.on('moveend',()=>{S.mapView={c:m.getCenter(),z:m.getZoom()}});
   m.on('popupopen',e=>{e.popup.getElement()?.querySelectorAll('[data-goto]').forEach(b=>{b.onclick=ev=>{ev.stopPropagation();gotoItem(find(+b.dataset.goto))}})});
   LMAP=m;
 }
 const plDist=(a,b)=>{const R=6371000,r=x=>x*Math.PI/180,dl=r(b[0]-a[0]),dn=r(b[1]-a[1]),h=Math.sin(dl/2)**2+Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const plFmtD=m=>m<1000?Math.round(m)+' 米':(m/1000).toFixed(1)+' 公里';
+/* 坐标系纠偏：高德/腾讯（GCJ-02）与百度（BD-09）转 OSM（WGS-84），纯前端精确换算 */
+const GEO_EE=0.00669342162296594323,GEO_A=6378245.0;
+function gcjDelta(lat,lng){
+  const x=lng-105,y=lat-35,PI=Math.PI;
+  let dLat=-100+2*x+3*y+0.2*y*y+0.1*x*y+0.2*Math.sqrt(Math.abs(x))+(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3+(20*Math.sin(y*PI)+40*Math.sin(y/3*PI))*2/3+(160*Math.sin(y/12*PI)+320*Math.sin(y*PI/30))*2/3;
+  let dLng=300+x+2*y+0.1*x*x+0.1*x*y+0.1*Math.sqrt(Math.abs(x))+(20*Math.sin(6*x*PI)+20*Math.sin(2*x*PI))*2/3+(20*Math.sin(x*PI)+40*Math.sin(x/3*PI))*2/3+(150*Math.sin(x/12*PI)+300*Math.sin(x/30*PI))*2/3;
+  const r=lat/180*PI;let m=Math.sin(r);m=1-GEO_EE*m*m;const sq=Math.sqrt(m);
+  return [(dLat*180)/((GEO_A*(1-GEO_EE))/(m*sq)*PI),(dLng*180)/(GEO_A/sq*Math.cos(r)*PI)];
+}
+function gcjToWgs(lat,lng){
+  let a=lat,b=lng;
+  for(let i=0;i<2;i++){const [da,db]=gcjDelta(a,b);a=lat-da;b=lng-db}
+  return [+a.toFixed(6),+b.toFixed(6)];
+}
+function bdToWgs(lat,lng){
+  const PI=Math.PI,x=lng-0.0065,y=lat-0.006,z=Math.sqrt(x*x+y*y)-0.00002*Math.sin(y*PI*3000/180),th=Math.atan2(y,x)-0.000003*Math.cos(x*PI*3000/180);
+  return gcjToWgs(z*Math.sin(th),z*Math.cos(th));
+}
+function parseCoordInput(raw,crs){
+  const ms=String(raw||'').match(/-?\d{1,3}\.\d{2,}/g);
+  if(!ms||ms.length<2)return null;
+  let a=+ms[0],b=+ms[1];
+  if(!Number.isFinite(a)||!Number.isFinite(b))return null;
+  /* 高德/百度常复制为「经度,纬度」，中国东部自动识别调正 */
+  if(a>=73&&a<=136&&b>=18&&b<=54)[a,b]=[b,a];
+  if(a<-90||a>90||b<-180||b>180)return null;
+  if(crs==='gcj')return gcjToWgs(a,b);
+  if(crs==='bd')return bdToWgs(a,b);
+  return [+a.toFixed(6),+b.toFixed(6)];
+}
 /* 标位置、改位置：都先问一句 */
 function plConfirmSet(p,c,how){const old=plCoord(p);
   sheet(old?`把「${p}」挪到新位置？`:`把「${p}」标在这里？`,`<p style="margin:0">${esc(how)}：${c[0]}, ${c[1]}</p>${old?`<p class="small" style="margin:0">原来的位置离这里 ${plFmtD(plDist(old,c))}。改错了可以点“撤销”。</p>`:'<p class="small" style="margin:0">标错了可以点“撤销”，或者之后再改。</p>'}`,
   `<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">${old?'改到这里':'标上'}</button>`);
   $('plNo').onclick=()=>{close();render()};$('plYes').onclick=()=>{close();plDo(old?`改了「${p}」的位置`:`把「${p}」标上地图`,()=>{S.places={...(S.places||{}),[plAlias(p)]:c}});S.mapView={c,z:15};render()}}
 function setPlace(p,c){if(c)plConfirmSet(p,c,'选的位置');else plDo(`去掉了「${p}」的位置`,()=>{const o={...(S.places||{})};delete o[plAlias(p)];S.places=o})}
-async function nomi(q){const u='https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=zh-CN&countrycodes=cn&viewbox=120.85,31.88,122.12,30.68&q='+encodeURIComponent(q);const x=await fetch(u);if(!x.ok)throw new Error('找位置的服务返回 '+x.status);return await x.json()}
+const SH_DIST_RE=/^(?:中国)?(?:上海市?)?(浦东新区|浦东|嘉定区?|奉贤区?|宝山区?|崇明区?|松江区?|金山区?|闵行区?|青浦区?|徐汇区?|黄浦(?!江)区?|静安区?|长宁区?|普陀区?|虹口区?|杨浦区?)/;
+const shDist=s=>{const m=String(s||'').trim().match(SH_DIST_RE);return m?m[1].replace(/新区|区$/,''):''};
+async function nomi(q,bounded=true){const u='https://nominatim.openstreetmap.org/search?format=json&limit=6&accept-language=zh-CN&countrycodes=cn&viewbox=120.85,31.88,122.12,30.68'+(bounded?'&bounded=1':'')+'&q='+encodeURIComponent(q);const x=await fetch(u);if(!x.ok)throw new Error('找位置的服务返回 '+x.status);return await x.json()}
+/* 多级拆词降级：自动加上海前缀、提括号内地标、拆「·/、」、拆「区+镇+河名」 */
+function nomiQueries(p){
+  const s=String(p||'').trim(),out=[],seenQ=new Set();
+  const add=(q,approx=false)=>{q=q.replace(/\s+/g,' ').trim();if(!q||q.length<2)return;const full=/上海/.test(q)?q:'上海 '+q;if(!seenQ.has(full)){seenQ.add(full);out.push({q:full,approx})}};
+  const dist=shDist(s);
+  const paren=s.match(/[（(]([^）)]+)[)）]/);
+  if(paren){
+    const inner=paren[1].replace(/(?:以[东西南北]|以外|沿江|附近|一带|周边|段)+$/g,'').trim();
+    if(inner.length>=2)add((dist?dist+' ':'')+inner,false);
+  }
+  const clean=s.replace(/[（(][^）)]*[)）]/g,'').trim();
+  add(clean,false);
+  const hasSep=/[·、，,\/]/.test(clean);
+  if(hasSep){
+    clean.split(/[·、，,\/]+/).map(x=>x.trim()).filter(x=>x.length>=2).forEach(part=>{
+      add((dist&&!part.includes(dist)?dist+' ':'')+part,false);
+    });
+  }
+  if(dist&&!hasSep){
+    const rest=clean.replace(SH_DIST_RE,'').trim();
+    const m2=rest.match(/^([\u4e00-\u9fa5]{2,3}(?:镇|街道|工业区)?)([\u4e00-\u9fa5]{2,}(?:港|河|塘|浜|泾|江|湖|浦|水域|码头|公园|村|农场))$/);
+    if(m2){
+      add(dist+' '+m2[2],false);
+      add(dist+' '+m2[1],true);
+    }else if(rest.length>=2){
+      add(dist+' '+rest,false);
+      const town=rest.match(/^([\u4e00-\u9fa5]{2,3}(?:镇|街道))/);
+      if(town)add(dist+' '+town[1],true);
+    }
+  }
+  return out.slice(0,5);
+}
+async function nomiSmart(p,maxTries=4,delayMs=0){
+  const qs=nomiQueries(p).slice(0,maxTries);
+  for(let i=0;i<qs.length;i++){
+    if(i>0&&delayMs)await new Promise(r=>setTimeout(r,delayMs));
+    const list=await nomi(qs[i].q,true);
+    if(list.length)return {list,used:qs[i].q,approx:qs[i].approx};
+  }
+  return {list:[],used:'',approx:false};
+}
 const nomiName=x=>(x.display_name||'').split(',').slice(0,2).join('，');
 async function geoPlace(p){
-  toast('在找「'+p+'」……');
-  let r=[];try{r=await nomi(p)}catch{toast('找位置的服务连不上，可以在地图上自己点');return}
-  if(!r.length){toast('没找到「'+p+'」，可以在地图上自己点');return}
-  sheet('「'+p+'」是哪一个？',`<div class="pick">${r.map((x,i)=>`<button data-mgo="${i}"><b>${esc(nomiName(x))}</b><span>${esc(x.display_name||'')}</span></button>`).join('')}</div><p class="small">都不对的话，关掉这个，用“在地图上点”。地点搜索来自 OpenStreetMap。</p>`,'<button class="btn" id="mgX">关闭</button>');
-  $('mgX').onclick=close;$('shB').onclick=e=>{const b=e.target.closest('[data-mgo]');if(!b)return;const x=r[+b.dataset.mgo];close();plDo(`把「${p}」标上地图`,()=>{S.places={...(S.places||{}),[plAlias(p)]:[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)]}});S.mapView={c:[+x.lat,+x.lon],z:15};render()}}
+  toast('正在智能查找「'+p+'」……');
+  let res={list:[],used:'',approx:false};
+  try{res=await nomiSmart(p,4,350)}catch{toast('找位置的服务连不上，可以点“在地图上点”用高德/百度粘坐标');return}
+  if(!res.list.length){
+    sheet('没自动找到「'+p+'」','<p style="margin:0">OpenStreetMap 里没有录这条小河道或细化地名。建议改用手动标点：可以直接跳去高德/百度地图查坐标粘回来（自动纠偏），或者先飞去附近的镇再点河道。</p>',
+      '<button class="btn ghost" id="mgX">关闭</button><button class="btn acc" id="mgPick">去手动标点</button>');
+    $('mgX').onclick=close;$('mgPick').onclick=()=>{close();startMapPick(p)};return;
+  }
+  sheet('「'+p+'」是哪一个？',
+    `${res.approx?`<div class="note" style="margin-bottom:8px">原名未直接搜到，已按「${esc(res.used)}」找到附近镇/地标。标上后如想更精准，可点“改位置”拖动图钉微调。</div>`:`<div class="small" style="margin-bottom:6px">搜索词：${esc(res.used)}</div>`}
+    <div class="pick">${res.list.map((x,i)=>`<button data-mgo="${i}"><b>${esc(nomiName(x))}</b><span>${esc(x.display_name||'')}</span></button>`).join('')}</div>
+    <p class="small">都不对的话，点下面“改用手动标点”（支持高德/百度粘坐标自动纠偏）。</p>`,
+    '<button class="btn ghost" id="mgX">关闭</button><button class="btn lineb" id="mgPick">改用手动标点</button>');
+  $('mgX').onclick=close;$('mgPick').onclick=()=>{close();startMapPick(p)};
+  $('shB').onclick=e=>{const b=e.target.closest('[data-mgo]');if(!b)return;const x=res.list[+b.dataset.mgo];close();plDo(`把「${p}」标上地图`,()=>{S.places={...(S.places||{}),[plAlias(p)]:[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)]}});S.mapView={c:[+x.lat,+x.lon],z:15};render()}}
+
+function startMapPick(p){
+  const cur=plCoord(p);
+  S.mapPick=p;S.mapDraft=cur?[...cur]:null;S.mpFlyQ='';S.mpCoord='';
+  if(cur)S.mapView={c:cur,z:15};
+  render();
+  document.getElementById('mapPickBox')?.scrollIntoView({block:'start',behavior:'smooth'});
+}
+async function mpFlySearch(){
+  const q=($('mpFlyQ')&&$('mpFlyQ').value||'').trim();
+  if(!q){toast('先输入附近地标或镇名，比如：四团镇');return}
+  S.mpFlyQ=q;const btn=$('mpFlyGo');if(btn){btn.disabled=true;btn.textContent='搜索中…'}
+  try{
+    let list=await nomi(/上海/.test(q)?q:'上海 '+q,true);
+    if(!list.length)list=await nomi(q,false);
+    if(!list.length){toast('OSM 没搜到「'+q+'」，试试换个大一点的镇名，或用高德粘坐标');return}
+    const c=[+(+list[0].lat).toFixed(6),+(+list[0].lon).toFixed(6)];
+    if(LMAP){LMAP.setView(c,14);setDraftPin(LMAP,c)}
+    toast('已飞到「'+nomiName(list[0])+'」，可拖动图钉到准确河段再点“标在这里”');
+  }catch{toast('搜索连不上，在上海可能要开 VPN，或直接用高德粘坐标')}
+  finally{if(btn){btn.disabled=false;btn.textContent='飞过去'}}
+}
 
 /* —— 一键自动找位置：一个个去找（OpenStreetMap 要求每秒最多一次），找完列出来，你勾了才标上 —— */
 const GEOQ={run:false,stop:false};
 async function geoAll(){if(GEOQ.run)return;const no=placeGroups(mapActiveItems()).filter(([p])=>!plCoord(p)).map(([p])=>p);if(!no.length)return;
   GEOQ.run=true;GEOQ.stop=false;const res=[];
   sheet('一键自动找位置',`<div id="gaProg" class="note">准备开始……</div><div id="gaList"></div>`,'<button class="btn ghost" id="gaStop">停下</button><button class="btn acc" id="gaOk" disabled>标上勾选的</button>');
-  const draw=()=>{const L2=$('gaList');if(!L2)return;L2.innerHTML=res.map((r,i)=>`<div class="place" style="margin-top:8px"><h2 style="margin:0">${esc(r.p)}</h2>${r.err?`<div class="small">${esc(r.err)}</div>`:!r.list.length?'<div class="small">没找到，之后可以在地图上自己点</div>':`<label class="ck"><input type="checkbox" data-gak="${i}" ${r.on?'checked':''}>用这个</label><select data-gas="${i}" style="width:100%">${r.list.map((x,k)=>`<option value="${k}"${k===r.pick?' selected':''}>${esc(nomiName(x))}（${esc((x.display_name||'').split(',').slice(2,4).join('，'))}）</option>`).join('')}</select>`}</div>`).join('');
+  const draw=()=>{const L2=$('gaList');if(!L2)return;L2.innerHTML=res.map((r,i)=>`<div class="place" style="margin-top:8px"><h2 style="margin:0">${esc(r.p)}</h2>${r.err?`<div class="small">${esc(r.err)}</div>`:!r.list.length?'<div class="small">没找到，之后点“在地图上点”用高德/百度粘坐标即可</div>':`${r.approx?`<div class="small" style="color:var(--acc)">按「${esc(r.used)}」找到附近镇/周边（默认不勾，确认可用再勾）</div>`:`<div class="small">按「${esc(r.used)}」找到</div>`}<label class="ck"><input type="checkbox" data-gak="${i}" ${r.on?'checked':''}>用这个</label><select data-gas="${i}" style="width:100%">${r.list.map((x,k)=>`<option value="${k}"${k===r.pick?' selected':''}>${esc(nomiName(x))}（${esc((x.display_name||'').split(',').slice(2,4).join('，'))}）</option>`).join('')}</select>`}</div>`).join('');
     const n=res.filter(r=>r.on&&r.list.length).length;if($('gaOk')){$('gaOk').disabled=!n;$('gaOk').textContent=GEOQ.run?`先标上勾选的（${n}）`:`标上勾选的（${n}）`}};
   $('gaStop').onclick=()=>{if(GEOQ.run){GEOQ.stop=true;$('gaStop').textContent='正在停……'}else close()};
   /* 还在找的时候也能先把勾好的标上（会先停下） */
   $('gaOk').onclick=()=>{const pick=res.filter(r=>r.on&&r.list.length);if(!pick.length)return;GEOQ.stop=true;close();
     plDo(`一键标上了 ${pick.length} 个地点`,()=>{const o={...(S.places||{})};pick.forEach(r=>{const x=r.list[r.pick]||r.list[0];o[plAlias(r.p)]=[+(+x.lat).toFixed(6),+(+x.lon).toFixed(6)]});S.places=o})};
   $('shB').onchange=e=>{const t=e.target;if(t.dataset.gak){res[+t.dataset.gak].on=t.checked;draw()}if(t.dataset.gas){res[+t.dataset.gas].pick=+t.value}};
-  for(const [k,p] of no.entries()){if(GEOQ.stop||!$('gaProg'))break;$('gaProg').textContent=`正在找第 ${k+1} / ${no.length} 个：${p}（每秒找一个，可以先看下面找到的）`;
-    let list=[],err='';try{list=await nomi(p)}catch(e){err='找位置的服务连不上（在上海可能要开 VPN）'}
-    /* 默认不勾：只有一个结果、而且名字里带着这个地点名的，才先帮你勾上 */
-    res.push({p,list,pick:0,err,on:list.length===1||(list.length&&nomiName(list[0]).includes(p))});draw();
+  for(const [k,p] of no.entries()){if(GEOQ.stop||!$('gaProg'))break;$('gaProg').textContent=`正在智能查找第 ${k+1} / ${no.length} 个：${p}（每秒一次，可以先看下面找到的）`;
+    let r0={list:[],used:'',approx:false},err='';try{r0=await nomiSmart(p,3,1050)}catch(e){err='找位置的服务连不上（在上海可能要开 VPN）'}
+    /* 仅精确搜索且命中唯一结果或名称包含地名时才默认勾选；镇级兜底一律不默认勾 */
+    res.push({p,list:r0.list,used:r0.used,approx:r0.approx,pick:0,err,on:!r0.approx&&(r0.list.length===1||(r0.list.length&&nomiName(r0.list[0]).includes(p)))});draw();
     if(err&&res.filter(r=>r.err).length>=3){$('gaProg').textContent='连续连不上找位置的服务，先停下了。可以开 VPN 后再试。';break}
     await new Promise(r=>setTimeout(r,1100))}
   GEOQ.run=false;if($('gaProg')&&!/先停下/.test($('gaProg').textContent))$('gaProg').textContent=`找完了：${res.filter(r=>r.list.length).length} 个找到了候选，${res.filter(r=>!r.list.length).length} 个没找到。核对一下，勾上对的，再点“标上勾选的”。`;
   if($('gaStop'))$('gaStop').textContent='关闭';draw();
+}
+
+/* —— 批量导入坐标（支持粘贴 Excel/AI 输出或读取 CSV，自动识别经纬反序与 GCJ-02/BD-09 纠偏） —— */
+function parseBatchCoords(raw,crs,overwrite){
+  const allSeen=seen(),knownSet=new Set(placeGroups(allSeen).map(([p])=>p)),rawSet=new Set(Object.keys(plRaw(allSeen)));
+  const ready=new Map(),skipped=[],unmatched=[],bad=[];
+  String(raw||'').split(/\r?\n/).forEach((line,idx)=>{
+    const s=line.trim();
+    if(!s||s.startsWith('#'))return;
+    const ms=[...s.matchAll(/-?\d{1,3}\.\d{2,}/g)];
+    if(ms.length<2){
+      if(/^(地点|地名|名称|位置|place|name)/i.test(s.replace(/^["'\uFEFF]+/,'')))return;
+      bad.push({line:idx+1,text:s,reason:'没找到两个经纬度小数'});return;
+    }
+    let c=null,firstIdx=-1;
+    for(let i=0;i<ms.length-1;i++){
+      const tryC=parseCoordInput(ms[i][0]+','+ms[i+1][0],crs);
+      if(tryC){c=tryC;firstIdx=ms[i].index;break}
+    }
+    if(!c){bad.push({line:idx+1,text:s,reason:'经纬度超出有效范围'});return}
+    let name=s.slice(0,firstIdx).replace(/[\s,，、;；:：|\t→\-—(（]+$/,'').replace(/^(?:\d+[.、)）]\s*|[-*·•]\s*)/,'').trim();
+    name=name.replace(/^["'「『《\uFEFF]+|["'」』》]+$/g,'').trim();
+    if(!name){bad.push({line:idx+1,text:s,reason:'缺少地点名'});return}
+    const target=plAlias(name);
+    if(!knownSet.has(target)&&!rawSet.has(name)){
+      unmatched.push({line:idx+1,name,c});return;
+    }
+    const hasOld=!!plCoord(target);
+    if(hasOld&&!overwrite){skipped.push({name,target,c});return}
+    const outSh=c[0]<30.5||c[0]>32.1||c[1]<120.7||c[1]>122.4;
+    ready.set(target,{name,target,c,isUpd:hasOld,outSh});
+  });
+  return {ready:[...ready.values()],skipped,unmatched,bad};
+}
+function batchCoordSheet(){
+  const no=placeGroups(mapActiveItems()).filter(([p])=>!plCoord(p)).map(([p])=>p);
+  sheet('批量导入地点坐标',`
+    <p class="small" style="margin:0">每行一条，支持直接从 Excel、高德表格或 AI 回复粘贴，格式如 <code>地点名, 经度, 纬度</code>（逗号、制表符、冒号、经纬反序都会自动识别）。</p>
+    <div class="chips" style="margin:8px 0">
+      ${no.length?`<button type="button" id="bcCopy">复制未定位名单（${no.length} 个）</button><button type="button" id="bcCsv">下载 CSV 模板</button>`:''}
+      <button type="button" id="bcFileBtn">从 CSV / TXT 读取</button>
+      <input type="file" id="bcFile" accept=".csv,.tsv,.txt,text/csv,text/plain" hidden>
+    </div>
+    <div class="mp-row" style="margin-bottom:6px">
+      <select id="bcCrs" aria-label="坐标系">
+        <option value="gcj"${(S.mpCrs||'gcj')==='gcj'?' selected':''}>高德/腾讯/苹果（自动纠偏）</option>
+        <option value="bd"${S.mpCrs==='bd'?' selected':''}>百度地图（自动纠偏）</option>
+        <option value="wgs"${S.mpCrs==='wgs'?' selected':''}>Google/OSM（不纠偏）</option>
+      </select>
+      <label class="chk mapck"><input type="checkbox" id="bcOver">覆盖已有坐标</label>
+    </div>
+    <textarea id="bcText" rows="7" style="width:100%;font-family:monospace;font-size:13px" placeholder="嘉定菊园练祁河, 121.2512, 31.3845&#10;奉贤四团三团港, 121.7418, 30.9225"></textarea>
+    <div id="bcPrev" class="bcprev"></div>`,
+    '<button class="btn ghost" id="bcNo">取消</button><button class="btn acc" id="bcYes" disabled>写入坐标</button>');
+  let last=null;
+  const run=()=>{
+    const txt=$('bcText')?.value||'',crs=$('bcCrs')?.value||'gcj',over=!!$('bcOver')?.checked;
+    S.mpCrs=crs;
+    if(!txt.trim()){last=null;if($('bcPrev'))$('bcPrev').innerHTML='<div class="small">粘贴或读取坐标后会自动核对匹配情况，确认无误再点写入。</div>';if($('bcYes')){$('bcYes').disabled=true;$('bcYes').textContent='写入坐标'}return}
+    last=parseBatchCoords(txt,crs,over);
+    const parts=[`可写入 <b>${last.ready.length}</b> 个`];
+    if(last.skipped.length)parts.push(`已有坐标跳过 ${last.skipped.length} 个`);
+    if(last.unmatched.length)parts.push(`<span style="color:var(--acc)">库内未匹配 ${last.unmatched.length} 个</span>`);
+    if(last.bad.length)parts.push(`<span style="color:var(--acc)">格式未识别 ${last.bad.length} 行</span>`);
+    const rows=[];
+    last.ready.slice(0,30).forEach(r=>rows.push(`<li><b>${esc(r.target)}</b> → ${r.c[0]}, ${r.c[1]}${r.isUpd?' <span class="small">（覆盖）</span>':''}${r.outSh?' <span class="small" style="color:var(--acc)">⚠ 不在上海范围，请核对</span>':''}</li>`));
+    if(last.ready.length>30)rows.push(`<li class="small">……还有 ${last.ready.length-30} 个可写入地点</li>`);
+    last.unmatched.slice(0,10).forEach(u=>rows.push(`<li class="small" style="color:var(--acc)">未匹配（不写入）：第 ${u.line} 行「${esc(u.name)}」— 请核对名字是否与库里一致</li>`));
+    last.bad.slice(0,10).forEach(b=>rows.push(`<li class="small" style="color:var(--acc)">未识别：第 ${b.line} 行（${esc(b.reason)}）</li>`));
+    if($('bcPrev'))$('bcPrev').innerHTML=`<div class="small" style="margin-bottom:6px">${parts.join(' · ')}</div>${rows.length?`<ul class="bclist">${rows.join('')}</ul>`:''}`;
+    if($('bcYes')){$('bcYes').disabled=!last.ready.length;$('bcYes').textContent=last.ready.length?`写入坐标（${last.ready.length} 个）`:'写入坐标'}
+  };
+  run();
+  $('bcText').oninput=run;$('bcCrs').onchange=run;$('bcOver').onchange=run;
+  if($('bcCopy'))$('bcCopy').onclick=()=>clip(no.join('\n')).then(()=>toast(`已复制 ${no.length} 个未定位地点名`),()=>toast('复制失败，可以点旁边下载 CSV 模板'));
+  if($('bcCsv'))$('bcCsv').onclick=()=>{
+    const csv='\uFEFF地点,经度,纬度\n'+no.map(p=>`"${p.replace(/"/g,'""')}",,`).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='未定位地点模板.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+    toast('已下载 CSV 模板，填好经纬度后可点“从 CSV/TXT 读取”或直接粘贴');
+  };
+  $('bcFileBtn').onclick=()=>$('bcFile').click();
+  $('bcFile').onchange=e=>{const f=e.target.files&&e.target.files[0];if(!f)return;f.text().then(t=>{$('bcText').value=t;run();toast('已读取 '+f.name)},()=>toast('文件读取失败'))};
+  $('bcNo').onclick=close;
+  $('bcYes').onclick=()=>{
+    if(!last||!last.ready.length)return;
+    const list=last.ready;close();
+    plDo(`批量导入了 ${list.length} 个地点坐标`,()=>{
+      const o={...(S.places||{})};
+      list.forEach(r=>{o[r.target]=r.c});
+      S.places=o;
+    });
+  };
+}
+
+/* —— 清空所有地点合并别名与排除记录（保留全部坐标和资料原文，可撤销） —— */
+function plClearMerges(){
+  const P=S.places||{};
+  const als=Object.entries(P).filter(([k,v])=>/^≈/.test(k)&&typeof v==='string');
+  const nos=Object.keys(P).filter(k=>/^≠/.test(k));
+  if(!als.length&&!nos.length){toast('目前没有合并记录');return}
+  sheet('清空所有地点合并记录？',`
+    <p style="margin:0">会清空全部 <b>${als.length}</b> 条合并别名${nos.length?`和 <b>${nos.length}</b> 条“不是同一个”记录`:''}，让所有地点恢复独立显示，方便标完坐标后再统一重新合并。</p>
+    <p class="small" style="margin:6px 0 0"><b>不会删除任何已标好的地图坐标，也不会改资料里写的字。</b>清错了也能点顶部“撤销”退回。</p>
+    ${als.length?`<ul class="bclist" style="margin-top:8px">${als.map(([k,v])=>`<li>${esc(k.slice(1))} → ${esc(v)}</li>`).join('')}</ul>`:''}`,
+    '<button class="btn ghost" id="cmNo">取消</button><button class="btn acc" id="cmYes">确认清空</button>');
+  $('cmNo').onclick=close;
+  $('cmYes').onclick=()=>{
+    close();
+    plDo(`清空了 ${als.length} 条地点合并${nos.length?`与 ${nos.length} 条排除记录`:''}`,()=>{
+      const o={...(S.places||{})};
+      for(const k of Object.keys(o))if(/^[≈≠]/.test(k))delete o[k];
+      S.places=o;
+    });
+  };
 }
 
 /* —— 改名：所有写这个地点的资料一起改 —— */
@@ -1877,8 +2169,11 @@ const plMulti=s=>/[；;、,，\/]/.test(s);
 const plNorm=s=>String(s||'').replace(/^(中国)?(上海市?)?/,'').replace(/^[\u4e00-\u9fa5]{1,3}区(?=.{2,})/,'').replace(/[（(].*?[)）]/g,'').replace(/[\s·・,，、。\-—_]/g,'').replace(/(禅寺|古寺)$/,'寺').replace(/(放生池|放生点|门口|附近|一带|周边)$/,'');
 function plSimilar(){const P=S.places||{},raw=plRaw(mapActiveItems()),names=[...new Set(Object.keys(raw).map(plAlias))].filter(n=>!plMulti(n));const no=k=>P['≠'+k]===1;
   const pairs=[];for(let i=0;i<names.length;i++)for(let j=i+1;j<names.length;j++){const a=names[i],b=names[j],key=[a,b].sort().join('|');if(no(key))continue;
+    const da=shDist(a),db=shDist(b);if(da&&db&&da!==db)continue;
     const na=plNorm(a),nb=plNorm(b),ca=plCoord(a),cb=plCoord(b);
-    const sim=(na&&na===nb)||(na.length>=2&&nb.length>=2&&(na.includes(nb)||nb.includes(na)))||(ca&&cb&&plDist(ca,cb)<300);
+    const shortL=Math.min(na.length,nb.length),longL=Math.max(na.length,nb.length);
+    const subHit=shortL>=3&&shortL/longL>=0.5&&(na.includes(nb)||nb.includes(na));
+    const sim=(na&&na===nb)||subHit||(ca&&cb&&plDist(ca,cb)<300);
     if(sim)pairs.push([a,b])}
   /* 连在一起的放成一组 */
   const grp=[];pairs.forEach(([a,b])=>{const g=grp.find(x=>x.includes(a)||x.includes(b));if(g){if(!g.includes(a))g.push(a);if(!g.includes(b))g.push(b)}else grp.push([a,b])});
@@ -1891,7 +2186,23 @@ function plMerge(g,main){const others=g.filter(n=>n!==main);
     others.forEach(n=>{delete o[n];o['≈'+n]=main;for(const k in o)if(/^≈/.test(k)&&o[k]===n)o[k]=main});delete o['≈'+main];S.places=o})}}
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.mgeo){geoPlace(t.dataset.mgeo);return}
-  if(t.dataset.mpick){S.mapPick=t.dataset.mpick;render();document.getElementById('lmap')?.scrollIntoView({block:'center'});return}
+  if(t.dataset.mpick){startMapPick(t.dataset.mpick);return}
+  if(t.id==='mpFlyGo'){mpFlySearch();return}
+  if(t.id==='mpApply'){
+    const raw=($('mpCoord')&&$('mpCoord').value||'').trim(),crs=($('mpCrs')&&$('mpCrs').value)||'gcj';
+    S.mpCoord=raw;S.mpCrs=crs;
+    const c=parseCoordInput(raw,crs);
+    if(!c){toast('没认出经纬度，请粘贴像 121.4512,31.1756 或 31.1756,121.4512 这样的数字');return}
+    if(LMAP){LMAP.setView(c,15);setDraftPin(LMAP,c)}
+    toast(`已落点预览（${crs==='wgs'?'WGS-84 原样':'已自动纠偏至 OSM 坐标'}），确认位置后点“标在这里”`);return;
+  }
+  if(t.id==='mpSave'){
+    if(!S.mapPick||!S.mapDraft)return;
+    const p=S.mapPick,c=[...S.mapDraft],old=plCoord(p);
+    S.mapPick=null;S.mapDraft=null;S.mapView={c,z:15};
+    plDo(old?`改了「${p}」的位置`:`把「${p}」标上地图`,()=>{S.places={...(S.places||{}),[plAlias(p)]:c}});return;
+  }
+  if(t.id==='mpX'){S.mapPick=null;S.mapDraft=null;render();return}
   if(t.dataset.mfly){const c=plCoord(t.dataset.mfly);if(c&&LMAP){LMAP.setView(c,16);document.getElementById('lmap')?.scrollIntoView({block:'center'})}return}
   if(t.dataset.mdel){const p=t.dataset.mdel;sheet(`去掉「${p}」在地图上的位置？`,'<p style="margin:0">只是地图上不再标出来，资料本身不受影响。去错了可以点“撤销”。</p>','<button class="btn ghost" id="plNo">取消</button><button class="btn acc" id="plYes">去掉位置</button>');$('plNo').onclick=close;$('plYes').onclick=()=>{close();setPlace(p,null)};return}
   if(t.dataset.mren){plRename(t.dataset.mren);return}
@@ -1901,12 +2212,19 @@ document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)r
   if(t.dataset.mapl){const L=mapLayers(),k=t.dataset.mapl;L[k]=!L[k];if(!MAP_LAYERS.some(([x])=>L[x]))L[k]=true;render();return}
   if(t.id==='mapClr'){S.mapYr='';S.mapSp='';S.mapNoCheck=false;render();return}
   if(t.id==='geoAll'){geoAll();return}
-  if(t.id==='plUndo'){plUndo();return}
-  if(t.id==='mpX'){S.mapPick=null;render();return}});
+  if(t.id==='bcOpen'){batchCoordSheet();return}
+  if(t.id==='plClrMerge'){plClearMerges();return}
+  if(t.id==='plUndo'){plUndo();return}});
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||!e.target)return;
+  if(e.target.id==='mpFlyQ'){e.preventDefault();mpFlySearch()}
+  else if(e.target.id==='mpCoord'){e.preventDefault();$('mpApply')?.click()}
+});
 document.addEventListener('change',e=>{const t=e.target;if(!t)return;
   if(t.id==='mapYr'){S.mapYr=t.value;render()}
   else if(t.id==='mapSp'){S.mapSp=t.value;render()}
-  else if(t.id==='mapNC'){S.mapNoCheck=t.checked;render()}});
+  else if(t.id==='mapNC'){S.mapNoCheck=t.checked;render()}
+  else if(t.id==='mpCrs'){S.mpCrs=t.value}});
 HOOK.afterRender.push(mapAfter);
 
 /* ===== 安装到手机或电脑 ===== */
@@ -2230,7 +2548,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-30 11:05（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2026-12-31 21:38（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -2241,7 +2559,7 @@ HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:cen
 /* ===== 导入资料（所有组员都能用，在电脑上用；添加日期只有管理员导入时按表里的） ===== */
 const IMAP={"文件整合": {"id": "files", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类别": "cat", "文件夹": "folder", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "图片文字线索": {"id": "clues", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "线索类型": "kind", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "田野调查报告": {"id": "field", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "同去组员": "people", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "专栏": {"id": "cols", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "主题": "topic", "放进哪些专栏": "cols", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "人物整理": {"id": "people", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "身份": "role", "所属机构": "org", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "放生记录": {"id": "timeline", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "放生地点": "site", "谁放的": "who", "动物从哪来": "from", "数量": "count", "物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "放生日历": {"id": "calendar", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地点/寺庙": "site", "重复规律": "repeat", "预计物种": "species", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "物种记录": {"id": "species", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "是否外来物种": "alien", "生态风险": "risk", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "法律条文与划线意见": {"id": "law", "h": {"标题": "title", "一句话摘要": "sum", "法条原文": "body", "法规名称": "statute", "条款": "article", "整体修改意见": "suggest", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "法律缺口": {"id": "gaps", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "相关法条": "related", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "国外外地案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "国内外案例": {"id": "cases", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "地区": "region", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "可行方案": {"id": "plans", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "思路来源": "origin", "各方看法": "views", "进度": "status", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "联系人和组织": {"id": "contacts", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "类型": "kind", "公开联系方式": "pub", "私人联系方式": "priv", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}, "待办事项": {"id": "todo", "h": {"标题": "title", "一句话摘要": "sum", "详细内容": "body", "负责人": "who", "截止日期": "due", "完成": "done", "原始网页或文件链接": "src", "地点": "place", "开始日期": "d1", "结束日期": "d2", "标签": "tags", "关联": "links", "原文语言": "lang", "谁能看": "vis", "匿名发布": "anon", "附件": "files", "照片模糊人脸": "blur", "保存网页存档": "snap", "添加人": "by", "添加日期": "at", "案件": "cases"}}};
 const nfc=s=>String(s||'').normalize('NFC').trim();
-const ymd=v=>{if(v==null||v==='')return '';if(v instanceof Date){v=new Date(v.getTime()+43200000);return `${v.getFullYear()}-${pad(v.getMonth()+1)}-${pad(v.getDate())}`}const m=String(v).match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);if(!m)return '';/* 2 月 31 日、13 月这种不存在的日子不收 */const mo=+m[2],d=+m[3],t=new Date(Date.UTC(+m[1],mo-1,d));return t.getUTCMonth()===mo-1&&t.getUTCDate()===d?`${m[1]}-${pad(mo)}-${pad(d)}`:''};
+const ymd=v=>{if(v==null||v==='')return '';if(v instanceof Date){const d=new Date(v.getTime()+43200000);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`}if(typeof v==='number'||/^\s*\d{5}(?:\.\d+)?\s*$/.test(String(v))){const n=Number(v);if(Number.isFinite(n)&&n>=20000&&n<=80000){const d=new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`}}const m=String(v).match(/(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})/);if(!m)return '';/* 2 月 31 日、13 月这种不存在的日子不收 */const mo=+m[2],d=+m[3],t=new Date(Date.UTC(+m[1],mo-1,d));return t.getUTCMonth()===mo-1&&t.getUTCDate()===d?`${m[1]}-${pad(mo)}-${pad(d)}`:''};
 /* 表里的日期格：直接按 Excel 存的天数换成“年-月-日”，不经过手机/电脑的时区（上海、香港时区以前会早一天） */
 function xlDates(wb){const d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workbook.WBProps.date1904);
   for(const n of wb.SheetNames){const ws=wb.Sheets[n];if(!ws)continue;for(const k of Object.keys(ws)){if(k[0]==='!')continue;const c=ws[k];
@@ -2250,12 +2568,13 @@ function xlDates(wb){const d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workboo
 const splitL=v=>nfc(v).split(/[；;\n]+/).map(x=>x.trim()).filter(Boolean);
 function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);return m?{name:m[1].trim(),cap:m[2].trim()}:{name:x,cap:''}})}
 /* 导入模板：换新版时改这里，文件名带日期，旧的网址也换成新内容，缓存不会给旧版 */
-const IM_TPL={file:'templates/import-template-2026-12-30-v1.xlsx',name:'小鸟重案组_资料导入模板_2026-12-30.xlsx'};
+const IM_TPL={file:'templates/import-template-2026-12-31-v1.xlsx',name:'小鸟重案组_资料导入模板_2026-12-31.xlsx'};
 function importSheet(){
   if(!ME||!member()){toast('只有组员能导入');return}
   if(IMPORT.running||IMPORT.doneLog){progSheet();return}
   sheet('导入资料',`<p style="margin:0">用整理好的导入表，一次把资料放进来。每个组员都能用，发布人记成你自己。</p>${matchMedia('(max-width:700px)').matches||('ontouchstart' in window&&!matchMedia('(pointer:fine)').matches)?'<div class="note">在手机上可以先下载模板、看说明；填表和导入请用电脑，手机上选不了文件夹，大表也容易卡住。</div>':''}
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><a class="btn ghost" href="${IM_TPL.file}" download="${IM_TPL.name}">下载AI模版</a><span class="small">第一次用先看下面的说明</span></div>
+  <div class="small" style="margin:4px 0 6px">让 AI 整理资料：下载《小鸟重案组_资料导入模板》（需查重时一并导出《小鸟重案组_全库目录》），一起发给任意 AI 说明需求即可。</div>
   <details class="note"><summary><b>怎么填、怎么导</b></summary>
   <p style="margin:8px 0 0">下载AI模版（人手填也行），只有标题必填，出问题会转手动输入，同文件导入不会重复。附件找不到的，核对时可以在下拉框手动选。</p>
   <p style="margin:8px 0 0">导入前先点“先核对数量”：红字是表里要改的地方（选项、日期、案件、关联写错，漏了标题，列名被改等），改好再导入。直接点“开始导入”也会先核对一次。导错了，导完可以把这次新加的一起移到回收站。</p>
@@ -2400,7 +2719,6 @@ async function runImport(xf,log,files,picks){const BEFORE=new Set(S.items.map(i=
   progUI(null);render();
   if(caseFilled){P.phase=`正在把补上的案件存进去（${caseFilled} 条），可能要一两分钟……`;progUI(P);log(P.phase);try{await runSync()}catch(e){console.error(e)}P.phase='';progUI(null)}
   log((stopped?`已经停下。到停下为止：新加 ${done} 条，已有的 ${skip} 条`:`导入好了：新加 ${done} 条，已有的 ${skip} 条`)+(added?`，给已有的补传了 ${added} 个附件`:'')+`。\n\n`+(caseMsg?caseMsg+`\n`:'')+(caseFilled?`给已经导过的 ${caseFilled} 条补上了案件。\n`:'')+(caseUnknown.size?`案件名单里没有的名字（先放进了标签，管理员在“案件”页加上以后会自动算进去）：${[...caseUnknown].map(([n,k])=>n+(k>1?'（'+k+' 条）':'')).join('、')}\n`:'')+`\n`+cmpText(rows,M)+`\n\n`+(missing.length?`\n\n选的附件里没找到的（${missing.length} 个）：\n`+missing.join('\n'):'')+(big.length?`\n\n太大先没传的附件（${big.length} 个）：\n`+big.join('\n'):'')+(failed.length?`\n\n没成功的（${failed.length} 个）：\n`+failed.join('\n'):''));
-  try{const nw=new Set(S.items.filter(i=>!BEFORE.has(i.id)).map(i=>i.id));const dn=nw.size&&typeof dupPairs==='function'?dupPairs().filter(p=>nw.has(p.a.id)||nw.has(p.b.id)).length:0;if(dn)log(IMPORT.log+`\n\n这次新加的里面，有 ${dn} 对可能和已有资料重复（网页、附件或标题对得上），可以去“疑似重复”里看看要不要合并。`)}catch(e){console.error(e)}
   IMPORT.made=made.map(([n])=>n.id);IMPORT.failed=failed.length;setTimeout(textWorker,500);return stopped?[]:M.extra;
 }
 const IMPORT={cancel:false,running:false,failed:0,made:[]};
@@ -2417,7 +2735,7 @@ function imWarn(rows,M){const out=[],adm=ADMIN.includes(S.me),inTable=new Set(ro
     if(S.items.some(i=>i.sec===sec&&i.title===t&&!i.del)){out.push({t:tag+'：这个栏目已经有一样标题的条目，会跳过（只补案件）'});if(o.cases)matchCases(o.cases).unknown.forEach(x=>out.push({red:1,t:`${tag}：案件“${x}”对不上，会先放进标签`}));continue}
     for(const [k,[h,ok]] of Object.entries(IM_OPT)){const v=nfc(o[k]);if(v&&!ok.includes(v))out.push({red:1,t:`${tag}：“${h}”写了“${v}”，只能写 ${ok.join('／')}`})}
     [['d1','开始日期'],['d2','结束日期'],['at','添加日期'],['due','截止日期']].forEach(([k,h])=>{const v=o[k];if(v!=null&&nfc(v)&&!ymd(v))out.push({red:1,t:/\d{4}[-/.年]\d{1,2}[-/.月]\d{1,2}/.test(nfc(v))?`${tag}：“${h}”写的“${nfc(v)}”这一天不存在，会空着`:`${tag}：“${h}”写成“${nfc(v)}”认不出，会空着（写成 2026-12-13）`})});
-    [['tags','标签'],['links','关联']].forEach(([k,h])=>{const v=nfc(o[k]);/* 关联整串正好是一条资料的标题（标题里本来就有顿号、逗号），不算分错 */if(k==='links'&&(inTable.has(v)||S.items.some(i=>i.title===v&&!i.del)))return;if(/[、，,]/.test(v)&&!/[；;]/.test(v))out.push({red:1,t:`${tag}：“${h}”像是用顿号或逗号分开的，会当成一整个；几个请用；分开`})});
+    [['tags','标签'],['cols','放进哪些专栏'],['kind','类型'],['links','关联']].forEach(([k,h])=>{const v=nfc(o[k]);if(!v)return;/* 关联整串正好是一条资料的标题（标题里本来就有顿号、逗号），不算分错 */if(k==='links'&&(inTable.has(v)||S.items.some(i=>i.title===v&&!i.del)))return;if(/[、，,]/.test(v)&&!/[；;]/.test(v))out.push({red:1,t:`${tag}：“${h}”像是用顿号或逗号分开的，请用中文分号；分开`})});
     if(o.count!=null&&nfc(o.count)&&!/^\d+(\.\d+)?$/.test(nfc(o.count)))out.push({red:1,t:`${tag}：“数量”写成“${nfc(o.count)}”，只写数字，单位写在“物种”里`});
     if(o.repeat&&typeof parseRepeat==='function'){const pr=parseRepeat(nfc(o.repeat));if(pr.unknown.length)out.push({red:1,t:`${tag}：“重复规律”里“${pr.unknown.join('、')}”认不出，app 算不出日期`})}
     if(typeof dupFor!=='function'){const u=nfc(o.src).split(/\s+/)[0];if(/^https?:\/\//.test(u)){const d=S.items.find(i=>i.sec===sec&&!i.del&&String(i.src||'').split(/\s+/).includes(u));if(d)out.push({red:1,t:`${tag}：可能和已有的《${d.title}》（No.${String(d.id).padStart(4,'0')}）重复，网页链接一样`})}}
@@ -2630,7 +2948,7 @@ function jumpNote(id,nid){
 /* —— 点统计条＝筛选：下面只列出这一条对应的放生记录 —— */
 const stMatch=(it,f)=>{if(!f)return true;const k=f.k,by=f.by;
   if(by==='sp'){const r=spRows(it);return k==='不明'?!r.length:r.some(x=>x.n===k)}
-  if(by==='site')return (plc(it)||'不明')===k;
+  if(by==='site')return ((typeof plAlias==='function'?plAlias(plc(it)):plc(it))||'不明')===k;
   if(by==='who')return (unk(it.ex&&it.ex.who)?'不明':it.ex.who)===k;
   if(by==='from')return (unk(it.ex&&it.ex.from)?'不明':it.ex.from)===k;
   return ((it.d1||'').slice(0,4)||'不明')===k};
@@ -2696,7 +3014,7 @@ function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
   const [k,v]=h.split('/').map(x=>{try{return decodeURIComponent(x||'')}catch(e){return x||''}});
-  if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report','dups','tidy'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
+  if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report','tidy'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
   if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;
     if(!it||it.del||!(member()||it.vis==='public')){go('home');toast(it&&it.del?'这条资料（No.'+String(id).padStart(4,'0')+'）已经被删除，在回收站里':member()?'找不到这条资料（No.'+String(id).padStart(4,'0')+'），可能已经被彻底删除':'这条资料只给组内看，先登录再打开这个网址');return false}
     gotoItem(it);
@@ -3235,9 +3553,9 @@ const tagOrder=sec=>{const f=TAGG_FIRST[sec]||[];return [...f,...TAGG_ALL.filter
 const tagRank=(sec,t)=>{const o=tagOrder(sec),k=o.indexOf(tagGroup(t));return k<0?o.length:k};
 /* 卡片上的标签：按类别先后排，同一类保持原来的顺序 */
 const sortTags=(sec,tags)=>tags.map((t,i)=>[t,i]).sort((a,b)=>tagRank(sec,a[0])-tagRank(sec,b[0])||a[1]-b[1]).map(x=>x[0]);
-/* ===== 重复提醒：同一份资料被不同的人各自找到、各自加进来时，提醒一下 =====
+/* ===== 添加 / 导入时的静默防重复提醒 =====
    只提醒，不自动改。认重复靠三样：网页链接相同、附件相同（文件名和大小都一样）、同一个栏目里标题很像。
-   不用 AI，也不联网。微信压缩过的图和原图算不同的文件，只能靠标题提示。 */
+   侧栏独立的「疑似重复」页面已移除；此处保留手动添加与批量导入时的即时提醒。 */
 const dupTitle=t=>String(t||'').toLowerCase().replace(/[\s\p{P}\p{S}]/gu,'').replace(/^(关于|有关)/,'');
 const dupBig=s=>{const m=new Map();for(let i=0;i<s.length-1;i++){const b=s.slice(i,i+2);m.set(b,(m.get(b)||0)+1)}return m};
 /* 两个标题像不像：0 到 1。数字不一样（比如年份、日期不同）的当成两件事 */
@@ -3249,31 +3567,6 @@ function dupUrl(u){try{const x=new URL(String(u).trim());if(x.pathname.replace(/
   return h+x.pathname.replace(/\/+$/,'')+(q?'?'+q:'')}catch(e){return ''}}
 const dupUrls=it=>String(it.src||'').split(/\s+/).filter(x=>/^https?:\/\//i.test(x)).map(dupUrl).filter(Boolean);
 const DUPFN={};const dupFiles=it=>(it.files||[]).map(f=>{const n=(f.vers&&f.vers[0]&&f.vers[0].n)||0;if(!n)return '';const k=String(f.name||'').toLowerCase()+'|'+n;DUPFN[k]=f.name;return k}).filter(Boolean);
-const dupKey=(a,b)=>a<b?a+'|'+b:b+'|'+a;
-/* “不是重复”记在资料自己身上（ex.dupNot，编号小的那条记另一条的编号），全组都看得到，不用另外开数据库 */
-const dupNotSet=()=>{const s=new Set();S.items.forEach(i=>{const a=i.ex&&i.ex.dupNot;if(Array.isArray(a))a.forEach(x=>s.add(dupKey(i.id,+x)))});return s};
-/* 找出一对对可能重复的资料；资料没变就不重算 */
-const DUPC={key:'',pairs:[],groups:[]};
-function dupPairs(){const list=seen().filter(i=>i.id>0&&i.sec!=='inbox');
-  const key=list.map(i=>i.id+'\u0001'+i.title+'\u0001'+i.src+'\u0001'+i.files.length+'\u0001'+i.links.join(',')).join('\u0002')+'\u0003'+[...dupNotSet()].join(',');
-  if(key===DUPC.key)return DUPC.pairs;
-  const not=dupNotSet(),P=new Map(),add=(a,b,why,w)=>{if(a.id===b.id)return;const k=dupKey(a.id,b.id);if(not.has(k))return;if(a.links.includes(b.id)||b.links.includes(a.id))return;
-    const p=P.get(k)||{a:a.id<b.id?a:b,b:a.id<b.id?b:a,why:[],score:0};if(!p.why.includes(why)){p.why.push(why);p.score+=w}P.set(k,p)};
-  const G=[];
-  const by=(f,why,w,max,same)=>{const m=new Map();list.forEach(i=>f(i).forEach(k=>{(m.get(k)||m.set(k,[]).get(k)).push(i)}));for(const [k,g] of m){if(g.length<2||g.length>max)continue;for(let x=0;x<g.length;x++)for(let y=x+1;y<g.length;y++)if(!same||g[x].sec===g[y].sec)add(g[x],g[y],typeof why==='function'?why(k):why,w)}};
-  /* 网页链接：同一个栏目里两条用同一个链接的算一对；三条以上的多半是一篇报道讲了几件事，归成一组提醒，可以一次点“都不是重复” */
-  by(dupUrls,'网页链接相同',3,2,true);
-  {const m=new Map();list.forEach(i=>dupUrls(i).forEach(k=>{const kk=i.sec+'\u0000'+k;(m.get(kk)||m.set(kk,[]).get(kk)).push(i)}));
-   for(const [,g0] of m){const g=[...new Set(g0)].sort((a,b)=>a.id-b.id);if(g.length<3||g.length>12)continue;let open=false;for(let x=0;x<g.length&&!open;x++)for(let y=x+1;y<g.length;y++)if(!not.has(dupKey(g[x].id,g[y].id))){open=true;break}
-     if(open&&!G.some(q=>q.items.map(i=>i.id).join()===g.map(i=>i.id).join()))G.push({items:g,why:'网页链接相同（'+g.length+' 条）'})}}
-  by(dupFiles,k=>'附件相同：'+(DUPFN[k]||k.split('|')[0]),3,3,false);
-  const T=list.map(i=>{const t=dupTitle(i.title);return {i,t,B:t.length>=4?dupBig(t):null}}).filter(x=>x.B);
-  for(let x=0;x<T.length;x++)for(let y=x+1;y<T.length;y++){const A=T[x],B=T[y];if(A.i.sec!==B.i.sec)continue;
-    const d=dupSim(A.t,B.t,A.B,B.B);
-    if(d>=.88)add(A.i,B.i,d>=1?'标题一样':'标题很像（'+Math.round(d*100)+'%）',d)}
-  DUPC.key=key;DUPC.groups=G;DUPC.pairs=[...P.values()].sort((p,q)=>q.score-p.score||q.b.id-p.b.id);return DUPC.pairs}
-const dupGroups=()=>{dupPairs();return DUPC.groups};
-const dupCount=()=>member()?dupPairs().length+DUPC.groups.length:0;
 /* 添加新资料时：和已有的比一比（还没存，所以拿表单里填的） */
 function dupFor(sec,v,pf){const t=dupTitle(v.title),TB=t.length>=4?dupBig(t):null,us=dupUrls({src:v.src}),fs=(pf||[]).map(f=>f.file?String(f.name||'').toLowerCase()+'|'+f.file.size:'').filter(Boolean),out=[];
   for(const i of seenAll()){if(!(i.id>0))continue;const why=[];
@@ -3290,24 +3583,6 @@ function dupCheckForm(sec,v,pf){if(S._dupOk)return true;const c=dupFor(sec,v,pf)
   box.scrollIntoView({block:'center'});
   $('dupGo').onclick=()=>{S._dupOk=true;$('fOk').click()};
   return false}
-
-/* 疑似重复页 */
-function dupsPage(){if(!member())return '<div class="empty">只有组员能看</div>';
-  const ps=dupPairs(),gs=DUPC.groups,card=it=>`<div class="dupi"><div class="small">${esc(SEC[it.sec].n)} · No.${String(it.id).padStart(4,'0')}</div><button type="button" class="exp dupt" data-goto="${it.id}">${esc(it.title)}</button><div class="small">${esc(anm(it.by,it))} · ${esc(it.at)}${it.files.length?' · 附件 '+it.files.length:''}${it.cmts.length?' · 留言 '+it.cmts.length:''}</div>${it.sum?`<div class="small dups">${esc(it.sum.slice(0,80))}</div>`:''}</div>`;
-  const n=ps.length+gs.length;
-  return `<div class="ph"><h1>疑似重复</h1><p class="desc">大家分开找资料，难免有人加了同一份。这里把可能是同一份的配成一对。</p><div class="zz">是同一份的话，点开两条，把有用的内容挪到一条里，再删掉多的那条（发布人和管理员能删）。不是的话点“不是重复”，全组以后都不再提醒。</div></div>
-  ${n?`<p class="small">找到 ${n} 处。</p>`:'<div class="empty"><b>没有发现重复。</b><br>网页链接、附件和标题都对不上。</div>'}
-  <div class="list">${gs.map(g=>`<div class="item dupp"><div class="dupwhy"><span class="tag">${esc(g.why)}</span></div><p class="small" style="margin:0 0 8px">同一个链接被 ${g.items.length} 条用了，常常是一篇报道讲了好几件事。</p><div class="dupab dupg">${g.items.map(card).join('')}</div>
-    <div class="dupbtns"><button type="button" class="btn ghost" data-dupnotg="${g.items.map(i=>i.id).join('|')}">这几条都不是重复</button></div></div>`).join('')}
-  ${ps.slice(0,60).map(p=>`<div class="item dupp"><div class="dupwhy">${p.why.map(w=>`<span class="tag">${esc(w)}</span>`).join('')}</div><div class="dupab">${card(p.a)}${card(p.b)}</div>
-    <div class="dupbtns"><button type="button" class="btn ghost" data-dupnot="${p.a.id}|${p.b.id}">不是重复</button></div></div>`).join('')}</div>
-  ${ps.length>60?`<p class="small">先显示 60 对，处理完会再出来。</p>`:''}`}
-/* “不是重复”：编号小的那条记下另一条，跟着资料一起同步 */
-function dupNot(ids){ids=ids.map(Number).sort((a,b)=>a-b);let ch=0;
-  for(let x=0;x<ids.length;x++){const it=find(ids[x]);if(!it)continue;const old=Array.isArray(it.ex&&it.ex.dupNot)?it.ex.dupNot.map(Number):[];const add=ids.slice(x+1).filter(y=>!old.includes(y));if(add.length){it.ex={...it.ex,dupNot:[...old,...add]};ch++}}
-  if(ch){queueSync();render();toast(ids.length>2?'好的，这几条以后不再提醒':'好的，这两条以后不再提醒')}}
-if(typeof document!=='undefined')document.addEventListener('click',e=>{const b=e.target.closest('[data-dupnot],[data-dupnotg]');if(!b)return;
-  dupNot((b.dataset.dupnot||b.dataset.dupnotg).split('|'))});
 /* ===== 丢进来 + 待整理 =====
    组员只管把资料丢进来（链接、文字、照片、文件、AI 的回答都行），不选栏目、不填表。
    丢进来的先存成“待整理”（sec = inbox），只给组内看；不算进各栏目的数量和报告，但搜索搜得到。
@@ -3800,6 +4075,384 @@ if(typeof document!=='undefined'){
   document.addEventListener('toggle',e=>{
     if(e.target&&e.target.id==='waterFold')S.waterOpen=e.target.open;
   },true);
+}
+/* ===== 导出全库（给 AI / 总表）：纯前端，按实际分类去重（31 处官方适宜水域独立分节）、硬性剥离私人联系方式 ===== */
+{
+  const AE_OFF=new Set(['todo','feedback','inbox']);
+  const AE_FM=['Markdown','Excel','Word','PDF','CSV'];
+  const AE_WATER_SEC={id:'waters',b:1,n:'官方适宜放生水域',ex:[['folder','文件夹'],['cat','类别']]};
+  const aeSecOf=i=>(typeof isWaterSite==='function'&&isWaterSite(i))?'waters':i.sec;
+  const aeSecs=()=>{
+    const out=[];
+    for(const s of SECS){
+      out.push(s);
+      if(s.id==='timeline')out.push(AE_WATER_SEC);
+    }
+    if(SEC.inbox)out.push(SEC.inbox);
+    return out;
+  };
+  const aeSecMeta=id=>id==='waters'?AE_WATER_SEC:(SEC[id]||{id,n:id,ex:[]});
+  const aeNo=id=>id>0?'No.'+String(id).padStart(4,'0'):'待上传';
+  const aeDate=i=>[i.d1,i.d2].filter(Boolean).join(' 至 ');
+  const aeJoin=arr=>(arr||[]).map(x=>String(x||'').trim()).filter(Boolean).join('；');
+  const aeCases=i=>aeJoin(((i.ex&&Array.isArray(i.ex.cases))?i.ex.cases:[]).map(id=>(S.cases||[]).find(c=>c.id===id)?.n));
+  const aeAlso=i=>aeJoin(((i.ex&&Array.isArray(i.ex.also))?i.ex.also:[]).filter(k=>k!==i.sec&&SEC[k]).map(k=>SEC[k].n));
+  const aeSp=i=>{
+    if(i.sec!=='timeline')return '';
+    const rs=spRows(i);
+    if(rs.length)return rs.map(r=>`${r.n}${r.c!=null?' '+r.c+(r.u||''):''}${r.note?'（'+r.note+'）':''}`).join('；');
+    return String((i.ex&&i.ex.species)||'').trim();
+  };
+  const aeFiles=i=>aeJoin((i.files||[]).map(f=>f.name+(f.cap?'（'+f.cap+'）':'')));
+  const aeExPairs=i=>{
+    const s=SEC[i.sec]||{ex:[]},ex=i.ex||{},out=[];
+    for(const [k,l] of (s.ex||[])){
+      if(k==='priv')continue; /* 任何模式下绝对不导出私人联系方式 */
+      if(i.sec==='timeline'&&k==='species'){
+        const sp=aeSp(i);if(sp)out.push([l,sp]);continue;
+      }
+      if(i.sec==='timeline'&&k==='count'){
+        const tot=spTotal(i);if(tot!=null)out.push([l,String(tot)]);else if(ex.count)out.push([l,String(ex.count)]);continue;
+      }
+      if(k==='done'){out.push([l,ex.done?'已完成':'未完成']);continue}
+      const v=String(ex[k]??'').trim();
+      if(v)out.push([l,v]);
+    }
+    return out;
+  };
+  const aeNotes=i=>(i.notes||[]).slice().sort((a,b)=>(a.s||0)-(b.s||0)).map(n=>{
+    const reps=(n.rep||[]).map(r=>`${anm(r.by,i)}：${r.t}`).join(' / ');
+    return `「${n.q||''}」[${n.k||'备注'}] ${anm(n.by,i)}（${n.at||''}）：${n.t||''}${reps?' ｜ 回复：'+reps:''}`;
+  });
+  const aeCmts=i=>(i.cmts||[]).map(c=>`${anm(c.by,i)}（${c.at||''}）：${c.t||''}`);
+  const aeFlat=s=>String(s??'').replace(/\r\n/g,'\n').replace(/\n+/g,' ').trim();
+  const aeCell=s=>{
+    const v=String(s??'');
+    return v.length>32000?v.slice(0,32000)+'\n……（超出 Excel 单元格字数上限，完整全文请看 Markdown 版）':v;
+  };
+  const aeSheetName=(n,used)=>{
+    let base=String(n||'表').replace(/[\\/?*\[\]:]/g,'').slice(0,28)||'表',name=base,k=2;
+    while(used.has(name))name=(base.slice(0,26)+'_'+k++);
+    used.add(name);return name;
+  };
+  const aeFmtChars=n=>n>=10000?(n/10000).toFixed(1)+' 万字':n.toLocaleString()+' 字';
+
+  function aeCollect(opt){
+    const pick=new Set(opt.secs);
+    const items=S.items.filter(i=>!i.del&&pick.has(aeSecOf(i))&&(opt.scope!=='public'||i.vis==='public'))
+      .sort((a,b)=>(a.id||0)-(b.id||0));
+    const groups=aeSecs().filter(s=>pick.has(s.id)).map(s=>({
+      sec:s,
+      items:items.filter(i=>aeSecOf(i)===s.id)
+    })).filter(g=>g.items.length);
+    return {items,groups};
+  }
+
+  function aeBuildMarkdown(data,opt){
+    const day=today(),full=opt.mode==='full';
+    const title=`小鸟重案组资料库 · ${full?'全库完整版':'全库目录'}`;
+    const dist=data.groups.map(g=>`${g.sec.n} ${g.items.length}`).join('、');
+    const scopeTxt=opt.scope==='public'?`仅公开资料，共 ${data.items.length} 条`:`全库有效资料共 ${data.items.length} 条`;
+    const lines=[
+      `# ${title}`,
+      '',
+      '> **给 AI 的说明**',
+      `> - 导出日期：${day} ｜ 范围：${scopeTxt}`,
+      `> - 栏目分布：${dist||'无'}`,
+      '> - 编号规则：`No.xxxx` 为全库唯一编号（对应主站 `#/item/数字`），跨挂专栏已标在字段内。',
+      '> - **广撒网多渠道检索**：帮我找资料时请放开思路，从任何渠道、任何方向、任何方式跨语种充分检索（政府公告/文书、中外论文、NGO报告、宗教公告、新闻、社媒/论坛/短视频、市场供应链线索等，宗教与非宗教及跨学科角度不限）；哪怕是零散或非正式线索，只要有价值就照收并标明出处，拿不准处注【待核对】，不要轻易舍弃。',
+      '> - **拓展关键词与多语种检索**：不要局限于“放生”二字，主动扩展同义词、行业/社媒暗语（如护生、随喜、代放、结缘、放生团、野放、弃养、功德鱼、祈福鸽、活体寄递、河道死鱼打捞）及外文术语（prayer/mercy/life release、tshe thar、hōjō-e、ceremonial dove/butterfly release、pet/aquarium dumping、catch and release mortality）。',
+      '> - **上下游与二跳深挖**：不只搜放生瞬间，同步关注上游供应链（养殖/花鸟市场/电商/物流）与下游后果（救护年报/打捞与市政善后成本/疫病流调/生态评估）及多方立场；遇到二手报道或论文时，尽量顺藤摸瓜追查一手官方公告、文书、法规原文或引文链。',
+      '> - **查重与更新规则**：输出前请先按链接、DOI、法规文号和事件时间地点对照本目录查重——已收录的直接跳过；若发现已有编号（`No.xxxx`）的新进展、生效新版或原文补全，请勿重复新建行，在交回清单中单列「建议更新旧条目（附 No.xxxx）」。',
+      '> - **填表联动与半成品保留**：若本次同时附带了《小鸟重案组_资料导入模板》，请先阅读其中的「给AI的说明」和「允许值」，按内容自行选择最合适的非【组内自用】栏目回填并完成自检；报道、社媒、官网、论文与文书中的人名、账号、机构、联系方式和地点均照原文保留，无需脱敏。对打不开链接、仅有线索或值得继续追查的方向，勿直接丢弃，统一记入交回清单的「待深挖线索与下轮建议词」。',
+      ''
+    ];
+    for(const g of data.groups){
+      lines.push(`## ${g.sec.n}（${g.items.length} 条）`,'');
+      for(const i of g.items){
+        const no=aeNo(i.id),ex=i.ex||{};
+        const cols=aeJoin(i.cols),also=aeAlso(i),cs=aeCases(i),dt=aeDate(i),pl=plc(i),tags=aeJoin(i.tags),fs=aeFiles(i),sp=aeSp(i);
+        if(!full){
+          lines.push(`- **${no}**｜${aeFlat(i.title||'（无标题）')}`);
+          if(i.sum)lines.push(`  - 摘要：${aeFlat(i.sum)}`);
+          const meta=[];
+          if(dt)meta.push(`日期:${dt}`);
+          if(pl)meta.push(`地点:${aeFlat(pl)}`);
+          if(i.sec==='timeline'&&ex.who)meta.push(`谁放的:${aeFlat(ex.who)}`);
+          if(sp)meta.push(`物种:${aeFlat(sp)}`);
+          if(i.sec==='law'&&ex.article)meta.push(`条款:${aeFlat(ex.article)}`);
+          if(i.sec==='species'&&ex.alien)meta.push(`外来种:${aeFlat(ex.alien)}`);
+          if(i.sec==='species'&&ex.risk)meta.push(`生态风险:${aeFlat(ex.risk)}`);
+          if(cols)meta.push(`专栏:${cols}`);
+          if(also)meta.push(`跨挂:${also}`);
+          if(cs)meta.push(`案件:${cs}`);
+          if(tags)meta.push(`标签:${tags}`);
+          if(fs)meta.push(`附件:${fs}`);
+          if(meta.length)lines.push(`  - 元数据：${meta.join(' ｜ ')}`);
+          if(i.src)lines.push(`  - 链接：${aeFlat(i.src)}`);
+        }else{
+          lines.push(`### ${no} ${i.title||'（无标题）'}`);
+          const meta=[];
+          if(cols)meta.push(`- **专栏**：${cols}`);
+          if(also)meta.push(`- **跨挂栏目**：${also}`);
+          if(i.sum)meta.push(`- **摘要**：${aeFlat(i.sum)}`);
+          if(dt)meta.push(`- **日期**：${dt}`);
+          if(pl)meta.push(`- **地点**：${pl}`);
+          if(cs)meta.push(`- **关联案件**：${cs}`);
+          if(tags)meta.push(`- **标签**：${tags}`);
+          if(i.src)meta.push(`- **原始链接**：${aeFlat(i.src)}`);
+          if(fs)meta.push(`- **附件**：${fs}`);
+          meta.push(`- **可见范围**：${i.vis==='public'?'公开':'只给组内'}`);
+          meta.push(`- **发布人**：${anm(i.by,i)}`);
+          if(i.at)meta.push(`- **添加时间**：${i.at}${i.ed&&i.ed!==i.at?'（最后修改：'+i.ed+'）':''}`);
+          if(i.topic&&g.sec.b===0)meta.push(`- **主题**：${i.topic}`);
+          for(const [l,v] of aeExPairs(i))meta.push(`- **${l}**：${aeFlat(v)}`);
+          lines.push(...meta);
+          const body=String(i.body||'').trim();
+          if(body)lines.push('',`#### ${g.sec.bodyLabel||'正文'}`,'',body);
+          const ns=aeNotes(i);
+          if(ns.length)lines.push('','#### 划线笔记','', ...ns.map(x=>`- ${x}`));
+          const cm=aeCmts(i);
+          if(cm.length)lines.push('','#### 留言','', ...cm.map(x=>`- ${x}`));
+          lines.push('');
+        }
+      }
+      if(!full)lines.push('');
+    }
+    return lines.join('\n');
+  }
+
+  function aeCatalogRows(items,full){
+    const head=full
+      ?['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','关联案件','标签','原始链接','附件名列表','可见范围','发布人','添加时间','专属字段','划线笔记','留言','正文']
+      :['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','物种与数量','关联案件','标签','原始链接','附件名列表'];
+    const rows=items.map(i=>{
+      const s=aeSecMeta(aeSecOf(i));
+      const base=[aeNo(i.id),s.n,aeJoin(i.cols),aeAlso(i),i.title||'',i.sum||'',aeDate(i),plc(i)];
+      if(!full)return [...base,aeSp(i),aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i)];
+      const exTxt=aeExPairs(i).map(([l,v])=>`${l}：${v}`).join('\n');
+      return [
+        ...base,aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i),
+        i.vis==='public'?'公开':'只给组内',anm(i.by,i),i.at||'',
+        exTxt,aeNotes(i).join('\n'),aeCmts(i).join('\n'),i.body||''
+      ];
+    });
+    return {head,rows};
+  }
+
+  function aeSecRows(g,full){
+    const s=g.sec,exCols=full?(s.ex||[]).filter(([k])=>k!=='priv'):[];
+    const head=full
+      ?['编号','标题','一句话摘要','日期','地点','专栏','跨挂栏目','关联案件','标签','原始链接',...exCols.map(([,l])=>l),...(s.b===0?['主题']:[]),'可见范围','发布人','添加时间','最后修改','附件名列表','划线笔记','留言',s.bodyLabel||'正文']
+      :['编号','标题','一句话摘要','日期','地点','专栏','跨挂栏目',...(s.id==='timeline'?['谁放的','物种与数量']:s.id==='law'?['条款']:s.id==='species'?['是否外来物种','生态风险']:[]),'关联案件','标签','原始链接','附件名列表'];
+    const rows=g.items.map(i=>{
+      const ex=i.ex||{};
+      if(!full){
+        const mid=s.id==='timeline'?[ex.who||'',aeSp(i)]:s.id==='law'?[ex.article||'']:s.id==='species'?[ex.alien||'',ex.risk||'']:[];
+        return [aeNo(i.id),i.title||'',i.sum||'',aeDate(i),plc(i),aeJoin(i.cols),aeAlso(i),...mid,aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i)];
+      }
+      const exMap=Object.fromEntries(aeExPairs(i));
+      return [
+        aeNo(i.id),i.title||'',i.sum||'',aeDate(i),plc(i),aeJoin(i.cols),aeAlso(i),aeCases(i),aeJoin(i.tags),i.src||'',
+        ...exCols.map(([,l])=>exMap[l]||''),
+        ...(s.b===0?[i.topic||'']:[]),
+        i.vis==='public'?'公开':'只给组内',anm(i.by,i),i.at||'',i.ed||'',aeFiles(i),
+        aeNotes(i).join('\n'),aeCmts(i).join('\n'),i.body||''
+      ];
+    });
+    return {head,rows};
+  }
+
+  function aeBuildHTML(data,opt){
+    const day=today(),full=opt.mode==='full';
+    const title=`小鸟重案组资料库 · ${full?'全库完整版':'全库目录'}（${day}）`;
+    const dist=data.groups.map(g=>`${esc(g.sec.n)} ${g.items.length}`).join('、');
+    const head=`<p class="f">导出日期：${day} · 范围：${opt.scope==='public'?'仅公开资料':'全部资料（组内 + 公开）'} · 共 ${data.items.length} 条（${data.groups.length} 个栏目：${dist}）</p>`;
+    const parts=data.groups.map(g=>`<h2>${esc(g.sec.n)}（${g.items.length} 条）</h2>`+g.items.map(i=>{
+      const ex=i.ex||{},rows=[];
+      const add=(k,v)=>{if(v)rows.push(`<p class="f"><b>${esc(k)}</b>：${esc(v)}</p>`)};
+      add('专栏',aeJoin(i.cols));add('跨挂栏目',aeAlso(i));add('摘要',i.sum);add('日期',aeDate(i));add('地点',plc(i));
+      if(!full){
+        if(i.sec==='timeline')add('谁放的',ex.who);
+        add('物种与数量',aeSp(i));
+        if(i.sec==='law')add('条款',ex.article);
+        if(i.sec==='species'){add('是否外来物种',ex.alien);add('生态风险',ex.risk)}
+      }
+      add('关联案件',aeCases(i));add('标签',aeJoin(i.tags));add('原始链接',i.src);add('附件',aeFiles(i));
+      if(full){
+        add('可见范围',i.vis==='public'?'公开':'只给组内');add('发布人',anm(i.by,i));
+        for(const [l,v] of aeExPairs(i))add(l,v);
+      }
+      let extra='';
+      if(full){
+        if(i.body)extra+=mdToHTML(i.body);
+        const ns=aeNotes(i);if(ns.length)extra+=`<p class="f"><b>划线笔记</b></p>`+ns.map(x=>`<p class="f">· ${esc(x)}</p>`).join('');
+        const cm=aeCmts(i);if(cm.length)extra+=`<p class="f"><b>留言</b></p>`+cm.map(x=>`<p class="f">· ${esc(x)}</p>`).join('');
+      }
+      return `<h3>${esc(aeNo(i.id)+' '+(i.title||'（无标题）'))}</h3>`+rows.join('')+extra;
+    }).join('')).join('');
+    return docHTML(title,head+parts);
+  }
+
+  async function aeRunExport(opt){
+    const data=aeCollect(opt);
+    if(!data.items.length){toast('当前筛选下没有可导出的资料');return false}
+    const day=today(),full=opt.mode==='full',tag=full?'全库全文':'全库目录';
+    let dlN=0;
+    const pause=async()=>{if(dlN++>0)await new Promise(r=>setTimeout(r,180))};
+    if(opt.tpl&&typeof IM_TPL!=='undefined'){
+      await pause();
+      const a=document.createElement('a');a.href=IM_TPL.file;a.download=IM_TPL.name;document.body.appendChild(a);a.click();a.remove();
+    }
+    for(const f of opt.fm){
+      if(f==='Markdown'){
+        await pause();
+        const md=aeBuildMarkdown(data,opt);
+        saveBlob(`小鸟重案组_${tag}_${day}.md`,new Blob([md],{type:'text/markdown;charset=utf-8'}));
+      }else if(f==='Excel'){
+        await pause();
+        await loadScript('vendor/xlsx.full.min.js');
+        const wb=XLSX.utils.book_new(),used=new Set();
+        const sum=aeCatalogRows(data.items,false);
+        const info=[
+          ['小鸟重案组全库导出',full?'含正文完整版':'轻量全库目录','导出日期：'+day,'共 '+data.items.length+' 条'],
+          ['说明','按实际分类去重输出（31 处官方适宜放生水域单独成表），跨挂专栏/栏目已标注；私人联系方式已剥离；仅列附件文件名。'],
+          []
+        ];
+        const wsAll=XLSX.utils.aoa_to_sheet([...info,sum.head,...sum.rows.map(r=>r.map(aeCell))]);
+        XLSX.utils.book_append_sheet(wb,wsAll,aeSheetName('全库汇总目录',used));
+        for(const g of data.groups){
+          const sr=aeSecRows(g,full);
+          const ws=XLSX.utils.aoa_to_sheet([sr.head,...sr.rows.map(r=>r.map(aeCell))]);
+          XLSX.utils.book_append_sheet(wb,ws,aeSheetName(g.sec.n,used));
+        }
+        XLSX.writeFile(wb,`小鸟重案组_全库总表_${day}.xlsx`);
+      }else if(f==='Word'){
+        await pause();
+        saveBlob(`小鸟重案组_${tag}_${day}.doc`,new Blob(['\ufeff'+aeBuildHTML(data,opt)],{type:'application/msword'}));
+      }else if(f==='PDF'){
+        const w=window.open('','_blank');
+        if(!w){toast('浏览器拦住了新窗口，允许弹出窗口后再试');continue}
+        w.document.write(aeBuildHTML(data,opt));w.document.close();setTimeout(()=>w.print(),400);
+      }else if(f==='CSV'){
+        await pause();
+        const all=aeCatalogRows(data.items,full);
+        saveBlob(`小鸟重案组_${tag}_${day}.csv`,new Blob([csvOf([all.head,...all.rows])],{type:'text/csv;charset=utf-8'}));
+      }
+    }
+    return true;
+  }
+
+  function exportAllSheet(){
+    if(!member()){toast('只有登录组员能导出全库');return}
+    const allSecs=aeSecs();
+    const st={
+      tpl:true,
+      mode:'catalog',
+      scope:'all',
+      secs:new Set(allSecs.map(s=>s.id).filter(id=>!AE_OFF.has(id))),
+      fm:new Set(['Markdown'])
+    };
+    sheet('导出全库','',
+      '<button class="btn ghost" id="aeNo">取消</button><button class="btn lineb" id="aeCopy">复制 Markdown</button><button class="btn acc" id="aeGo">导出</button>');
+
+    const draw=()=>{
+      const cntBy={};
+      S.items.forEach(i=>{if(!i.del&&(st.scope!=='public'||i.vis==='public')){const k=aeSecOf(i);cntBy[k]=(cntBy[k]||0)+1}});
+      const data=aeCollect(st);
+      const mdLen=data.items.length?aeBuildMarkdown(data,st).length:0;
+      const hasTpl=typeof IM_TPL!=='undefined';
+      const tplHTML=hasTpl?`<div class="ae-grp">
+        <div class="ae-hd">
+          <div class="sec" style="margin:0">1. AI 导入模板</div>
+          <a class="btn ghost ae-tpl-dl" href="${IM_TPL.file}" download="${IM_TPL.name}">单独下载</a>
+        </div>
+        <label class="ae-rad${st.tpl?' on':''}">
+          <span><b>附带下载《AI 导入模板》（.xlsx）</b><br><span class="small">让 AI 整理资料：下载《小鸟重案组_资料导入模板》（需查重时一并导出《小鸟重案组_全库目录》），一起发给任意 AI 说明需求即可。</span></span>
+          <input type="checkbox" id="aeTpl"${st.tpl?' checked':''}>
+        </label>
+      </div>`:'';
+      const n=hasTpl?1:0;
+      $('shB').innerHTML=`<div class="ae-box">
+        ${tplHTML}
+        <div class="ae-grp">
+          <div class="sec" style="margin:0">${n+1}. 导出模式</div>
+          <label class="ae-rad${st.mode==='catalog'?' on':''}"><span><b>轻量全库目录</b>（推荐给 AI 查重 / 找缺口）<br><span class="small">紧凑 2–3 行格式，含编号、摘要、日期、地点、高价值专属字段、专栏/案件、标签、链接、附件名</span></span><input type="radio" name="aeMode" value="catalog"${st.mode==='catalog'?' checked':''}></label>
+          <label class="ae-rad${st.mode==='full'?' on':''}"><span><b>含正文完整版</b>（给 AI 深读 / 分析 / 写稿）<br><span class="small">在目录基础上，带完整正文/法条原文、全部专属字段、划线笔记与留言</span></span><input type="radio" name="aeMode" value="full"${st.mode==='full'?' checked':''}></label>
+        </div>
+        <div class="ae-hd">
+          <div class="sec" style="margin:0">${n+2}. 可见范围</div>
+          <div class="chips">
+            <button type="button" data-aescope="all" aria-pressed="${st.scope==='all'}">全部资料（组内 + 公开）</button>
+            <button type="button" data-aescope="public" aria-pressed="${st.scope==='public'}">仅公开资料</button>
+          </div>
+        </div>
+        <div class="ae-grp">
+          <div class="ae-hd">
+            <div class="sec" style="margin:0">${n+3}. 包含栏目</div>
+            <div class="chips">
+              <button type="button" data-aesel="biz">业务栏目</button>
+              <button type="button" data-aesel="all">全选</button>
+              <button type="button" data-aesel="none">全不选</button>
+            </div>
+          </div>
+          <div class="ae-grid">${allSecs.map(s=>`<label class="ae-sec"><input type="checkbox" data-aesec="${s.id}"${st.secs.has(s.id)?' checked':''}><span>${esc(s.n)}</span><small>${cntBy[s.id]||0}</small></label>`).join('')}</div>
+        </div>
+        <div class="ae-grp">
+          <div class="sec" style="margin:0">${n+4}. 文件格式（可多选）</div>
+          <div class="chips">${AE_FM.map(f=>`<button type="button" data-aefm="${f}" aria-pressed="${st.fm.has(f)}">${f}${f==='Markdown'?' · 推荐给 AI':f==='Excel'?' · 分表总表':''}</button>`).join('')}</div>
+        </div>
+        <div class="ae-stat">
+          当前选中 <b>${data.items.length}</b> 条（${data.groups.length} 个栏目）· 预计 Markdown 约 <b>${aeFmtChars(mdLen)}</b><br>
+          <span class="small">自动跳过回收站、按实际分类去重、硬性剥离私人联系方式，仅列附件文件名。</span>
+        </div>
+      </div>`;
+      if($('aeCopy'))$('aeCopy').disabled=!data.items.length;
+      if($('aeGo')){
+        $('aeGo').disabled=!data.items.length||!st.fm.size;
+        const lbl=[...st.fm,...(st.tpl&&typeof IM_TPL!=='undefined'?['模板']:[])].join(' + ');
+        $('aeGo').textContent=st.fm.size?`导出（${lbl}）`:'导出';
+      }
+    };
+    draw();
+    $('shB').onchange=e=>{
+      const t=e.target;if(!t)return;
+      if(t.id==='aeTpl'){st.tpl=t.checked;draw();return}
+      if(t.name==='aeMode'){st.mode=t.value;draw();return}
+      if(t.dataset&&t.dataset.aesec){const id=t.dataset.aesec;t.checked?st.secs.add(id):st.secs.delete(id);draw()}
+    };
+    $('shB').onclick=e=>{
+      const sc=e.target.closest('[data-aescope]');if(sc){st.scope=sc.dataset.aescope;draw();return}
+      const sl=e.target.closest('[data-aesel]');
+      if(sl){
+        const k=sl.dataset.aesel;
+        if(k==='biz')st.secs=new Set(allSecs.map(s=>s.id).filter(id=>!AE_OFF.has(id)));
+        else if(k==='all')st.secs=new Set(allSecs.map(s=>s.id));
+        else st.secs=new Set();
+        draw();return;
+      }
+      const fm=e.target.closest('[data-aefm]');
+      if(fm){const f=fm.dataset.aefm;st.fm.has(f)?st.fm.delete(f):st.fm.add(f);if(!st.fm.size)st.fm.add(f);draw()}
+    };
+    $('aeNo').onclick=close;
+    $('aeCopy').onclick=()=>{
+      const data=aeCollect(st);if(!data.items.length)return;
+      const md=aeBuildMarkdown(data,st);
+      clip(md).then(()=>toast(`已复制 ${data.items.length} 条（约 ${aeFmtChars(md.length)}），可直接粘贴给 AI`),()=>toast('浏览器不让直接复制，请点右侧导出 Markdown 文件'));
+    };
+    $('aeGo').onclick=async()=>{
+      const btn=$('aeGo');btn.disabled=true;btn.textContent='正在生成…';
+      try{
+        const ok=await aeRunExport(st);
+        if(ok){close();toast('导出好了：'+[...st.fm,...(st.tpl&&typeof IM_TPL!=='undefined'?['AI导入模板']:[])].join('、'))}else draw();
+      }catch(err){toast('导出失败：'+(err.message||err));draw()}
+    };
+  }
+
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('#allExpBtn,#repAllExp');
+    if(b)exportAllSheet();
+  });
 }
 
 boot();

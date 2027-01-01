@@ -150,8 +150,8 @@ function navHTML(){
         +`<button data-p="board" aria-current="${S.page==='board'}">线索板<span>${boardLinks().length} 根线</span></button>`;
     }
     if(bi===3)return SECS.filter(s=>s.b===3).map(secBtn).join('')+`<button data-p="report" aria-current="${S.page==='report'}">生成报告<span>${selN||''}</span></button>`;
-    if(bi===4)return (mem?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${delN}</span></button><button data-p="dups" aria-current="${S.page==='dups'}">疑似重复<span>${dupCount()||''}</span></button>`:'')
-      +`<button data-p="backup" aria-current="${S.page==='backup'}">导入与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`
+    if(bi===4)return (mem?`<button data-p="trash" aria-current="${S.page==='trash'}">回收站<span>${delN}</span></button>`:'')
+      +`<button data-p="backup" aria-current="${S.page==='backup'}">导入导出与备份</button><button data-p="settings" aria-current="${S.page==='settings'}">设置</button>`
       +SECS.filter(s=>s.b===4).map(secBtn).join('');
     return SECS.filter(s=>s.b===bi).map(secBtn).join('');
   };

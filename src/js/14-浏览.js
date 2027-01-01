@@ -89,7 +89,7 @@ function jumpNote(id,nid){
 /* —— 点统计条＝筛选：下面只列出这一条对应的放生记录 —— */
 const stMatch=(it,f)=>{if(!f)return true;const k=f.k,by=f.by;
   if(by==='sp'){const r=spRows(it);return k==='不明'?!r.length:r.some(x=>x.n===k)}
-  if(by==='site')return (plc(it)||'不明')===k;
+  if(by==='site')return ((typeof plAlias==='function'?plAlias(plc(it)):plc(it))||'不明')===k;
   if(by==='who')return (unk(it.ex&&it.ex.who)?'不明':it.ex.who)===k;
   if(by==='from')return (unk(it.ex&&it.ex.from)?'不明':it.ex.from)===k;
   return ((it.d1||'').slice(0,4)||'不明')===k};
@@ -155,7 +155,7 @@ function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
   const [k,v]=h.split('/').map(x=>{try{return decodeURIComponent(x||'')}catch(e){return x||''}});
-  if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report','dups','tidy'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
+  if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report','tidy'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
   if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;
     if(!it||it.del||!(member()||it.vis==='public')){go('home');toast(it&&it.del?'这条资料（No.'+String(id).padStart(4,'0')+'）已经被删除，在回收站里':member()?'找不到这条资料（No.'+String(id).padStart(4,'0')+'），可能已经被彻底删除':'这条资料只给组内看，先登录再打开这个网址');return false}
     gotoItem(it);
