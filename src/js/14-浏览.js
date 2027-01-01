@@ -216,7 +216,7 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   if(pall.length&&!NO_PLACE_FX.includes(sec)&&(!hasRegionTag||selRegions.length)){
     const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
     const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
-    const pgOrder=['上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
+    const pgOrder=['全国','上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
     const prows=pgOrder.map(r=>{const all=pg[r],open=!!openP[r],show=[...new Set([...(open?all:all.slice(0,PLIM)),...all.filter(p=>psel.includes(p))])];
       return `<div class="fxsub">${multi?`<div class="fxsubh">${r}</div>`:''}<div class="chips" style="margin:0">${show.map(p=>fxChip('place',p,placeLabel(p,selRegions),pc[p]||0)).join('')}${all.length>PLIM?`<button type="button" class="exp" data-fxmore="P:${r}">${open?'收起':'展开 +'+(all.length-PLIM)}</button>`:''}</div></div>`}).join('');
     out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div style="margin-bottom:10px">${prows}</div>`)}
