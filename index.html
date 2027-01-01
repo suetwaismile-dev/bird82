@@ -1272,9 +1272,10 @@ function bindFile(inp,fn){
 }
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const go=p=>{
-  /* 6 大板块视图下点到了某个原栏目的快捷入口（如置顶栏目），直接打开它所在的板块，保持视图一致 */
-  if(VIEWMODE==='mod'&&SEC[p]&&typeof MOD_SEC2MOD!=='undefined'&&MOD_SEC2MOD[p]){const m=MOD_SEC2MOD[p];if('mod'+m!==S.page)toast('6 大板块视图：已打开「'+MODS[m-1].n+'」板块');p='mod'+m}
-  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub='';S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+  /* 6 大板块视图下点到了某个原栏目的快捷入口（如置顶栏目 / 放生日历），直接打开它所在的板块；板块 6 的工具子栏目自动落到对应子 Tab */
+  let _sub='';
+  if(VIEWMODE==='mod'&&SEC[p]&&typeof MOD_SEC2MOD!=='undefined'&&MOD_SEC2MOD[p]){const m=MOD_SEC2MOD[p];if(m===6&&['contacts','calendar','species'].includes(p))_sub=p;if('mod'+m!==S.page)toast('6 大板块视图：已打开「'+MODS[m-1].n+'」板块');p='mod'+m}
+  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
@@ -2761,7 +2762,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 06:01（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 06:13（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -4959,7 +4960,7 @@ function setView(v){
   if(v===VIEWMODE)return;
   VIEWMODE=v;try{localStorage.setItem(VIEWMODE_KEY,v)}catch(e){}
   if(v==='mod'){
-    if(SEC[S.page]){go('mod'+(MOD_SEC2MOD[S.page]||1));return}
+    if(SEC[S.page]){go(S.page);return}
   }else{
     if(/^mod[1-6]$/.test(S.page)){go('home');toast('已切回原 14 栏目，原有操作都在');return}
   }
@@ -4988,18 +4989,21 @@ function modPage(m){
   pool.forEach(i=>{const ts=modTags(i);if(ts.includes('核心'))coreN++;if(ts.includes('侦探室物证'))d3N++;ts.forEach(t=>{if(t in scn)scn[t]++})});
   const active=(S.msp?1:0)+(S.mscene||[]).length+(S.mcore?1:0)+(S.m3d?1:0)+(String(S.q||'').trim()?1:0);
   const fCount=(S.msp?1:0)+(S.mscene||[]).length;
-  let subBar='';
+  let subBar='',calBox='';
   if(m===6){
     const all6=seen().filter(i=>getDisplayModule(i)===6);
     const sc={contacts:0,calendar:0,species:0,water:0};
     all6.forEach(i=>{if(isWaterSite(i))sc.water++;else if(sc[i.sec]!==undefined)sc[i.sec]++});
     subBar=`<div class="chips modsub">${[['','全部',all6.length],...MOD_SUBS.map(([k,n])=>[k,n,sc[k]||0])].map(([k,n,c])=>`<button type="button" data-msub="${k}" aria-pressed="${(S.msub||'')===k}">${n} <span class="small">${c}</span></button>`).join('')}</div>`;
+    /* 放生日历子 Tab：保留原 14 栏目里的月历本体（点日期看当天、点条目跳转都照旧） */
+    if(S.msub==='calendar'&&typeof calView==='function')calBox=(typeof calNext==='function'?calNext():'')+calView();
   }
   const btnTog=(attr,on,label,n)=>`<button type="button" class="mtog" ${attr}="1" aria-pressed="${on}">${label} <span class="small">${n}</span></button>`;
   return `<div class="ph modph"><h1>${md.id}. ${esc(md.n)}</h1><p class="desc">${esc(md.d)}</p></div>
   <div class="modbar"><div class="chips modtabs">${MODS.map(x=>`<button type="button" data-p="mod${x.id}" aria-pressed="${x.id===m}">${x.id}. ${esc(x.n)} <span class="small">${cnt[x.id]||0}</span></button>`).join('')}</div>
   <button type="button" class="btn ghost" data-view="sec" title="切回原来的 14 个栏目，所有操作和核对习惯都保留">原 14 栏目</button></div>
   ${subBar}
+  ${calBox}
   <div class="tools modtools"><input class="grow" type="search" id="pq" placeholder="在「${esc(md.n)}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">最新发布</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
   ${btnTog('data-mcore',!!S.mcore,'只看核心',coreN)}${btnTog('data-m3d',!!S.m3d,'侦探室物证',d3N)}

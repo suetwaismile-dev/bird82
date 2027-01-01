@@ -109,7 +109,7 @@ function setView(v){
   if(v===VIEWMODE)return;
   VIEWMODE=v;try{localStorage.setItem(VIEWMODE_KEY,v)}catch(e){}
   if(v==='mod'){
-    if(SEC[S.page]){go('mod'+(MOD_SEC2MOD[S.page]||1));return}
+    if(SEC[S.page]){go(S.page);return}
   }else{
     if(/^mod[1-6]$/.test(S.page)){go('home');toast('已切回原 14 栏目，原有操作都在');return}
   }
@@ -138,18 +138,21 @@ function modPage(m){
   pool.forEach(i=>{const ts=modTags(i);if(ts.includes('核心'))coreN++;if(ts.includes('侦探室物证'))d3N++;ts.forEach(t=>{if(t in scn)scn[t]++})});
   const active=(S.msp?1:0)+(S.mscene||[]).length+(S.mcore?1:0)+(S.m3d?1:0)+(String(S.q||'').trim()?1:0);
   const fCount=(S.msp?1:0)+(S.mscene||[]).length;
-  let subBar='';
+  let subBar='',calBox='';
   if(m===6){
     const all6=seen().filter(i=>getDisplayModule(i)===6);
     const sc={contacts:0,calendar:0,species:0,water:0};
     all6.forEach(i=>{if(isWaterSite(i))sc.water++;else if(sc[i.sec]!==undefined)sc[i.sec]++});
     subBar=`<div class="chips modsub">${[['','全部',all6.length],...MOD_SUBS.map(([k,n])=>[k,n,sc[k]||0])].map(([k,n,c])=>`<button type="button" data-msub="${k}" aria-pressed="${(S.msub||'')===k}">${n} <span class="small">${c}</span></button>`).join('')}</div>`;
+    /* 放生日历子 Tab：保留原 14 栏目里的月历本体（点日期看当天、点条目跳转都照旧） */
+    if(S.msub==='calendar'&&typeof calView==='function')calBox=(typeof calNext==='function'?calNext():'')+calView();
   }
   const btnTog=(attr,on,label,n)=>`<button type="button" class="mtog" ${attr}="1" aria-pressed="${on}">${label} <span class="small">${n}</span></button>`;
   return `<div class="ph modph"><h1>${md.id}. ${esc(md.n)}</h1><p class="desc">${esc(md.d)}</p></div>
   <div class="modbar"><div class="chips modtabs">${MODS.map(x=>`<button type="button" data-p="mod${x.id}" aria-pressed="${x.id===m}">${x.id}. ${esc(x.n)} <span class="small">${cnt[x.id]||0}</span></button>`).join('')}</div>
   <button type="button" class="btn ghost" data-view="sec" title="切回原来的 14 个栏目，所有操作和核对习惯都保留">原 14 栏目</button></div>
   ${subBar}
+  ${calBox}
   <div class="tools modtools"><input class="grow" type="search" id="pq" placeholder="在「${esc(md.n)}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">最新发布</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
   ${btnTog('data-mcore',!!S.mcore,'只看核心',coreN)}${btnTog('data-m3d',!!S.m3d,'侦探室物证',d3N)}
