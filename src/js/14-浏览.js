@@ -18,8 +18,8 @@ const needFold=b=>foldLines(b)>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
 const NAVX={ready:false,cur:0,n:0,key:'',mem:{},restoring:false,skip:0,exitAt:0};
-const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.ctab||'',S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null,S.msp||'',S.mscene||[],S.mcore?1:0,S.m3d?1:0,S.msub||'']);
-const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,ctab:S.ctab||'',fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,msp:S.msp||'',mscene:[...(S.mscene||[])],mcore:!!S.mcore,m3d:!!S.m3d,msub:S.msub||'',open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
+const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.ctab||'',S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null,S.msp||'',S.mscene||[],S.mcore?1:0,S.m3d?1:0,S.msub||'',S.coreTab||'core']);
+const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,ctab:S.ctab||'',fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,msp:S.msp||'',mscene:[...(S.mscene||[])],mcore:!!S.mcore,m3d:!!S.m3d,msub:S.msub||'',coreTab:S.coreTab||'core',open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
 function navAfter(){
   if(typeof history==='undefined'||!history.replaceState)return;
   if(!NAVX.ready){NAVX.ready=true;NAVX.key=navKey();NAVX.mem[0]=navSnap();try{history.replaceState({bird:0,root:1,nav:{...NAVX.mem[0],open:{},full:{},fdOpen:{}}},'')}catch(e){}backBtnUI();return}
@@ -30,11 +30,11 @@ function navAfter(){
   try{history.pushState({bird:idx,nav:{...NAVX.mem[idx],open:{},full:{},fdOpen:{}}},'',navURL())}catch(e){}
   backBtnUI()}
 /* 网址跟着栏目 / 板块走：#/section/栏目、#/module/1~6，方便复制给别人或从别处链接过来 */
-const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.page:(/^mod[1-6]$/.test(S.page)?'#/module/'+S.page.slice(3):''));
+const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.page:(/^mod[1-6]$/.test(S.page)?'#/module/'+S.page.slice(3):(S.page==='core'?'#/core':'')));
 function navRestore(idx,st){
   const sn=NAVX.mem[idx]||(st&&st.nav);if(!sn)return;
   NAVX.restoring=true;
-  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,ctab:sn.ctab||'',fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,msp:sn.msp||'',mscene:[...(sn.mscene||[])],mcore:!!sn.mcore,m3d:!!sn.m3d,msub:sn.msub||'',open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
+  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,ctab:sn.ctab||'',fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,msp:sn.msp||'',mscene:[...(sn.mscene||[])],mcore:!!sn.mcore,m3d:!!sn.m3d,msub:sn.msub||'',coreTab:sn.coreTab||'core',open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
     render()}finally{NAVX.restoring=false}
   NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};try{history.replaceState(history.state,'',navURL())}catch(e){}
   const sd=document.getElementById('side');if(sd){sd.scrollTop=sn.sy||0;requestAnimationFrame(()=>{sd.scrollTop=sn.sy||0})}NAVX.mem[idx].sy=sn.sy||0;
@@ -164,6 +164,7 @@ function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
   const [k,v]=h.split('/').map(x=>{try{return decodeURIComponent(x||'')}catch(e){return x||''}});
+  if(k==='core'){go('core');return true}
   if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report','tidy'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
   if(k==='module'){if(/^[1-6]$/.test(v)){go('mod'+v);return true}toast('没有这个板块：'+v);return false}
   if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;

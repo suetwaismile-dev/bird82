@@ -285,14 +285,14 @@ function render(){
   $('side').innerHTML=navHTML();
   $('acct').textContent=ME?ME.name:SESSION?'加入小组':'登录';
   $('gq').value=S.gq;
-  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():/^mod[1-6]$/.test(S.page)?modPage(+S.page.slice(3)):secPage(S.page);
+  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():S.page==='core'?corePage():/^mod[1-6]$/.test(S.page)?modPage(+S.page.slice(3)):secPage(S.page);
   if(member()&&S.page==='home'&&typeof dropBox==='function'){const ph=$('main').querySelector('.ph');(ph||$('main')).insertAdjacentHTML(ph?'afterend':'afterbegin',dropBox(true))}
   if(!member()&&S.page==='home')$('main').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${SESSION?'你已经登录，再输入加入码就能看到组内资料。':'你还没登录，现在只能看公开的内容。'}</span><button class="btn acc" data-login="1">${SESSION?'输入加入码':'登录或注册'}</button></div>`);
   if($('sort'))$('sort').value=S.sort;
   $('hlBtn').style.display='none';
   $('fabg').hidden=!member();
   $('fab').textContent=SEC[S.page]?'+ 添加到'+SEC[S.page].n:'+ 添加';
-  document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.page||(b.dataset.tab==='menu'&&(!!SEC[S.page]||/^mod[1-6]$/.test(S.page)))||(b.dataset.tab==='search'&&S.page==='search'))));
+  document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.page||(b.dataset.tab==='menu'&&(!!SEC[S.page]||/^mod[1-6]$/.test(S.page)||S.page==='core'))||(b.dataset.tab==='search'&&S.page==='search'))));
   if(S.pop){const b=document.querySelector(`[data-star="${S.pop}"]`);if(b)b.classList.add('pop');S.pop=0}
   saveDirty();
 }
@@ -320,7 +320,7 @@ const go=p=>{
   /* 6 大板块视图下点到了某个原栏目的快捷入口（如置顶栏目 / 放生日历），直接打开它所在的板块；板块 6 的工具子栏目自动落到对应子 Tab */
   let _sub='';
   if(VIEWMODE==='mod'&&SEC[p]&&typeof MOD_SEC2MOD!=='undefined'&&MOD_SEC2MOD[p]){const m=MOD_SEC2MOD[p];if(m===6&&['contacts','calendar','species'].includes(p))_sub=p;if('mod'+m!==S.page)toast('6 大板块视图：已打开「'+MODS[m-1].n+'」板块');p='mod'+m}
-  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}if(p==='core')S.coreTab='core'}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){

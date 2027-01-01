@@ -1,0 +1,71 @@
+/* ===== ★ 核心精选（#/core）：修法核心 / 侦探室物证 简报视图 ===== */
+/* 顶栏：左标题 + 右极简线框打印按钮 */
+.core-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px}
+.core-top h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:0}
+.core-printbtn{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);font-size:13px;line-height:1.2;white-space:nowrap}
+.core-printbtn:hover{border-color:var(--mut);background:var(--soft)}
+/* 双 Tab：简洁下划线样式，不用厚重色块 */
+.core-tabs{display:flex;align-items:flex-end;gap:20px;margin:10px 0 0;border-bottom:1px solid var(--line)}
+.core-tabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 2px 9px;min-height:42px;font-size:15px;font-weight:500;line-height:1.3;color:var(--mut);white-space:nowrap}
+.core-tabs button:hover{color:var(--ink)}
+.core-tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--acc)}
+/* 章节锚点：单行浅灰小胶囊，横向可滑 */
+.core-anchors{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:10px 0 2px;padding:1px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.core-anchors::-webkit-scrollbar{display:none}
+.core-anchors:empty{display:none}
+.core-anchors button{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:999px;padding:3px 10px;min-height:28px;font-size:12px;line-height:1.35;white-space:nowrap}
+.core-anchors button:hover{color:var(--ink);border-color:var(--mut)}
+.core-anchors button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* 章节与卡片 */
+.core-sec{margin-top:16px;scroll-margin-top:64px}
+.core-sec-h{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:15.5px;font-weight:700;line-height:1.4;color:var(--ink)}
+.core-cnt{margin-left:auto;font-size:12px;font-weight:400;color:var(--mut);white-space:nowrap}
+/* 默认紧凑：编号+地区、标题、核心理由高亮条、一句话摘要；展开才显示底栏与正文 */
+.core-page .item.ac:not(.open) .ac-ft,.core-page .item.ac:not(.open) .ac-dl{display:none}
+.core-page .item.ac.hasdl:not(.open){margin-bottom:0}
+/* 打印时自动显示的简报标题（屏幕上不显示） */
+.core-print-hd{display:none}
+@media(max-width:560px){
+  .core-top h1{font-size:23px}
+  .core-printbtn{min-height:32px;padding:4px 10px;font-size:12.5px}
+  .core-tabs{gap:16px}
+  .core-tabs button{font-size:14.5px}
+  .core-sec{margin-top:14px}
+  .core-sec-h{font-size:15px}
+}
+
+/* ===== 打印 / 导出 PDF 简报：干净白底黑字，隐藏界面壳子 ===== */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  html,body{background:#fff!important}
+  html{color-scheme:light!important}
+  body{color:#000!important;font-size:10.5pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .app{display:block!important}
+  nav.side,header.bar,#tabbar,#fabg,#fab,#fab2,#hlBtn,#backBtn,.toast,.scrim,.sheet,.core-top,.core-tabs,.core-anchors,#qbar{display:none!important}
+  main{padding:0!important;margin:0!important;max-width:none!important}
+  .core-print-hd{display:block!important;margin:0 0 12px;padding:0 0 10px;border-bottom:2px solid #000}
+  .core-print-hd .core-ph-k{font-size:9pt;letter-spacing:.14em;color:#333;margin-bottom:4px}
+  .core-print-hd h1{font-size:20pt;line-height:1.25;margin:0 0 4px;color:#000}
+  .core-print-hd .core-ph-m{font-size:9.5pt;color:#333}
+  .core-page{color:#000!important}
+  .core-sec{margin-top:14px;scroll-margin-top:0}
+  .core-sec-h{font-size:12pt;color:#000!important;border-bottom:1px solid #000!important;margin:0 0 8px;padding-bottom:4px;break-after:avoid;page-break-after:avoid}
+  .core-cnt{color:#333!important}
+  .core-page .list{gap:8px!important}
+  .core-page .item.ac{break-inside:avoid;page-break-inside:avoid;background:#fff!important;border:1px solid #888!important;border-top:2px solid #000!important;border-radius:0!important;box-shadow:none!important;margin-top:0!important;margin-bottom:0!important;overflow:visible!important}
+  .core-page .item.ac .ibody{break-inside:avoid;page-break-inside:avoid}
+  .core-page .ac-tab{position:static!important;display:inline-block!important;height:auto!important;max-width:none!important;overflow:visible!important;background:#000!important;color:#fff!important;border-radius:0!important;font-size:8.5pt!important;line-height:1.5!important;padding:1px 8px!important;letter-spacing:.04em!important}
+  .core-page .ihead.ac-hd{padding:8px 12px 10px!important}
+  .core-page .ac-r1{padding-right:0!important}
+  .core-page .ac-hd .ttl{color:#000!important;font-size:12pt!important;line-height:1.4!important}
+  .core-page .ac-hd .sum{color:#000!important;font-size:10pt!important;margin-top:4px!important;opacity:1!important}
+  .core-page .corebar{background:#f1f1f1!important;color:#000!important;border-left:3px solid #000!important;border-radius:0!important;font-size:10pt!important;line-height:1.55!important;padding:5px 8px!important;margin:5px 0 3px!important}
+  .core-page .corebar b{color:#000!important}
+  .core-page .ac-ev{background:#000!important;color:#fff!important}
+  .core-page .ac-ft,.core-page .ac-clip,.core-page .ac-dl,.core-page .imenu,.core-page .ac-more,.core-page .exp,.core-page .hlbar,.core-page .cin,.core-page .fbtns,.core-page .ibody .btn,.core-page .ibody .exp{display:none!important}
+  .core-page .ibody{border-top:1px solid #999!important;padding:8px 12px 10px!important;gap:8px!important}
+  .core-page .ibody .txt,.core-page .ibody dl,.core-page .ibody .note{font-size:9.5pt!important}
+  .core-page .note{background:#f5f5f5!important;color:#000!important}
+  .core-page .empty{color:#000!important;border-color:#999!important;background:#fff!important}
+  .core-page a{color:#000!important;text-decoration:none!important}
+}

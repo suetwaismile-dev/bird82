@@ -652,6 +652,78 @@ nav.side .modbtn>span:last-child{margin-left:auto}
 /* 顶部黑条里的轻量小徽章：放在栏目名前面，不会被长栏目名挤掉 */
 .ac-ev{display:inline-block;margin-right:7px;padding:0 6px;border-radius:4px;background:var(--acc);color:var(--accink);font-size:11px;line-height:18px;font-weight:600;letter-spacing:0;vertical-align:1px;white-space:nowrap}
 @media(max-width:560px){.corebar{font-size:13px;padding:4px 8px}.ac-ev{font-size:10.5px;line-height:17px;padding:0 5px;margin-right:6px}}
+
+/* ===== ★ 核心精选（#/core）：修法核心 / 侦探室物证 简报视图 ===== */
+/* 顶栏：左标题 + 右极简线框打印按钮 */
+.core-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px}
+.core-top h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:0}
+.core-printbtn{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);font-size:13px;line-height:1.2;white-space:nowrap}
+.core-printbtn:hover{border-color:var(--mut);background:var(--soft)}
+/* 双 Tab：简洁下划线样式，不用厚重色块 */
+.core-tabs{display:flex;align-items:flex-end;gap:20px;margin:10px 0 0;border-bottom:1px solid var(--line)}
+.core-tabs button{flex:none;background:none;border:0;border-bottom:2px solid transparent;margin-bottom:-1px;padding:8px 2px 9px;min-height:42px;font-size:15px;font-weight:500;line-height:1.3;color:var(--mut);white-space:nowrap}
+.core-tabs button:hover{color:var(--ink)}
+.core-tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--acc)}
+/* 章节锚点：单行浅灰小胶囊，横向可滑 */
+.core-anchors{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:10px 0 2px;padding:1px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.core-anchors::-webkit-scrollbar{display:none}
+.core-anchors:empty{display:none}
+.core-anchors button{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:999px;padding:3px 10px;min-height:28px;font-size:12px;line-height:1.35;white-space:nowrap}
+.core-anchors button:hover{color:var(--ink);border-color:var(--mut)}
+.core-anchors button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+/* 章节与卡片 */
+.core-sec{margin-top:16px;scroll-margin-top:64px}
+.core-sec-h{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:15.5px;font-weight:700;line-height:1.4;color:var(--ink)}
+.core-cnt{margin-left:auto;font-size:12px;font-weight:400;color:var(--mut);white-space:nowrap}
+/* 默认紧凑：编号+地区、标题、核心理由高亮条、一句话摘要；展开才显示底栏与正文 */
+.core-page .item.ac:not(.open) .ac-ft,.core-page .item.ac:not(.open) .ac-dl{display:none}
+.core-page .item.ac.hasdl:not(.open){margin-bottom:0}
+/* 打印时自动显示的简报标题（屏幕上不显示） */
+.core-print-hd{display:none}
+@media(max-width:560px){
+  .core-top h1{font-size:23px}
+  .core-printbtn{min-height:32px;padding:4px 10px;font-size:12.5px}
+  .core-tabs{gap:16px}
+  .core-tabs button{font-size:14.5px}
+  .core-sec{margin-top:14px}
+  .core-sec-h{font-size:15px}
+}
+
+/* ===== 打印 / 导出 PDF 简报：干净白底黑字，隐藏界面壳子 ===== */
+@media print{
+  @page{size:A4;margin:14mm 12mm}
+  html,body{background:#fff!important}
+  html{color-scheme:light!important}
+  body{color:#000!important;font-size:10.5pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .app{display:block!important}
+  nav.side,header.bar,#tabbar,#fabg,#fab,#fab2,#hlBtn,#backBtn,.toast,.scrim,.sheet,.core-top,.core-tabs,.core-anchors,#qbar{display:none!important}
+  main{padding:0!important;margin:0!important;max-width:none!important}
+  .core-print-hd{display:block!important;margin:0 0 12px;padding:0 0 10px;border-bottom:2px solid #000}
+  .core-print-hd .core-ph-k{font-size:9pt;letter-spacing:.14em;color:#333;margin-bottom:4px}
+  .core-print-hd h1{font-size:20pt;line-height:1.25;margin:0 0 4px;color:#000}
+  .core-print-hd .core-ph-m{font-size:9.5pt;color:#333}
+  .core-page{color:#000!important}
+  .core-sec{margin-top:14px;scroll-margin-top:0}
+  .core-sec-h{font-size:12pt;color:#000!important;border-bottom:1px solid #000!important;margin:0 0 8px;padding-bottom:4px;break-after:avoid;page-break-after:avoid}
+  .core-cnt{color:#333!important}
+  .core-page .list{gap:8px!important}
+  .core-page .item.ac{break-inside:avoid;page-break-inside:avoid;background:#fff!important;border:1px solid #888!important;border-top:2px solid #000!important;border-radius:0!important;box-shadow:none!important;margin-top:0!important;margin-bottom:0!important;overflow:visible!important}
+  .core-page .item.ac .ibody{break-inside:avoid;page-break-inside:avoid}
+  .core-page .ac-tab{position:static!important;display:inline-block!important;height:auto!important;max-width:none!important;overflow:visible!important;background:#000!important;color:#fff!important;border-radius:0!important;font-size:8.5pt!important;line-height:1.5!important;padding:1px 8px!important;letter-spacing:.04em!important}
+  .core-page .ihead.ac-hd{padding:8px 12px 10px!important}
+  .core-page .ac-r1{padding-right:0!important}
+  .core-page .ac-hd .ttl{color:#000!important;font-size:12pt!important;line-height:1.4!important}
+  .core-page .ac-hd .sum{color:#000!important;font-size:10pt!important;margin-top:4px!important;opacity:1!important}
+  .core-page .corebar{background:#f1f1f1!important;color:#000!important;border-left:3px solid #000!important;border-radius:0!important;font-size:10pt!important;line-height:1.55!important;padding:5px 8px!important;margin:5px 0 3px!important}
+  .core-page .corebar b{color:#000!important}
+  .core-page .ac-ev{background:#000!important;color:#fff!important}
+  .core-page .ac-ft,.core-page .ac-clip,.core-page .ac-dl,.core-page .imenu,.core-page .ac-more,.core-page .exp,.core-page .hlbar,.core-page .cin,.core-page .fbtns,.core-page .ibody .btn,.core-page .ibody .exp{display:none!important}
+  .core-page .ibody{border-top:1px solid #999!important;padding:8px 12px 10px!important;gap:8px!important}
+  .core-page .ibody .txt,.core-page .ibody dl,.core-page .ibody .note{font-size:9.5pt!important}
+  .core-page .note{background:#f5f5f5!important;color:#000!important}
+  .core-page .empty{color:#000!important;border-color:#999!important;background:#fff!important}
+  .core-page a{color:#000!important;text-decoration:none!important}
+}
 </style>
 </head>
 <body>
@@ -715,7 +787,7 @@ const adot=(k,it)=>isAnonBy(k,it)?dot(''):dot(k);
 const dot=k=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${pc(k)};margin-right:5px" aria-hidden="true"></span>`;
 let uid=100;
 const I=(sec,o)=>({id:uid++,sec,cols:[],links:[],snap:null,del:null,lang:'zh',tr:'',title:'',sum:'',body:'',src:'',place:'',d1:'',d2:'',topic:'',tags:[],vis:'group',anon:false,by:'',at:'',ed:'',ex:{},files:[],cmts:[],notes:[],hist:[],...o});
-let S={cases:[],items:[],people:{},me:'guest',page:'home',q:'',gq:'',sort:'pnew',place:'',from:'',to:'',topic:'',mem:[],act:[],col:'',open:{},sel:{},hideHL:false,fold:{},colList:['宗教与护生','生态与保育','城市与栖息地','疫病与健康','动物与市场'],pins:{},stars:{},fopen:false,fmore:false,tr:{},rtitle:'上海放生调查资料汇编',rtpl:'short',last:{},nextId:uid,th:{},mode:{},cust:{},_purge:[],pos:{},bon:[],bmode:'move',bz:1};
+let S={cases:[],items:[],people:{},me:'guest',page:'home',q:'',gq:'',sort:'pnew',place:'',from:'',to:'',topic:'',mem:[],act:[],col:'',open:{},sel:{},hideHL:false,fold:{},colList:['宗教与护生','生态与保育','城市与栖息地','疫病与健康','动物与市场'],pins:{},stars:{},fopen:false,fmore:false,coreTab:'core',tr:{},rtitle:'上海放生调查资料汇编',rtpl:'short',last:{},nextId:uid,th:{},mode:{},cust:{},_purge:[],pos:{},bon:[],bmode:'move',bz:1};
 const save=()=>{if(typeof queueSync==='function')queueSync()};
 const saveDirty=()=>{if(typeof scheduleDirtySync==='function')scheduleDirtySync();else save()};
 const THEMES={"heibai": {"n": "黑白一点红", "l": {"bg": "#f6f5f3", "card": "#fcfcfb", "ink": "#030303", "soft": "#eae9e7", "line": "#d6d6d4", "pop": "#f6f5f3", "mut": "#5a5a59", "sea": "#111111", "sideink": "#f4f2ee", "sidemut": "#abaaa7", "sideblk": "#d55855", "acc": "#c8231f", "accink": "#ffffff", "acct": "#c8231f", "on": "#c8231f", "onink": "#ffffff", "onbar": "#c8231f", "bar": "#c8231f", "accs": "#f5e0de", "lock": "#c0221e", "pub": "#2f6b3a", "pubbg": "#e7f2e8", "hl": "#ebb7b5"}, "d": {"bg": "#000000", "card": "#1c1c1c", "ink": "#d6d6d6", "soft": "#292929", "pop": "#262626", "line": "#3b3b3b", "mut": "#a4a4a4", "sea": "#242424", "sideink": "#ededed", "sidemut": "#adadad", "sideblk": "#f85754", "acc": "#f7403d", "accink": "#111111", "acct": "#f7403d", "on": "#f7403d", "onink": "#111111", "onbar": "#f7403d", "bar": "#f7403d", "accs": "#471716", "lock": "#f85754", "pub": "#8fd19a", "pubbg": "#17281a", "hl": "#6e1311"}}, "kafei": {"n": "咖啡橙金", "l": {"bg": "#fbf2e2", "card": "#fffaf2", "ink": "#2b170b", "mut": "#6b513c", "line": "#efdec2", "soft": "#f7e9d3", "sea": "#23130a", "sideink": "#f6e6cc", "sidemut": "#c9a27a", "sideblk": "#e0a85c", "on": "#f6b93b", "onink": "#23130a", "acc": "#b8530a", "accink": "#ffffff", "accs": "#fdebd6", "lock": "#9a4a0c", "pub": "#4f7a1f", "pubbg": "#eef5e0", "hl": "#ffd98c", "bar": "#f6b93b", "pop": "#fbf2e2", "acct": "#b8530a", "onbar": "transparent"}, "d": {"bg": "#140b05", "card": "#2f1e11", "ink": "#efe1cb", "mut": "#cdb092", "line": "#523720", "soft": "#3d2918", "sea": "#472a12", "sideink": "#f6e6cc", "sidemut": "#d2ae86", "sideblk": "#f2b65c", "on": "#f6b93b", "onink": "#23130a", "acc": "#f28a24", "accink": "#1f1109", "accs": "#3a2210", "lock": "#ffbe7a", "pub": "#a6d46a", "pubbg": "#22301a", "hl": "#5f3a10", "bar": "#f6b93b", "pop": "#3c2817", "acct": "#f28a24", "onbar": "transparent"}}, "yelan": {"n": "夜蓝橙", "l": {"bg": "#f2f3f6", "card": "#ffffff", "ink": "#141b2b", "mut": "#5a6276", "line": "#dfe3ea", "soft": "#eceff4", "sea": "#14213d", "sideink": "#e8edf6", "sidemut": "#a3b0c9", "sideblk": "#f5a55a", "on": "#f28a24", "onink": "#14213d", "acc": "#c2560c", "accink": "#ffffff", "accs": "#fdeadb", "lock": "#9a470b", "pub": "#22704a", "pubbg": "#e3f3ea", "hl": "#ffd9a8", "bar": "#f28a24", "pop": "#f2f3f6", "acct": "#c2560c", "onbar": "transparent"}, "d": {"bg": "#0b1220", "card": "#1b2742", "ink": "#dde4ef", "mut": "#a9b4c9", "line": "#354772", "soft": "#253455", "sea": "#1d3361", "sideink": "#eef2fa", "sidemut": "#aab9d6", "sideblk": "#ffb067", "on": "#f28a24", "onink": "#14213d", "acc": "#f59a3c", "accink": "#14213d", "accs": "#2e2516", "lock": "#ffc08a", "pub": "#7fd6a6", "pubbg": "#14302a", "hl": "#5e3c10", "bar": "#f28a24", "pop": "#24324f", "acct": "#f59a3c", "onbar": "transparent"}}};
@@ -839,6 +911,7 @@ function navHTML(){
   <button data-p="home" aria-current="${S.page==='home'}">首页</button>
   <button data-p="log" aria-current="${S.page==='log'}">动态<span>谁做了什么</span></button>
   ${mem?`<button data-p="tidy" aria-current="${S.page==='tidy'}">待整理<span>${tdyN||''}</span></button>`:''}
+  <button data-p="core" aria-current="${S.page==='core'}">★ 核心精选<span>${typeof coreTagCount==='function'?coreTagCount():''}</span></button>
   ${mem&&(S.pins[S.me]||[]).length?`<h3 style="font-size:13px;color:var(--sideblk);margin:12px 10px 2px">我置顶的</h3>`+(S.pins[S.me]||[]).filter(x=>SEC[x]).map(x=>`<button data-p="${x}" aria-current="${S.page===x}">★ ${SEC[x].n}</button>`).join(''):''}
   ${VIEWMODE==='mod'&&typeof modNavHTML==='function'?modNavHTML({mem,delN,mapN:plSet.size}):`<div class="modh modh-sec">${typeof modViewLink==='function'?modViewLink():''}</div>`+BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':blkBody(bi))).join('')}`;
 }
@@ -915,7 +988,11 @@ function itemHTML(it){
   const menu=[`<button type="button" data-tog="${it.id}">${o?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',it.id>0?`<button type="button" data-link="${it.id}">复制网址</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${ADMIN.includes(S.me)&&it.id>0?`<button type="button" data-mv="${it.id}">移到别的栏目</button>`:''}${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
   const nf=it.files.length;
   const xref=SEC[S.page]&&S.page!==it.sec&&!isWaterSite(it);
-  return `<article class="item ac${nf?' hasdl':''}" data-id="${it.id}"><div class="ac-tab">${typeof evBadgeHTML==='function'?evBadgeHTML(it):''}${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}</div><div class="ihead ac-hd">
+  /* 核心精选简报页：顶部标签改成「编号 · 地区」，其余卡片逻辑完全复用 */
+  const corePageTab=S.page==='core';
+  const coreReg=corePageTab?String(plc(it)||(it.ex&&it.ex.region)||'').trim():'';
+  const tabTxt=corePageTab?`${no}${coreReg?' · '+esc(coreReg):''}`:`${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}`;
+  return `<article class="item ac${nf?' hasdl':''}${o?' open':''}" data-id="${it.id}"><div class="ac-tab">${typeof evBadgeHTML==='function'?evBadgeHTML(it):''}${tabTxt}</div><div class="ihead ac-hd">
   <div class="ac-r1"><button class="ttl" data-tog="${it.id}" aria-expanded="${!!o}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>${days?`<span class="ac-stamp">${days}</span>`:''}${member()?`<button class="ac-clip${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'别上回形针＝收藏'}" aria-label="收藏"><svg viewBox="0 0 26 52" aria-hidden="true"><path d="M9 40V12a5 5 0 0 1 10 0v26a8 8 0 0 1-16 0V16"/></svg></button>`:''}</div>
   ${typeof coreBarHTML==='function'?coreBarHTML(it):''}
   ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(sumOf(it))}</div>`:'')}
@@ -1249,14 +1326,14 @@ function render(){
   $('side').innerHTML=navHTML();
   $('acct').textContent=ME?ME.name:SESSION?'加入小组':'登录';
   $('gq').value=S.gq;
-  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():/^mod[1-6]$/.test(S.page)?modPage(+S.page.slice(3)):secPage(S.page);
+  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():S.page==='core'?corePage():/^mod[1-6]$/.test(S.page)?modPage(+S.page.slice(3)):secPage(S.page);
   if(member()&&S.page==='home'&&typeof dropBox==='function'){const ph=$('main').querySelector('.ph');(ph||$('main')).insertAdjacentHTML(ph?'afterend':'afterbegin',dropBox(true))}
   if(!member()&&S.page==='home')$('main').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${SESSION?'你已经登录，再输入加入码就能看到组内资料。':'你还没登录，现在只能看公开的内容。'}</span><button class="btn acc" data-login="1">${SESSION?'输入加入码':'登录或注册'}</button></div>`);
   if($('sort'))$('sort').value=S.sort;
   $('hlBtn').style.display='none';
   $('fabg').hidden=!member();
   $('fab').textContent=SEC[S.page]?'+ 添加到'+SEC[S.page].n:'+ 添加';
-  document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.page||(b.dataset.tab==='menu'&&(!!SEC[S.page]||/^mod[1-6]$/.test(S.page)))||(b.dataset.tab==='search'&&S.page==='search'))));
+  document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.page||(b.dataset.tab==='menu'&&(!!SEC[S.page]||/^mod[1-6]$/.test(S.page)||S.page==='core'))||(b.dataset.tab==='search'&&S.page==='search'))));
   if(S.pop){const b=document.querySelector(`[data-star="${S.pop}"]`);if(b)b.classList.add('pop');S.pop=0}
   saveDirty();
 }
@@ -1284,7 +1361,7 @@ const go=p=>{
   /* 6 大板块视图下点到了某个原栏目的快捷入口（如置顶栏目 / 放生日历），直接打开它所在的板块；板块 6 的工具子栏目自动落到对应子 Tab */
   let _sub='';
   if(VIEWMODE==='mod'&&SEC[p]&&typeof MOD_SEC2MOD!=='undefined'&&MOD_SEC2MOD[p]){const m=MOD_SEC2MOD[p];if(m===6&&['contacts','calendar','species'].includes(p))_sub=p;if('mod'+m!==S.page)toast('6 大板块视图：已打开「'+MODS[m-1].n+'」板块');p='mod'+m}
-  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}if(p==='core')S.coreTab='core'}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
@@ -2771,7 +2848,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 06:24（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 06:32（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -3100,8 +3177,8 @@ const needFold=b=>foldLines(b)>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
 const NAVX={ready:false,cur:0,n:0,key:'',mem:{},restoring:false,skip:0,exitAt:0};
-const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.ctab||'',S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null,S.msp||'',S.mscene||[],S.mcore?1:0,S.m3d?1:0,S.msub||'']);
-const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,ctab:S.ctab||'',fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,msp:S.msp||'',mscene:[...(S.mscene||[])],mcore:!!S.mcore,m3d:!!S.m3d,msub:S.msub||'',open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
+const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.ctab||'',S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null,S.msp||'',S.mscene||[],S.mcore?1:0,S.m3d?1:0,S.msub||'',S.coreTab||'core']);
+const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,ctab:S.ctab||'',fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,msp:S.msp||'',mscene:[...(S.mscene||[])],mcore:!!S.mcore,m3d:!!S.m3d,msub:S.msub||'',coreTab:S.coreTab||'core',open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
 function navAfter(){
   if(typeof history==='undefined'||!history.replaceState)return;
   if(!NAVX.ready){NAVX.ready=true;NAVX.key=navKey();NAVX.mem[0]=navSnap();try{history.replaceState({bird:0,root:1,nav:{...NAVX.mem[0],open:{},full:{},fdOpen:{}}},'')}catch(e){}backBtnUI();return}
@@ -3112,11 +3189,11 @@ function navAfter(){
   try{history.pushState({bird:idx,nav:{...NAVX.mem[idx],open:{},full:{},fdOpen:{}}},'',navURL())}catch(e){}
   backBtnUI()}
 /* 网址跟着栏目 / 板块走：#/section/栏目、#/module/1~6，方便复制给别人或从别处链接过来 */
-const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.page:(/^mod[1-6]$/.test(S.page)?'#/module/'+S.page.slice(3):''));
+const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.page:(/^mod[1-6]$/.test(S.page)?'#/module/'+S.page.slice(3):(S.page==='core'?'#/core':'')));
 function navRestore(idx,st){
   const sn=NAVX.mem[idx]||(st&&st.nav);if(!sn)return;
   NAVX.restoring=true;
-  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,ctab:sn.ctab||'',fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,msp:sn.msp||'',mscene:[...(sn.mscene||[])],mcore:!!sn.mcore,m3d:!!sn.m3d,msub:sn.msub||'',open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
+  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,ctab:sn.ctab||'',fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,msp:sn.msp||'',mscene:[...(sn.mscene||[])],mcore:!!sn.mcore,m3d:!!sn.m3d,msub:sn.msub||'',coreTab:sn.coreTab||'core',open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
     render()}finally{NAVX.restoring=false}
   NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};try{history.replaceState(history.state,'',navURL())}catch(e){}
   const sd=document.getElementById('side');if(sd){sd.scrollTop=sn.sy||0;requestAnimationFrame(()=>{sd.scrollTop=sn.sy||0})}NAVX.mem[idx].sy=sn.sy||0;
@@ -3246,6 +3323,7 @@ function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
   const [k,v]=h.split('/').map(x=>{try{return decodeURIComponent(x||'')}catch(e){return x||''}});
+  if(k==='core'){go('core');return true}
   if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report','tidy'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
   if(k==='module'){if(/^[1-6]$/.test(v)){go('mod'+v);return true}toast('没有这个板块：'+v);return false}
   if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;
@@ -5112,6 +5190,87 @@ const coreReasonOf=i=>i&&CORE_REASONS['No.'+String(i.id).padStart(4,'0')]||'';
 const coreBarHTML=i=>hasTagOf(i,CORE_TAG)&&coreReasonOf(i)?`<div class="corebar"><b>★ 核心理由：</b>${esc(coreReasonOf(i))}</div>`:'';
 /* 顶部黑条里的轻量小徽章 */
 const evBadgeHTML=i=>hasTagOf(i,EVID_TAG)?'<span class="ac-ev" title="已打标：侦探室物证">🔍 侦探室物证</span>':'';
+/* ===== ★ 核心精选（#/core）：修法谈判与 3D 侦探室的专属简报视图 =====
+   只读展示层：不改数据库结构、不改 14 个栏目字段/标签、不改导入导出逻辑。
+   分组按编号静态映射；未在分组表里、但带「核心」/「侦探室物证」标签的新增条目自动归入末尾「其他精选」。
+   卡片直接复用现有 itemHTML（展开详情逻辑不变），默认紧凑展示编号+地区、标题、★ 核心理由、一句话摘要。 */
+const CORE_GROUPS=[
+ {key:'c1',label:'01 法律骨架与现成先例',ids:['No.0154','No.0153','No.0155','No.0370','No.0161','No.0162','No.0906','No.0164','No.0339','No.0352','No.0961','No.0168','No.0469','No.0607','No.0375','No.0976','No.0450','No.0444','No.0472','No.0465','No.0558']},
+ {key:'c2',label:'02 精准法条缺口',ids:['No.0965','No.0994','No.0170','No.0172','No.0176','No.0984','No.0985','No.0989','No.0998']},
+ {key:'c3',label:'03 市政成本、公卫与判例',ids:['No.0354','No.0826','No.0787','No.0774','No.0794','No.0795','No.0790','No.0177','No.0452','No.0574','No.0374']},
+ {key:'c4',label:'04 上游源头与平台治理',ids:['No.0496','No.0950','No.1075','No.1076']},
+ {key:'c5',label:'05 宗教共识与护生转型',ids:['No.0166','No.0898','No.0057','No.0007','No.0046','No.0187','No.0189','No.0466','No.0592']}
+];
+const EVID_GROUPS=[
+ {key:'e1',label:'第一关 · 上游黑产与诱因',ids:['No.0755','No.1049','No.0377','No.0585','No.0761','No.1051']},
+ {key:'e2',label:'第二关 · 放生现场目击',ids:['No.0053','No.0054','No.0364','No.0457','No.0747','No.0714']},
+ {key:'e3',label:'第三关 · 真实伤害与城市代价',ids:['No.0002','No.0014','No.0441','No.0794','No.0354','No.0787','No.0416','No.0421','No.0498','No.0708']},
+ {key:'e4',label:'第四关 · 破案后的科学护生出口',ids:['No.0105','No.0189','No.0466','No.0739']}
+];
+/* No.xxxx 的编号就是卡片左上角的数字，和内部 id 一一对应 */
+const coreIdOf=no=>{const m=/^No\.(\d+)$/.exec(String(no||'').trim());return m?parseInt(m[1],10):NaN};
+/* 侧栏入口右侧的数量：当前带「核心」标签的条数 */
+function coreTagCount(tag){return seen().filter(i=>(i.tags||[]).includes(tag||CORE_TAG)).length}
+/* 地区：优先地点，没有就取案件/法规的地区字段 */
+const coreRegionOf=it=>String(plc(it)||(it.ex&&it.ex.region)||'').trim();
+/* 某一 Tab 的分组：按静态编号顺序取条目；分组表之外的新打标条目落进「其他精选」 */
+function coreTabGroups(kind){
+  const defs=kind==='ev'?EVID_GROUPS:CORE_GROUPS,tag=kind==='ev'?EVID_TAG:CORE_TAG;
+  const pool=seen(),by=new Map(pool.map(i=>[i.id,i])),used=new Set(),groups=[];
+  defs.forEach(g=>{
+    const items=[];
+    (g.ids||[]).forEach(no=>{
+      const id=coreIdOf(no);if(!Number.isFinite(id)||used.has(id))return;
+      const it=by.get(id);if(!it)return;
+      used.add(id);items.push(it);
+    });
+    if(items.length)groups.push({key:g.key,label:g.label,items});
+  });
+  const other=pool.filter(i=>(i.tags||[]).includes(tag)&&!used.has(i.id)).sort((a,b)=>a.id-b.id);
+  if(other.length)groups.push({key:'other',label:'其他精选',items:other});
+  const total=groups.reduce((n,g)=>n+g.items.length,0);
+  return {groups,total};
+}
+const coreReportTitle=kind=>kind==='ev'?'3D 侦探室核心物证清单':'上海放生治理核心证据手册';
+function corePage(){
+  if(S.coreTab!=='core'&&S.coreTab!=='ev')S.coreTab='core';
+  const tab=S.coreTab,c=coreTabGroups('core'),e=coreTabGroups('ev'),cur=tab==='ev'?e:c;
+  const title=coreReportTitle(tab);
+  const sub=tab==='ev'?`侦探室物证 · 4 关破案动线 · 共 ${cur.total} 条`:`修法核心 · 5 个谈判章节 · 共 ${cur.total} 条`;
+  const anchors=cur.groups.map(g=>`<button type="button" data-core-jump="${g.key}">${esc(g.label)}</button>`).join('');
+  const body=cur.groups.length?cur.groups.map(g=>`<section class="core-sec" id="core-sec-${g.key}">
+  <h2 class="core-sec-h">${esc(g.label)}<span class="core-cnt">${g.items.length} 条</span></h2>
+  <div class="list">${g.items.map(itemHTML).join('')}</div>
+</section>`).join(''):`<div class="empty"><b>还没有带「${esc(tab==='ev'?EVID_TAG:CORE_TAG)}」标签的条目。</b><br>打上标签后，这里会自动出现。</div>`;
+  return `<div class="core-page" data-core-view="${tab}">
+  <div class="core-print-hd"><div class="core-ph-k">小鸟重案组 · 上海放生调查</div><h1>${esc(title)}</h1><div class="core-ph-m">${esc(sub)}</div></div>
+  <div class="core-top"><h1>★ 核心精选</h1><button type="button" class="core-printbtn" data-core-print="1" title="调用系统打印，可另存为 PDF 简报">打印 / 导出简报</button></div>
+  <div class="core-tabs" role="tablist" aria-label="核心精选分类">
+    <button type="button" role="tab" aria-selected="${tab==='core'}" data-core-tab="core">修法核心 (${c.total})</button>
+    <button type="button" role="tab" aria-selected="${tab==='ev'}" data-core-tab="ev">侦探室物证 (${e.total})</button>
+  </div>
+  <nav class="core-anchors" aria-label="章节锚点">${anchors}</nav>
+  <div class="core-body" role="tabpanel">${body}</div>
+</div>`;
+}
+function corePrint(){
+  const old=document.title,title=coreReportTitle(S.coreTab==='ev'?'ev':'core');
+  let done=false;
+  const restore=()=>{if(done)return;done=true;document.title=old;try{removeEventListener('afterprint',restore)}catch(e){}};
+  document.title=title;
+  try{addEventListener('afterprint',restore)}catch(e){}
+  try{if(typeof window!=='undefined'&&typeof window.print==='function')window.print()}catch(e){}
+  setTimeout(restore,1200);
+}
+if(typeof document!=='undefined')document.addEventListener('click',e=>{
+  const t=e.target.closest('[data-core-tab],[data-core-jump],[data-core-print]');
+  if(!t)return;
+  if(t.dataset.corePrint!==undefined){e.preventDefault();corePrint();return}
+  if(t.dataset.coreTab!==undefined){e.preventDefault();const v=t.dataset.coreTab==='ev'?'ev':'core';if(S.coreTab!==v){S.coreTab=v;render()}return}
+  if(t.dataset.coreJump!==undefined){e.preventDefault();const k=t.dataset.coreJump,el=document.getElementById('core-sec-'+k);
+    document.querySelectorAll('.core-anchors [data-core-jump]').forEach(b=>{if(b.dataset.coreJump===k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
+    if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
+},true);
 
 boot();
 }
