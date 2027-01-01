@@ -234,7 +234,7 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   const hasRegionTag=Object.keys(tc).some(t=>tagBase(t)==='地域');
   if(pall.length&&!NO_PLACE_FX.includes(sec)&&(!hasRegionTag||selRegions.length)){
     const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
-    const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
+    const pg={};pall.forEach(p=>{placeRows(p).forEach(r=>{(pg[r]||(pg[r]=[])).push(p)})});
     const pgOrder=['全球','全国','上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
     /* 已选地点若被别的筛选挤出候选，也要留着显示，不然看不见就取消不了 */
     const shownP=new Set(Object.values(pg).flat()),lostP=[...new Set(psel)].filter(p=>p&&!shownP.has(p));

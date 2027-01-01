@@ -23,12 +23,12 @@ async function fetchRaw(){
   if(mem){const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);if(!bR.error&&!pR.error){boards=bR.data||[];pins=pR.data||[]}}
   let lk={data:[],error:null};
   if(mem){try{lk={data:await fetchAll('link_status','item_id','item_id,url,st,note,checked_at'),error:null}}catch(e){lk.error=e}}
-  return {links:lk.error?null:(lk.data||[]),uid:ME?ME.id:null,at:Date.now(),profiles,items,files,comments,priv,notes,hist,lists:lists.data||[],prefs:prefs.data||null,boards,pins}}
+  return {links:lk.error?null:(lk.data||[]),linksErr:lk.error?String(lk.error.message||lk.error):'',uid:ME?ME.id:null,at:Date.now(),profiles,items,files,comments,priv,notes,hist,lists:lists.data||[],prefs:prefs.data||null,boards,pins}}
 async function load(){const r=await fetchRaw();RAW=r;RAW_STALE=false;build(r);saveCache()}
 function build(R){
   const mem=!!ME;
   const {profiles,items,files,comments,priv,notes,hist}=R,lists={data:R.lists},prefs={data:R.prefs};
-  S.linkOK=Array.isArray(R.links);S.linkSt=Object.fromEntries((R.links||[]).map(l=>[l.item_id,{url:l.url,st:l.st,note:l.note,at:fmt(l.checked_at)}]));
+  S.linkOK=Array.isArray(R.links);S.linkErr=R.linksErr||'';S.linkSt=Object.fromEntries((R.links||[]).map(l=>[l.item_id,{url:l.url,st:l.st,note:l.note,at:fmt(l.checked_at)}]));
   S.people={};PCOL={};ADMIN.length=0;
   profiles.forEach(p=>{S.people[p.id]=p.name;PCOL[p.id]=p.color;if(p.is_admin)ADMIN.push(p.id)});
   const by=(arr,k='item_id')=>{const m={};arr.forEach(x=>(m[x[k]]=m[x[k]]||[]).push(x));return m};

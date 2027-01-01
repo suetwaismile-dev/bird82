@@ -79,9 +79,13 @@ const PLACE_PREFIXES=(()=>{const a=[];
   REGION_ROWS.forEach(([k,arr])=>arr.forEach(t=>{a.push([REGION_FULL[t]||t,k]);if(REGION_FULL[t]&&REGION_FULL[t]!==t)a.push([t,k])}));
   Object.keys(REGION_FULL).filter(t=>!['香港','澳门','台湾','上海'].includes(t)).forEach(t=>a.push([t,'外省']));
   return a.filter(([p])=>p).sort((x,y)=>y[0].length-x[0].length)})();
-const placeRow=p=>{const seg=String(p||'').split('；')[0].trim();if(!seg)return '其他';
+const placeRow1=seg=>{if(!seg)return '其他';
   if(seg==='全球'||seg==='国际')return '全球';
   if(seg==='全国'||seg==='中国')return '全国';
   if(seg.startsWith('上海市')||seg==='上海'||SH_DIST_LIST.some(d=>seg.startsWith(d)))return '上海市内';
   for(const [pre,k] of PLACE_PREFIXES){if(seg.startsWith(pre))return k}
   return '其他'};
+const placeRow=p=>placeRow1(String(p||'').split('；')[0].trim());
+/* 地点写了好几段（「江苏省；上海市」）时，每一段各归自己的行：这条地点串会在它涉及的每个地域行里都出现；全落不到具体行才归「其他」 */
+const placeRows=p=>{const segs=String(p||'').split(/[;；]/).map(s=>s.trim()).filter(Boolean);
+  const rs=[...new Set(segs.map(placeRow1).filter(r=>r!=='其他'))];return rs.length?rs:['其他']};

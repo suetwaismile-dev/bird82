@@ -1473,12 +1473,12 @@ async function fetchRaw(){
   if(mem){const [bR,pR]=await Promise.all([sb.from('boards').select('*').order('id'),sb.from('board_pins').select('*')]);if(!bR.error&&!pR.error){boards=bR.data||[];pins=pR.data||[]}}
   let lk={data:[],error:null};
   if(mem){try{lk={data:await fetchAll('link_status','item_id','item_id,url,st,note,checked_at'),error:null}}catch(e){lk.error=e}}
-  return {links:lk.error?null:(lk.data||[]),uid:ME?ME.id:null,at:Date.now(),profiles,items,files,comments,priv,notes,hist,lists:lists.data||[],prefs:prefs.data||null,boards,pins}}
+  return {links:lk.error?null:(lk.data||[]),linksErr:lk.error?String(lk.error.message||lk.error):'',uid:ME?ME.id:null,at:Date.now(),profiles,items,files,comments,priv,notes,hist,lists:lists.data||[],prefs:prefs.data||null,boards,pins}}
 async function load(){const r=await fetchRaw();RAW=r;RAW_STALE=false;build(r);saveCache()}
 function build(R){
   const mem=!!ME;
   const {profiles,items,files,comments,priv,notes,hist}=R,lists={data:R.lists},prefs={data:R.prefs};
-  S.linkOK=Array.isArray(R.links);S.linkSt=Object.fromEntries((R.links||[]).map(l=>[l.item_id,{url:l.url,st:l.st,note:l.note,at:fmt(l.checked_at)}]));
+  S.linkOK=Array.isArray(R.links);S.linkErr=R.linksErr||'';S.linkSt=Object.fromEntries((R.links||[]).map(l=>[l.item_id,{url:l.url,st:l.st,note:l.note,at:fmt(l.checked_at)}]));
   S.people={};PCOL={};ADMIN.length=0;
   profiles.forEach(p=>{S.people[p.id]=p.name;PCOL[p.id]=p.color;if(p.is_admin)ADMIN.push(p.id)});
   const by=(arr,k='item_id')=>{const m={};arr.forEach(x=>(m[x[k]]=m[x[k]]||[]).push(x));return m};
@@ -2582,12 +2582,15 @@ HOOK.backup.push(()=>{const L=S.linkSt||{},its=seen().filter(i=>L[i.id]&&L[i.id]
   const last=Object.values(L).map(l=>l.at).sort().pop();
   const row=i=>`<li><button class="clt" data-goto="${i.id}">${esc(i.title)}</button> <span class="small">${esc(L[i.id].note)}${i.snap?' · 有网页存档':''}</span></li>`;
   return `<section class="place" style="margin-top:16px"><h2 style="margin:0">网页链接检查</h2>
-  ${S.linkOK===false?'<div class="small">读不到检查结果：多数是数据库的 link_status 表还没给登录用户读权限，请管理员在 Supabase SQL Editor 跑一次：grant select on table public.link_status to authenticated;</div>':`<div class="small">每周一凌晨自动把所有资料的“原始来源”链接打开一遍，看还在不在。${last?'上次检查：'+esc(last)+'。':'还没检查过。'}${its.length?` 能打开 ${ok.length} 个，可能失效 ${dead.length} 个，没打开 ${uns.length} 个。`:''}</div>
+  ${S.linkOK===false?`<div class="small">读不到检查结果${S.linkErr?'（'+esc(S.linkErr)+'）':''}：数据库的 link_status 表还没给登录账号读权限。请管理员在 Supabase → SQL Editor 里执行一次下面这段：<br><code>grant select on table public.link_status to authenticated;</code><br><code>alter table public.link_status enable row level security;</code><br><code>drop policy if exists link_status_read on public.link_status;</code><br><code>create policy link_status_read on public.link_status for select to authenticated using (true);</code></div>`:`<div class="small">每周一凌晨自动把所有资料的“原始来源”链接打开一遍，看还在不在。${last?'上次检查：'+esc(last)+'。':'还没检查过。'}${its.length?` 能打开 ${ok.length} 个，可能失效 ${dead.length} 个，没打开 ${uns.length} 个。`:''}</div>
   ${dead.length?`<div class="sec" style="margin-top:8px">可能失效的（${dead.length}）</div><ul style="margin:0;padding-left:18px">${dead.map(row).join('')}</ul>`:''}
   ${uns.length?`<details class="fold"><summary>自动检查没打开的（${uns.length}）：网站不让程序看，或者在国外打不开，不一定是失效了</summary><ul style="margin:0;padding-left:18px">${uns.map(row).join('')}</ul></details>`:''}
-  ${ADMIN.includes(S.me)?`<div><button class="btn lineb" type="button" id="linkGo"${S.linkBusy?' disabled':''}>${S.linkBusy?'检查中…（几分钟内自动刷新结果）':'现在检查一遍'}</button></div>`:''}`}</section>`});
-/* 点完不用手动刷新：边等边读 link_status，结果有更新就重绘这一页；连续一分钟没新增就算检查完了 */
-document.addEventListener('click',async e=>{const t=e.target.closest('#linkGo');if(!t||S.linkBusy)return;S.linkBusy=true;render();
+  ${ADMIN.includes(S.me)?`<div><button class="btn lineb" type="button" id="linkGo"${S.linkBusy?' disabled':''}>${S.linkBusy?'检查中…':'现在检查一遍'}</button></div>`:''}${S.linkBusy&&S.linkNote?`<div class="small" id="linkStat" style="margin-top:6px">${esc(S.linkNote)}</div>`:''}`}</section>`});
+/* 点完不用手动刷新：每 15 秒读一次 link_status，页面上的状态行和结果会自己变 */
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('#linkGo');if(!t||S.linkBusy)return;
+  const re=()=>{if(S.page==='backup'&&!filePicking()&&!$('sheet').classList.contains('on'))render()};
+  S.linkBusy=true;S.linkNote='已开始检查，正在等后台返回结果…';render();
   let prev='',still=0,lastN=0;
   try{const r=await fnFetch(`${CFG.url}/functions/v1/files?links=1`,{method:'POST'});const j=await r.json().catch(()=>({}));
     if(!r.ok||j.error){const m=String(j.error||('HTTP '+r.status));
@@ -2595,20 +2598,22 @@ document.addEventListener('click',async e=>{const t=e.target.closest('#linkGo');
       if(/找不到这条资料|只有组员能上传/.test(m))throw new Error('后台的 files 函数还是旧版，链接检查走不到：请管理员在 Supabase 换上最新版并 Deploy');
       if(/只给管理员/.test(m))throw new Error('只有管理员能点这个按钮：当前登录的账号不是管理员');
       throw new Error(m)}
-    toast('开始检查了，几分钟内自动刷新结果')}catch(err){S.linkBusy=false;render();const m=String(err.message||err);toast(/后台的|只有管理员/.test(m)?m:'没开始：'+m);return}
+    S.linkNote='后台已开始检查（约 2–5 分钟查完全部 '+seen().length+' 条），每 15 秒自动刷新一次结果…';re();
+  }catch(err){S.linkBusy=false;S.linkNote='';re();const m=String(err.message||err);toast(/后台的|只有管理员/.test(m)?m:'没开始：'+m);return}
   for(let i=0;i<30;i++){
     await new Promise(r=>setTimeout(r,15000));
     let rows;try{rows=await fetchAll('link_status','item_id','item_id,url,st,note,checked_at')}catch(err){
-      S.linkBusy=false;if(S.page==='backup'&&!filePicking())render();
-      toast('检查在后台跑，但这台设备读不到结果：数据库还没给登录用户读权限（grant select on public.link_status to authenticated）');return}
+      S.linkBusy=false;S.linkNote='';S.linkErr=String(err.message||err);re();
+      toast('后台在检查，但这台设备读不到结果：数据库还没给登录账号读权限（见本段开头的授权 SQL）');return}
     const n=(rows||[]).length,sig=(rows||[]).map(l=>l.item_id+':'+l.st+':'+l.checked_at).join('|');
     if(n&&sig!==prev){prev=sig;lastN=n;still=0;
-      S.linkOK=true;S.linkSt=Object.fromEntries(rows.map(l=>[l.item_id,{url:l.url,st:l.st,note:l.note,at:fmt(l.checked_at)}]));
-      if(S.page==='backup'&&!filePicking()&&!$('sheet').classList.contains('on'))render();continue}
-    if(!n)continue;
-    if(++still>=6){S.linkBusy=false;if(S.page==='backup'&&!filePicking()&&!$('sheet').classList.contains('on'))render();toast('检查完成，已更新 '+lastN+' 条结果');return}
+      S.linkOK=true;S.linkErr='';S.linkSt=Object.fromEntries(rows.map(l=>[l.item_id,{url:l.url,st:l.st,note:l.note,at:fmt(l.checked_at)}]));
+      S.linkNote='已读到 '+n+' 条结果，还在继续查…';re();continue}
+    if(!n){S.linkNote='已等 '+((i+1)*15)+' 秒，还没读到任何结果'+(i>=3?'（link_status 一直是空的：多半是授权 SQL 没执行，或后台函数没跑起来）':'')+'…';re();continue}
+    S.linkNote='已读到 '+lastN+' 条结果，等后台收尾…';re();
+    if(++still>=6){S.linkBusy=false;S.linkNote='';re();toast('检查完成，已更新 '+lastN+' 条结果');return}
   }
-  S.linkBusy=false;if(S.page==='backup'&&!filePicking()&&!$('sheet').classList.contains('on'))render();toast(lastN?'检查还在后台跑，结果已有 '+lastN+' 条':'检查还在后台跑，过一会儿刷新这一页看结果');
+  S.linkBusy=false;S.linkNote='';re();toast(lastN?'检查还在后台跑，已有 '+lastN+' 条结果，过一会儿刷新这一页看剩下的':'检查还在后台跑，过一会儿刷新这一页看结果');
 });
 /* ===== 出错提示改成中文：常见的英文报错换成一句中文，并写上该怎么办 ===== */
 const ERR_ZH=[
@@ -2649,7 +2654,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 17:47（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 18:09（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -3194,7 +3199,7 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   const hasRegionTag=Object.keys(tc).some(t=>tagBase(t)==='地域');
   if(pall.length&&!NO_PLACE_FX.includes(sec)&&(!hasRegionTag||selRegions.length)){
     const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
-    const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
+    const pg={};pall.forEach(p=>{placeRows(p).forEach(r=>{(pg[r]||(pg[r]=[])).push(p)})});
     const pgOrder=['全球','全国','上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
     /* 已选地点若被别的筛选挤出候选，也要留着显示，不然看不见就取消不了 */
     const shownP=new Set(Object.values(pg).flat()),lostP=[...new Set(psel)].filter(p=>p&&!shownP.has(p));
@@ -3776,12 +3781,16 @@ const PLACE_PREFIXES=(()=>{const a=[];
   REGION_ROWS.forEach(([k,arr])=>arr.forEach(t=>{a.push([REGION_FULL[t]||t,k]);if(REGION_FULL[t]&&REGION_FULL[t]!==t)a.push([t,k])}));
   Object.keys(REGION_FULL).filter(t=>!['香港','澳门','台湾','上海'].includes(t)).forEach(t=>a.push([t,'外省']));
   return a.filter(([p])=>p).sort((x,y)=>y[0].length-x[0].length)})();
-const placeRow=p=>{const seg=String(p||'').split('；')[0].trim();if(!seg)return '其他';
+const placeRow1=seg=>{if(!seg)return '其他';
   if(seg==='全球'||seg==='国际')return '全球';
   if(seg==='全国'||seg==='中国')return '全国';
   if(seg.startsWith('上海市')||seg==='上海'||SH_DIST_LIST.some(d=>seg.startsWith(d)))return '上海市内';
   for(const [pre,k] of PLACE_PREFIXES){if(seg.startsWith(pre))return k}
   return '其他'};
+const placeRow=p=>placeRow1(String(p||'').split('；')[0].trim());
+/* 地点写了好几段（「江苏省；上海市」）时，每一段各归自己的行：这条地点串会在它涉及的每个地域行里都出现；全落不到具体行才归「其他」 */
+const placeRows=p=>{const segs=String(p||'').split(/[;；]/).map(s=>s.trim()).filter(Boolean);
+  const rs=[...new Set(segs.map(placeRow1).filter(r=>r!=='其他'))];return rs.length?rs:['其他']};
 /* ===== 添加 / 导入时的静默防重复提醒 =====
    只提醒，不自动改。认重复靠三样：网页链接相同、附件相同（文件名和大小都一样）、同一个栏目里标题很像。
    侧栏独立的「疑似重复」页面已移除；此处保留手动添加与批量导入时的即时提醒。 */
