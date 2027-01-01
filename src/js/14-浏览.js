@@ -179,25 +179,43 @@ function fxApply(a,skip){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=
   return a}
 function fxChip(k,v,label,cnt){const s=k==='place'&&S.place===v?1:fxOf(k,v);return `<button type="button" data-fx="${k}" data-fv="${esc(String(v))}" aria-pressed="${s>0}" class="${s<0?'fxno':''}" title="${s>0?'只看这个，再点一下排除':s<0?'排除这个，再点一下取消':'点一下只看，再点一下排除'}">${s>0?'✓ ':s<0?'✕ ':''}${esc(label)}${cnt!=null?` <span class="small">${cnt}</span>`:''}</button>`}
 function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'||!S.ctab||ctHas(i,S.ctab))),out=[];
-  if((S.cases||[]).length){const cs=S.cases.map(c=>[c,list.filter(i=>caseHit(c,i)).length]).filter(([c,n])=>n||fxOf('case',c.id));
+  /* 筛选面板不再单列「案件」分组（案件在「案件」页单独看；想恢复把 CASE_FX 改成 true） */
+  const CASE_FX=false;
+  if(CASE_FX&&(S.cases||[]).length){const cs=S.cases.map(c=>[c,list.filter(i=>caseHit(c,i)).length]).filter(([c,n])=>n||fxOf('case',c.id));
     if(cs.length)out.push(`<div class="small" style="margin-bottom:4px">案件（点一下只看，再点一下排除，第三下取消；可以几个一起选）</div><div class="chips" style="margin-bottom:10px">${cs.map(([c,n])=>fxChip('case',c.id,c.n,n)).join('')}</div>`)}
   const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
-  /* 标签按类别分行；每类里按用得多少排，一样多的按名字排 */
+  /* 标签按类别分行；每类里按用得多少排，一样多的按名字排。
+     「地域」这一类再拆成四行：上海市内 / 外省 / 港澳台 / 境外，每行可单独展开。 */
   const tsel=Object.keys((S.fx||{}).tag||{}),tn=Object.keys(tc).length,G={};Object.keys(tc).forEach(t=>(G[tagGroup(t)]||(G[tagGroup(t)]=[])).push(t));
   const lim=12,openT=S.fxOpenT||{};
-  if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{const all=G[g].sort((x,y)=>g==='地域'?(geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')):(tc[y]-tc[x]||x.localeCompare(y,'zh'))),open=!!openT[g],show=[...new Set([...(open?all:all.slice(0,lim)),...all.filter(t=>tsel.includes(t))])];
+  const pick=(all,limN,open)=>[...new Set([...(open?all:all.slice(0,limN)),...all.filter(t=>tsel.includes(t))])];
+  if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{
+      if(g==='地域'){
+        const subs=REGION_ROWS.map(([rk,arr])=>[rk,G[g].filter(t=>arr.includes(t))]).filter(([,all])=>all.length)
+          .concat([['其他',G[g].filter(t=>regionRow(t)==='其他')]].filter(([,all])=>all.length));
+        const multi=subs.length>1;
+        const inner=subs.map(([rk,all])=>{const sorted=[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')),limN=rk==='上海市内'?20:lim,open=!!openT['地域:'+rk],show=pick(sorted,limN,open);
+          return `<div class="fxsub">${multi?`<div class="fxsubh">${rk}</div>`:''}<div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${sorted.length>limN?`<button type="button" class="exp" data-fxmore="T:地域:${rk}">${open?'收起':'展开 +'+(sorted.length-limN)}</button>`:''}</div></div>`}).join('');
+        return `<div class="tgrp"><span class="small tgl">地域</span><div style="margin:0">${inner}</div></div>`}
+      const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh')),open=!!openT[g],show=pick(all,lim,open);
       return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${all.length>lim?`<button type="button" class="exp" data-fxmore="T:${g}">${open?'收起':'展开 +'+(all.length-lim)}</button>`:''}</div></div>`});
     out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分开，每类可单独展开或收起）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}
   /* 地点块：只列“当前筛选（案件/标签/成员，不含地点本身）之后”还在的地点；选了地域，就只剩这个地域里的地点。
-     排序按 GEO_ORDER：同地域的排在一起；标签按地点简称：没选地域去掉「上海市」，选了区再去掉区名前缀。 */
+     再按地域分行（上海市内 / 外省 / 港澳台 / 境外 / 其他），每行可单独展开；排序沿用 GEO_ORDER，标签用地点简称。 */
   const selRegions=Object.keys(((S.fx||{}).tag)||{}).filter(t=>S.fx.tag[t]>0&&tagGroup(t)==='地域');
   const plist=fxApply(list,'place'),pc={},pr={};
   plist.forEach(i=>{const p=plc(i);if(!p)return;pc[p]=(pc[p]||0)+1;const rs=(i.tags||[]).filter(t=>tagGroup(t)==='地域').map(geoRank);const m=rs.length?Math.min.apply(null,rs):999;if(pr[p]==null||m<pr[p])pr[p]=m});
-  let ps=Object.keys(pc).sort((x,y)=>(pr[x]-pr[y])||(pc[y]-pc[x])||x.localeCompare(y,'zh'));const psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];const pn=ps.length;if(!S.fxAllP)ps=[...new Set([...ps.slice(0,15),...psel])];
-  if(pn)out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div class="chips" style="margin-bottom:10px">${ps.map(p=>fxChip('place',p,placeLabel(p,selRegions),pc[p]||0)).join('')}${pn>15?`<button type="button" class="exp" data-fxmore="P">${S.fxAllP?'收起':'全部 '+pn+' 个地点'}</button>`:''}</div>`);
+  const pall=Object.keys(pc).sort((x,y)=>(pr[x]-pr[y])||(pc[y]-pc[x])||x.localeCompare(y,'zh'));
+  if(pall.length){
+    const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
+    const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
+    const pgOrder=['上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
+    const prows=pgOrder.map(r=>{const all=pg[r],open=!!openP[r],show=[...new Set([...(open?all:all.slice(0,PLIM)),...all.filter(p=>psel.includes(p))])];
+      return `<div class="fxsub">${multi?`<div class="fxsubh">${r}</div>`:''}<div class="chips" style="margin:0">${show.map(p=>fxChip('place',p,placeLabel(p,selRegions),pc[p]||0)).join('')}${all.length>PLIM?`<button type="button" class="exp" data-fxmore="P:${r}">${open?'收起':'展开 +'+(all.length-PLIM)}</button>`:''}</div></div>`}).join('');
+    out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div style="margin-bottom:10px">${prows}</div>`)}
   return out.join('')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
-  if(t.dataset.fxmore){const m=t.dataset.fxmore;if(m.startsWith('T:')){const g=m.slice(2),o=S.fxOpenT||(S.fxOpenT={});o[g]=!o[g]}else S.fxAllP=!S.fxAllP;S.fopen=true;render();return}
+  if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):(S.fxOpenP||(S.fxOpenP={}));o[k]=!o[k];S.fopen=true;render();return}
   const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
   if(k==='place'&&S.place===v){S.place='';o[v]=-1}else if(!o[v])o[v]=1;else if(o[v]>0)o[v]=-1;else delete o[v];
   S.fopen=true;render()},true);

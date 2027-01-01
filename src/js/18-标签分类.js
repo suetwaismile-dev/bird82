@@ -48,3 +48,22 @@ const placeLabel=(p,sel)=>{
   return String(p||'').split('；').map(piece=>{let s=String(piece).trim();
     for(const st of strips){if(st&&s.startsWith(st)&&s.length>st.length){s=s.slice(st.length);break}}
     return s||String(piece).trim()}).join('；')};
+/* —— 地域分四行：上海市内（上海 + 16 区）/ 外省 / 港澳台 / 境外 ——
+   筛选里的「地域」标签组和「地点」块都按这四行分段显示，每行内部再按 GEO_ORDER 排。 */
+const REGION_ROWS=(()=>{
+  const sh=['上海',...SH_DIST_LIST],ht=['香港','澳门','台湾'];
+  const prov=GEO_ORDER.filter(t=>!sh.includes(t)&&!ht.includes(t)&&REGION_FULL[t]);
+  const out=GEO_ORDER.filter(t=>!sh.includes(t)&&!ht.includes(t)&&!REGION_FULL[t]);
+  return [['上海市内',sh],['外省',prov],['港澳台',ht],['境外',out]];
+})();
+const REGION_ROW={};REGION_ROWS.forEach(([k,a])=>a.forEach(t=>{REGION_ROW[t]=k}));
+const regionRow=t=>REGION_ROW[t]||'其他';
+/* 地点字符串归到哪一行：只看开头（省/国家前缀），不依赖标签，旧数据也能分 */
+const PLACE_PREFIXES=(()=>{const a=[];
+  REGION_ROWS.forEach(([k,arr])=>arr.forEach(t=>{a.push([REGION_FULL[t]||t,k]);if(REGION_FULL[t]&&REGION_FULL[t]!==t)a.push([t,k])}));
+  Object.keys(REGION_FULL).filter(t=>!['香港','澳门','台湾','上海'].includes(t)).forEach(t=>a.push([t,'外省']));
+  return a.filter(([p])=>p).sort((x,y)=>y[0].length-x[0].length)})();
+const placeRow=p=>{const seg=String(p||'').split('；')[0].trim();if(!seg)return '其他';
+  if(seg.startsWith('上海市')||seg==='上海'||SH_DIST_LIST.some(d=>seg.startsWith(d)))return '上海市内';
+  for(const [pre,k] of PLACE_PREFIXES){if(seg.startsWith(pre))return k}
+  return '其他'};

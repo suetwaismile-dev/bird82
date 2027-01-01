@@ -112,3 +112,6 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 .tdyrows{display:grid;gap:8px}.tdyrow{display:flex!important;flex-direction:row!important;gap:8px;align-items:flex-start;border:1px solid var(--line);border-radius:10px;padding:8px}.tdyrow.bad{opacity:.75}.tdyrow input{margin-top:3px;width:auto!important;flex:none}.tdyrow>span{flex:1;min-width:0}
 .pick .pickin{border:2px dashed var(--acc);margin-bottom:8px}
 /* 导入前的提醒：红字是要改的地方 */.imwarn{margin-top:8px;display:grid;gap:3px}.imwarn .aib{color:var(--acc);font-weight:700}.imwarn .imn{color:var(--mut);font-weight:400}
+/* 筛选面板：地域/地点分四行（上海市内 / 外省 / 港澳台 / 境外 / 其他） */
+.fxsub{margin:0 0 8px}.fxsub:last-child{margin-bottom:0}
+.fxsubh{color:var(--mut);font-size:12px;margin:0 0 3px}
