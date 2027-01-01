@@ -168,12 +168,12 @@ if(typeof addEventListener==='function')addEventListener('hashchange',()=>{/* �
    案件、标签、地点都能这样；成员沿用原来的“只看”，再点一下就排除他们添加的条目 */
 const fxOf=(k,v)=>((S.fx||{})[k]||{})[v]||0;
 const fxCount=()=>Object.entries(S.fx||{}).reduce((n,[k,o])=>n+Object.keys(o||{}).length,0);
-function fxApply(a){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=>F[k][v]>0),exc=k=>Object.keys(F[k]||{}).filter(v=>F[k][v]<0);
+function fxApply(a,skip){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=>F[k][v]>0),exc=k=>Object.keys(F[k]||{}).filter(v=>F[k][v]<0);
   const ci=inc('case').map(Number),ce=exc('case').map(Number),cs=id=>(S.cases||[]).find(c=>c.id===id);
   if(ci.length)a=a.filter(i=>ci.some(id=>{const c=cs(id);return c&&caseHit(c,i)}));
   if(ce.length)a=a.filter(i=>!ce.some(id=>{const c=cs(id);return c&&caseHit(c,i)}));
   const ti=inc('tag'),te=exc('tag');if(ti.length)a=a.filter(i=>(i.tags||[]).some(t=>ti.includes(t)));if(te.length)a=a.filter(i=>!(i.tags||[]).some(t=>te.includes(t)));
-  const pi=inc('place'),pe=exc('place');if(pi.length)a=a.filter(i=>pi.includes(plc(i)));if(pe.length)a=a.filter(i=>!pe.includes(plc(i)));
+  if(skip!=='place'){const pi=inc('place'),pe=exc('place');if(pi.length)a=a.filter(i=>pi.includes(plc(i)));if(pe.length)a=a.filter(i=>!pe.includes(plc(i)));}
   /* 排除成员：只看添加人；匿名发布的不算谁的，免得筛选时露出是谁发的 */
   const me=exc('mem');if(me.length)a=a.filter(i=>i.anon||!me.includes(i.by));
   return a}
@@ -184,15 +184,20 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
   /* 标签按类别分行；每类里按用得多少排，一样多的按名字排 */
   const tsel=Object.keys((S.fx||{}).tag||{}),tn=Object.keys(tc).length,G={};Object.keys(tc).forEach(t=>(G[tagGroup(t)]||(G[tagGroup(t)]=[])).push(t));
-  const lim=S.fxAllT?1e9:12;let hidden=0;
-  if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));const show=[...new Set([...all.slice(0,lim),...all.filter(t=>tsel.includes(t))])];hidden+=all.length-show.length;
-      return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div>`});
-    out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分开）</div><div style="margin-bottom:10px">${rows.join('')}${hidden||S.fxAllT?`<button type="button" class="exp" data-fxmore="T">${S.fxAllT?'收起':'全部 '+tn+' 个标签'}</button>`:''}</div>`)}
-  const pc={};list.forEach(i=>{const p=plc(i);if(p)pc[p]=(pc[p]||0)+1});let ps=Object.keys(pc).sort((x,y)=>pc[y]-pc[x]);const psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];const pn=ps.length;if(!S.fxAllP)ps=[...new Set([...ps.slice(0,15),...psel])];
-  if(pn)out.push(`<div class="small" style="margin-bottom:4px">地点</div><div class="chips" style="margin-bottom:10px">${ps.map(p=>fxChip('place',p,p,pc[p]||0)).join('')}${pn>15?`<button type="button" class="exp" data-fxmore="P">${S.fxAllP?'收起':'全部 '+pn+' 个地点'}</button>`:''}</div>`);
+  const lim=12,openT=S.fxOpenT||{};
+  if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{const all=G[g].sort((x,y)=>g==='地域'?(geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')):(tc[y]-tc[x]||x.localeCompare(y,'zh'))),open=!!openT[g],show=[...new Set([...(open?all:all.slice(0,lim)),...all.filter(t=>tsel.includes(t))])];
+      return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${all.length>lim?`<button type="button" class="exp" data-fxmore="T:${g}">${open?'收起':'展开 +'+(all.length-lim)}</button>`:''}</div></div>`});
+    out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分开，每类可单独展开或收起）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}
+  /* 地点块：只列“当前筛选（案件/标签/成员，不含地点本身）之后”还在的地点；选了地域，就只剩这个地域里的地点。
+     排序按 GEO_ORDER：同地域的排在一起；标签按地点简称：没选地域去掉「上海市」，选了区再去掉区名前缀。 */
+  const selRegions=Object.keys(((S.fx||{}).tag)||{}).filter(t=>S.fx.tag[t]>0&&tagGroup(t)==='地域');
+  const plist=fxApply(list,'place'),pc={},pr={};
+  plist.forEach(i=>{const p=plc(i);if(!p)return;pc[p]=(pc[p]||0)+1;const rs=(i.tags||[]).filter(t=>tagGroup(t)==='地域').map(geoRank);const m=rs.length?Math.min.apply(null,rs):999;if(pr[p]==null||m<pr[p])pr[p]=m});
+  let ps=Object.keys(pc).sort((x,y)=>(pr[x]-pr[y])||(pc[y]-pc[x])||x.localeCompare(y,'zh'));const psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];const pn=ps.length;if(!S.fxAllP)ps=[...new Set([...ps.slice(0,15),...psel])];
+  if(pn)out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div class="chips" style="margin-bottom:10px">${ps.map(p=>fxChip('place',p,placeLabel(p,selRegions),pc[p]||0)).join('')}${pn>15?`<button type="button" class="exp" data-fxmore="P">${S.fxAllP?'收起':'全部 '+pn+' 个地点'}</button>`:''}</div>`);
   return out.join('')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
-  if(t.dataset.fxmore){if(t.dataset.fxmore==='T')S.fxAllT=!S.fxAllT;else S.fxAllP=!S.fxAllP;S.fopen=true;render();return}
+  if(t.dataset.fxmore){const m=t.dataset.fxmore;if(m.startsWith('T:')){const g=m.slice(2),o=S.fxOpenT||(S.fxOpenT={});o[g]=!o[g]}else S.fxAllP=!S.fxAllP;S.fopen=true;render();return}
   const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
   if(k==='place'&&S.place===v){S.place='';o[v]=-1}else if(!o[v])o[v]=1;else if(o[v]>0)o[v]=-1;else delete o[v];
   S.fopen=true;render()},true);
