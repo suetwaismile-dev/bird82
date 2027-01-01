@@ -19,15 +19,28 @@ const TAGDEF={
   '专用标记':'适宜放生水域',
 };
 const TAGCAT={};Object.entries(TAGDEF).forEach(([g,s])=>s.split(' ').forEach(t=>{if(t)TAGCAT[t]=g}));
-const tagGroup=t=>{t=String(t||'').trim();
+/* 细分小组（TAGDEF 里的 14 组） */
+const tagBase=t=>{t=String(t||'').trim();
   if(TAGCAT[t])return TAGCAT[t];
   if(/^上海[：:]|严禁放|法规点名|文件管不到|推荐放|在名录里|不在名录/.test(t))return '上海规定';
   if(/区$|^(上海|全市|中国|台湾|香港|澳门|境外|长三角)$/.test(t))return '地域';
   if(/寺$|庵$|苑$|^放生池$|^施食台$/.test(t))return '场所类型';
   return '主题'};
+/* —— 筛选页展示分类：14 个细分小组归到 9 大类（标签值本身不合并）。
+   地域+场所类型 → 地域与场所；资料来源+资料类型+法规文件类型 → 资料与来源；主题+宗教和仪式 → 主题；标记+专用标记 → 标记。 */
+const TAG_MERGE={'主题':'主题','宗教和仪式':'主题','放生类型':'放生类型','动物类群':'动物类群',
+  '地域':'地域与场所','场所类型':'地域与场所','人和机构':'人和机构',
+  '资料来源':'资料与来源','资料类型':'资料与来源','法规文件类型':'资料与来源',
+  '上海规定':'上海规定','方案类型':'方案类型','标记':'标记','专用标记':'标记'};
+const TAG_SUB={'资料来源':'来源','资料类型':'类型','法规文件类型':'法规层级','场所类型':'场所类型'};
+const TAG_GROUP_ORDER=['主题','放生类型','动物类群','地域与场所','人和机构','资料与来源','上海规定','方案类型','标记'];
+const TAG_SUB_ORDER={'地域与场所':['上海市内','外省','港澳台','境外','场所类型'],'资料与来源':['来源','类型','法规层级']};
+const tagGroup=t=>{const b=tagBase(t);return TAG_MERGE[b]||'主题'};
+/* 大类里的小行名：地域类按 REGION_ROWS（上海市内/外省/港澳台/境外）；其余按 TAG_SUB；没有子行返回 '' */
+const tagSub=t=>{const b=tagBase(t);if(b==='地域')return regionRow(t);return TAG_SUB[b]||''};
 /* 不同栏目，类别的先后不一样：物种记录先看上海规定和动物类群，法律先看法规文件类型 */
-const TAGG_ALL=["主题", "放生类型", "动物类群", "场所类型", "地域", "人和机构", "宗教和仪式", "资料来源", "资料类型", "法规文件类型", "上海规定", "方案类型", "标记", "专用标记"];
-const TAGG_FIRST={species:['上海规定','动物类群','资料来源'],law:['法规文件类型','放生类型'],gaps:['法规文件类型'],contacts:['人和机构','地域'],calendar:['场所类型','宗教和仪式','地域'],timeline:['放生类型','动物类群','场所类型'],people:['人和机构'],plans:['方案类型'],clues:['资料来源','主题'],cols:['主题','资料来源']};
+const TAGG_ALL=TAG_GROUP_ORDER;
+const TAGG_FIRST={species:['上海规定','动物类群','资料与来源'],law:['资料与来源','放生类型'],gaps:['资料与来源'],contacts:['人和机构','地域与场所'],calendar:['地域与场所','主题'],timeline:['放生类型','动物类群','地域与场所'],people:['人和机构'],plans:['方案类型'],clues:['资料与来源','主题'],cols:['主题','资料与来源'],cases:['主题','放生类型','动物类群','资料与来源']};
 const tagOrder=sec=>{const f=TAGG_FIRST[sec]||[];return [...f,...TAGG_ALL.filter(g=>!f.includes(g))]};
 const tagRank=(sec,t)=>{const o=tagOrder(sec),k=o.indexOf(tagGroup(t));return k<0?o.length:k};
 /* 卡片上的标签：按类别先后排，同一类保持原来的顺序 */

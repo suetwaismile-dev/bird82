@@ -190,22 +190,25 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   const lim=12,openT=S.fxOpenT||{};
   const pick=(all,limN,open)=>[...new Set([...(open?all:all.slice(0,limN)),...all.filter(t=>tsel.includes(t))])];
   if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{
-      if(g==='地域'){
-        const subs=REGION_ROWS.map(([rk,arr])=>[rk,G[g].filter(t=>arr.includes(t))]).filter(([,all])=>all.length)
-          .concat([['其他',G[g].filter(t=>regionRow(t)==='其他')]].filter(([,all])=>all.length));
+      /* 大类里再分子行（地域与场所：上海市内/外省/港澳台/境外/场所类型；资料与来源：来源/类型/法规层级） */
+      const subDef=TAG_SUB_ORDER[g];
+      if(subDef){
+        const subs=subDef.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
         const multi=subs.length>1;
-        const inner=subs.map(([rk,all])=>{const sorted=[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')),limN=rk==='上海市内'?20:lim,open=!!openT['地域:'+rk],show=pick(sorted,limN,open);
-          const chips=`<div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${sorted.length>limN?`<button type="button" class="exp" data-fxmore="T:地域:${rk}">${open?'收起':'展开 +'+(sorted.length-limN)}</button>`:''}</div>`;
+        const inner=subs.map(([rk,all])=>{const geo=REGION_ROWS.some(([k])=>k===rk);
+          const sorted=geo?[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')):[...all].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));
+          const limN=rk==='上海市内'?20:lim,open=!!openT[g+':'+rk],show=pick(sorted,limN,open);
+          const chips=`<div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${sorted.length>limN?`<button type="button" class="exp" data-fxmore="T:${g}:${rk}">${open?'收起':'展开 +'+(sorted.length-limN)}</button>`:''}</div>`;
           return multi?`<div class="fxline"><span class="subgl">${rk}</span>${chips}</div>`:chips}).join('');
-        return `<div class="tgrp"><span class="small tgl">地域</span><div class="${multi?'subrows':''}" style="margin:0">${inner}</div></div>`}
+        return `<div class="tgrp"><span class="small tgl">${g}</span><div class="${multi?'subrows':''}" style="margin:0">${inner}</div></div>`}
       const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh')),open=!!openT[g],show=pick(all,lim,open);
       return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${all.length>lim?`<button type="button" class="exp" data-fxmore="T:${g}">${open?'收起':'展开 +'+(all.length-lim)}</button>`:''}</div></div>`});
     out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分开，每类可单独展开或收起）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}
   /* 地点块：只列“当前筛选（案件/标签/成员，不含地点本身）之后”还在的地点；选了地域，就只剩这个地域里的地点。
      再按地域分行（上海市内 / 外省 / 港澳台 / 境外 / 其他），每行可单独展开；排序沿用 GEO_ORDER，标签用地点简称。 */
-  const selRegions=Object.keys(((S.fx||{}).tag)||{}).filter(t=>S.fx.tag[t]>0&&tagGroup(t)==='地域');
+  const selRegions=Object.keys(((S.fx||{}).tag)||{}).filter(t=>S.fx.tag[t]>0&&tagBase(t)==='地域');
   const plist=fxApply(list,'place'),pc={},pr={};
-  plist.forEach(i=>{const p=plc(i);if(!p)return;pc[p]=(pc[p]||0)+1;const rs=(i.tags||[]).filter(t=>tagGroup(t)==='地域').map(geoRank);const m=rs.length?Math.min.apply(null,rs):999;if(pr[p]==null||m<pr[p])pr[p]=m});
+  plist.forEach(i=>{const p=plc(i);if(!p)return;pc[p]=(pc[p]||0)+1;const rs=(i.tags||[]).filter(t=>tagBase(t)==='地域').map(geoRank);const m=rs.length?Math.min.apply(null,rs):999;if(pr[p]==null||m<pr[p])pr[p]=m});
   const pall=Object.keys(pc).sort((x,y)=>(pr[x]-pr[y])||(pc[y]-pc[x])||x.localeCompare(y,'zh'));
   /* 国内外案例：案例本身已有「地区」字段，地点多为整省/整国/多家，不再设地点筛选块（想恢复把它从 NO_PLACE_FX 里去掉） */
   const NO_PLACE_FX=['cases'];
