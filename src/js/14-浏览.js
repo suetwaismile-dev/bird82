@@ -211,7 +211,9 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   const pall=Object.keys(pc).sort((x,y)=>(pr[x]-pr[y])||(pc[y]-pc[x])||x.localeCompare(y,'zh'));
   /* 国内外案例：案例本身已有「地区」字段，地点多为整省/整国/多家，不再设地点筛选块（想恢复把它从 NO_PLACE_FX 里去掉） */
   const NO_PLACE_FX=['cases'];
-  if(pall.length&&!NO_PLACE_FX.includes(sec)){
+  /* 地点块在选中「地域」标签之前不显示；本页没有地域标签（选出不来）的栏目照旧显示 */
+  const hasRegionTag=Object.keys(tc).some(t=>tagBase(t)==='地域');
+  if(pall.length&&!NO_PLACE_FX.includes(sec)&&(!hasRegionTag||selRegions.length)){
     const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
     const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
     const pgOrder=['上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
