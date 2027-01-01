@@ -2556,7 +2556,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 15:59（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 16:06（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -4396,23 +4396,17 @@ if(typeof document!=='undefined'){
     return docHTML(title,head+parts);
   }
 
-  async function aeRunExport(opt){
+  /* 多个文件不再连续触发多次下载（浏览器会拦住第二个），统一打成一个 zip 只下一次 */
+  async function aeRunExport(opt,pw){
     const data=aeCollect(opt);
     if(!data.items.length){toast('当前筛选下没有可导出的资料');return false}
     const day=today(),full=opt.mode==='full',tag=full?'全库全文':'全库目录';
-    let dlN=0;
-    const pause=async()=>{if(dlN++>0)await new Promise(r=>setTimeout(r,180))};
-    if(opt.tpl&&typeof IM_TPL!=='undefined'){
-      await pause();
-      const a=document.createElement('a');a.href=IM_TPL.file;a.download=IM_TPL.name;document.body.appendChild(a);a.click();a.remove();
-    }
+    const out=[];let printHTML='',tplMiss=false;
     for(const f of opt.fm){
       if(f==='Markdown'){
-        await pause();
         const md=aeBuildMarkdown(data,opt);
-        saveBlob(`小鸟重案组_${tag}_${day}.md`,new Blob([md],{type:'text/markdown;charset=utf-8'}));
+        out.push([`小鸟重案组_${tag}_${day}.md`,new Blob([md],{type:'text/markdown;charset=utf-8'})]);
       }else if(f==='Excel'){
-        await pause();
         await loadScript('vendor/xlsx.full.min.js');
         const wb=XLSX.utils.book_new(),used=new Set();
         const sum=aeCatalogRows(data.items,false);
@@ -4428,21 +4422,41 @@ if(typeof document!=='undefined'){
           const ws=XLSX.utils.aoa_to_sheet([sr.head,...sr.rows.map(r=>r.map(aeCell))]);
           XLSX.utils.book_append_sheet(wb,ws,aeSheetName(g.sec.n,used));
         }
-        XLSX.writeFile(wb,`小鸟重案组_全库总表_${day}.xlsx`);
+        const buf=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+        out.push([`小鸟重案组_全库总表_${day}.xlsx`,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})]);
       }else if(f==='Word'){
-        await pause();
-        saveBlob(`小鸟重案组_${tag}_${day}.doc`,new Blob(['\ufeff'+aeBuildHTML(data,opt)],{type:'application/msword'}));
+        out.push([`小鸟重案组_${tag}_${day}.doc`,new Blob(['\ufeff'+aeBuildHTML(data,opt)],{type:'application/msword'})]);
       }else if(f==='PDF'){
-        const w=window.open('','_blank');
-        if(!w){toast('浏览器拦住了新窗口，允许弹出窗口后再试');continue}
-        w.document.write(aeBuildHTML(data,opt));w.document.close();setTimeout(()=>w.print(),400);
+        printHTML=aeBuildHTML(data,opt);
       }else if(f==='CSV'){
-        await pause();
         const all=aeCatalogRows(data.items,full);
-        saveBlob(`小鸟重案组_${tag}_${day}.csv`,new Blob([csvOf([all.head,...all.rows])],{type:'text/csv;charset=utf-8'}));
+        out.push([`小鸟重案组_${tag}_${day}.csv`,new Blob([csvOf([all.head,...all.rows])],{type:'text/csv;charset=utf-8'})]);
       }
     }
-    return true;
+    if(opt.tpl&&typeof IM_TPL!=='undefined'){
+      try{
+        const r=await fetch(IM_TPL.file);if(!r.ok)throw new Error('HTTP '+r.status);
+        out.push([IM_TPL.name,await r.blob()]);
+      }catch(e){tplMiss=true}
+    }
+    let zipped=false;
+    if(out.length===1)saveBlob(out[0][0],out[0][1]);
+    else if(out.length>1){
+      const files=[];
+      for(const [nm,bl] of out)files.push([nm,new Uint8Array(await bl.arrayBuffer())]);
+      saveBlob(`小鸟重案组_全库导出_${day}.zip`,zipBin(files));
+      zipped=true;
+    }
+    if(printHTML){
+      if(pw){pw.document.open();pw.document.write(printHTML);pw.document.close();setTimeout(()=>pw.print(),400)}
+      else toast('浏览器拦住了 PDF 打印窗口，请允许弹出窗口后再试');
+    }
+    if(tplMiss){
+      await new Promise(r=>setTimeout(r,300));
+      const a=document.createElement('a');a.href=IM_TPL.file;a.download=IM_TPL.name;document.body.appendChild(a);a.click();a.remove();
+      toast('模板没打进压缩包，已单独开始下载');
+    }
+    return {zipped,count:out.length};
   }
 
   function exportAllSheet(){
@@ -4544,10 +4558,18 @@ if(typeof document!=='undefined'){
     };
     $('aeGo').onclick=async()=>{
       const btn=$('aeGo');btn.disabled=true;btn.textContent='正在生成…';
+      const pw=st.fm.has('PDF')?window.open('','_blank'):null; /* 打印窗要在点击当下同步打开，等异步生成完再开会被告拦截 */
       try{
-        const ok=await aeRunExport(st);
-        if(ok){close();toast('导出好了：'+[...st.fm,...(st.tpl&&typeof IM_TPL!=='undefined'?['AI导入模板']:[])].join('、'))}else draw();
-      }catch(err){toast('导出失败：'+(err.message||err));draw()}
+        const ok=await aeRunExport(st,pw);
+        if(ok){
+          close();
+          const nPdf=st.fm.has('PDF')?1:0;
+          const nTpl=(st.tpl&&typeof IM_TPL!=='undefined')?1:0;
+          const nFile=st.fm.size-nPdf+nTpl;
+          const lbl=[...st.fm,...(nTpl?['AI导入模板']:[])].join('、');
+          toast(nFile>1?`导出好了：${lbl} 已合并成一个 zip 下载${nPdf?'（PDF 另开打印窗）':''}`:`导出好了：${lbl}${nPdf&&!nFile?'':'（PDF 另开打印窗）'}`);
+        }else{draw();if(pw)pw.close()}
+      }catch(err){if(pw)pw.close();toast('导出失败：'+(err.message||err));draw()}
     };
   }
 
