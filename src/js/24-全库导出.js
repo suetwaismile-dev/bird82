@@ -144,19 +144,23 @@
     return lines.join('\n');
   }
 
+  /* 全库汇总目录最右两列（只追加在最右侧，不改原有列顺序）：
+     所属板块 = 6 大板块名称（复用 getDisplayModule）；核心理由 = 26-核心说明.js 里 CORE_REASONS 对应文本，没有则留空 */
+  const aeModName=i=>{const m=typeof getDisplayModule==='function'?getDisplayModule(i):0;return (m&&typeof MODS!=='undefined'&&MODS[m-1])?m+'. '+MODS[m-1].n:''};
+  const aeReason=i=>typeof coreReasonOf==='function'?(coreReasonOf(i)||''):'';
   function aeCatalogRows(items,full){
     const head=full
-      ?['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','关联案件','标签','原始链接','附件名列表','可见范围','发布人','添加时间','专属字段','划线笔记','留言','正文']
-      :['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','物种与数量','关联案件','标签','原始链接','附件名列表'];
+      ?['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','关联案件','标签','原始链接','附件名列表','可见范围','发布人','添加时间','专属字段','划线笔记','留言','正文','所属板块','核心理由']
+      :['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','物种与数量','关联案件','标签','原始链接','附件名列表','所属板块','核心理由'];
     const rows=items.map(i=>{
       const s=aeSecMeta(aeSecOf(i));
       const base=[aeNo(i.id),s.n,aeJoin(i.cols),aeAlso(i),i.title||'',i.sum||'',aeDate(i),plc(i)];
-      if(!full)return [...base,aeSp(i),aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i)];
+      if(!full)return [...base,aeSp(i),aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i),aeModName(i),aeReason(i)];
       const exTxt=aeExPairs(i).map(([l,v])=>`${l}：${v}`).join('\n');
       return [
         ...base,aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i),
         i.vis==='public'?'公开':'只给组内',anm(i.by,i),i.at||'',
-        exTxt,aeNotes(i).join('\n'),aeCmts(i).join('\n'),i.body||''
+        exTxt,aeNotes(i).join('\n'),aeCmts(i).join('\n'),i.body||'',aeModName(i),aeReason(i)
       ];
     });
     return {head,rows};
@@ -232,7 +236,7 @@
         const sum=aeCatalogRows(data.items,false);
         const info=[
           ['小鸟重案组全库导出',full?'含正文完整版':'轻量全库目录','导出日期：'+day,'共 '+data.items.length+' 条'],
-          ['说明','按实际分类去重输出（31 处官方适宜放生水域单独成表），跨挂专栏/栏目已标注；私人联系方式已剥离；仅列附件文件名。'],
+          ['说明','按实际分类去重输出（31 处官方适宜放生水域单独成表），跨挂专栏/栏目已标注；私人联系方式已剥离；仅列附件文件名；摘要采用「事实——用处」写法，已标注所属板块、核心（54）/侦探室物证（26）标签及核心理由。'],
           []
         ];
         const wsAll=XLSX.utils.aoa_to_sheet([...info,sum.head,...sum.rows.map(r=>r.map(aeCell))]);

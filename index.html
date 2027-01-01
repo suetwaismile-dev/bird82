@@ -2927,7 +2927,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 06:47（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 07:27（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -2947,7 +2947,7 @@ function xlDates(wb){const d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workboo
 const splitL=v=>nfc(v).split(/[；;\n]+/).map(x=>x.trim()).filter(Boolean);
 function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);return m?{name:m[1].trim(),cap:m[2].trim()}:{name:x,cap:''}})}
 /* 导入模板：换新版时改这里，文件名带日期，旧的网址也换成新内容，缓存不会给旧版 */
-const IM_TPL={file:'templates/import-template-2027-01-01-v1.xlsx',name:'小鸟重案组_资料导入模板_2027-01-01.xlsx'};
+const IM_TPL={file:'templates/import-template-2027-01-02-v1.xlsx',name:'小鸟重案组_资料导入模板_2027-01-02.xlsx'};
 function importSheet(){
   if(!ME||!member()){toast('只有组员能导入');return}
   if(IMPORT.running||IMPORT.doneLog){progSheet();return}
@@ -4818,19 +4818,23 @@ if(typeof document!=='undefined'){
     return lines.join('\n');
   }
 
+  /* 全库汇总目录最右两列（只追加在最右侧，不改原有列顺序）：
+     所属板块 = 6 大板块名称（复用 getDisplayModule）；核心理由 = 26-核心说明.js 里 CORE_REASONS 对应文本，没有则留空 */
+  const aeModName=i=>{const m=typeof getDisplayModule==='function'?getDisplayModule(i):0;return (m&&typeof MODS!=='undefined'&&MODS[m-1])?m+'. '+MODS[m-1].n:''};
+  const aeReason=i=>typeof coreReasonOf==='function'?(coreReasonOf(i)||''):'';
   function aeCatalogRows(items,full){
     const head=full
-      ?['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','关联案件','标签','原始链接','附件名列表','可见范围','发布人','添加时间','专属字段','划线笔记','留言','正文']
-      :['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','物种与数量','关联案件','标签','原始链接','附件名列表'];
+      ?['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','关联案件','标签','原始链接','附件名列表','可见范围','发布人','添加时间','专属字段','划线笔记','留言','正文','所属板块','核心理由']
+      :['编号','栏目','专栏','跨挂栏目','标题','一句话摘要','日期','地点','物种与数量','关联案件','标签','原始链接','附件名列表','所属板块','核心理由'];
     const rows=items.map(i=>{
       const s=aeSecMeta(aeSecOf(i));
       const base=[aeNo(i.id),s.n,aeJoin(i.cols),aeAlso(i),i.title||'',i.sum||'',aeDate(i),plc(i)];
-      if(!full)return [...base,aeSp(i),aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i)];
+      if(!full)return [...base,aeSp(i),aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i),aeModName(i),aeReason(i)];
       const exTxt=aeExPairs(i).map(([l,v])=>`${l}：${v}`).join('\n');
       return [
         ...base,aeCases(i),aeJoin(i.tags),i.src||'',aeFiles(i),
         i.vis==='public'?'公开':'只给组内',anm(i.by,i),i.at||'',
-        exTxt,aeNotes(i).join('\n'),aeCmts(i).join('\n'),i.body||''
+        exTxt,aeNotes(i).join('\n'),aeCmts(i).join('\n'),i.body||'',aeModName(i),aeReason(i)
       ];
     });
     return {head,rows};
@@ -4906,7 +4910,7 @@ if(typeof document!=='undefined'){
         const sum=aeCatalogRows(data.items,false);
         const info=[
           ['小鸟重案组全库导出',full?'含正文完整版':'轻量全库目录','导出日期：'+day,'共 '+data.items.length+' 条'],
-          ['说明','按实际分类去重输出（31 处官方适宜放生水域单独成表），跨挂专栏/栏目已标注；私人联系方式已剥离；仅列附件文件名。'],
+          ['说明','按实际分类去重输出（31 处官方适宜放生水域单独成表），跨挂专栏/栏目已标注；私人联系方式已剥离；仅列附件文件名；摘要采用「事实——用处」写法，已标注所属板块、核心（54）/侦探室物证（26）标签及核心理由。'],
           []
         ];
         const wsAll=XLSX.utils.aoa_to_sheet([...info,sum.head,...sum.rows.map(r=>r.map(aeCell))]);
