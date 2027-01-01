@@ -609,6 +609,41 @@ nav.side .modbtn>span:last-child{margin-left:auto}
   .mtog{flex:0 0 auto}
   .modfilters{padding:8px 10px}
 }
+
+/* ===== 原 14 栏目筛选面板瘦身（分层折叠 + 限高 + 精简提示） ===== */
+/* 展开后的筛选面板限高，下方始终能看到资料卡片 */
+#fold[open]{max-height:45vh;overflow-y:auto;overflow-x:hidden}
+#fold>summary{position:sticky;top:0;z-index:2;background:var(--card);margin:0 -14px;padding:10px 14px}
+#fold .fxbody{padding-bottom:2px}
+/* 收紧标签区行距和胶囊高度 */
+#fold .tgrp{margin:0 0 4px;grid-template-columns:5em minmax(0,1fr)}
+#fold .tgrp .tgl{padding-top:5px}
+#fold .subrows{gap:4px}
+#fold .chips{gap:5px}
+#fold .chips button{min-height:32px;padding:2px 10px;font-size:13px}
+#fold .chips button.exp{min-height:30px;padding:0 8px;font-size:12px}
+/* 二级折叠：更多筛选（日期 / 成员 / 动作） */
+.fxmore{border-top:1px dashed var(--line);margin-top:4px;padding-top:1px}
+.fxmore>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:4px;padding:8px 0;min-height:38px;font-size:13px;color:var(--mut)}
+.fxmore>summary::-webkit-details-marker{display:none}
+.fxmore>summary .far{display:inline-block;font-size:12px;transition:transform .15s}
+.fxmore[open]>summary .far{transform:rotate(180deg)}
+.fdot{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;line-height:1;margin-left:3px}
+.fxmore-h{display:flex;align-items:center;gap:5px;margin:2px 0 4px}
+.fq{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--soft);border:1px solid var(--line);color:var(--mut);font-size:11px;line-height:1;cursor:help;user-select:none}
+#fold .fgrid{padding-bottom:6px;gap:8px}
+#fold .fgrid label{font-size:12.5px;gap:3px}
+#fold .fgrid input[type=date]{min-height:36px;padding:4px 8px;font-size:14px}
+.fxclear{display:flex;justify-content:flex-end;padding:6px 0 8px}
+.fxclear .exp{min-height:30px;padding:2px 10px}
+/* 统计条上的快捷胶囊（只看核心 / 侦探室物证） */
+.selbar .qtogs{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.selbar .qtogs .mtog{min-height:32px;padding:2px 10px;font-size:12.5px}
+.selbar .qtogs .mtog .small{font-size:12px}
+@media(max-width:560px){
+  #fold>summary{margin:0 -14px;padding:10px 14px}
+  #fold .tgrp{grid-template-columns:1fr}
+}
 </style>
 </head>
 <body>
@@ -672,7 +707,7 @@ const adot=(k,it)=>isAnonBy(k,it)?dot(''):dot(k);
 const dot=k=>`<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${pc(k)};margin-right:5px" aria-hidden="true"></span>`;
 let uid=100;
 const I=(sec,o)=>({id:uid++,sec,cols:[],links:[],snap:null,del:null,lang:'zh',tr:'',title:'',sum:'',body:'',src:'',place:'',d1:'',d2:'',topic:'',tags:[],vis:'group',anon:false,by:'',at:'',ed:'',ex:{},files:[],cmts:[],notes:[],hist:[],...o});
-let S={cases:[],items:[],people:{},me:'guest',page:'home',q:'',gq:'',sort:'pnew',place:'',from:'',to:'',topic:'',mem:[],act:[],col:'',open:{},sel:{},hideHL:false,fold:{},colList:['宗教与护生','生态与保育','城市与栖息地','疫病与健康','动物与市场'],pins:{},stars:{},fopen:false,tr:{},rtitle:'上海放生调查资料汇编',rtpl:'short',last:{},nextId:uid,th:{},mode:{},cust:{},_purge:[],pos:{},bon:[],bmode:'move',bz:1};
+let S={cases:[],items:[],people:{},me:'guest',page:'home',q:'',gq:'',sort:'pnew',place:'',from:'',to:'',topic:'',mem:[],act:[],col:'',open:{},sel:{},hideHL:false,fold:{},colList:['宗教与护生','生态与保育','城市与栖息地','疫病与健康','动物与市场'],pins:{},stars:{},fopen:false,fmore:false,tr:{},rtitle:'上海放生调查资料汇编',rtpl:'short',last:{},nextId:uid,th:{},mode:{},cust:{},_purge:[],pos:{},bon:[],bmode:'move',bz:1};
 const save=()=>{if(typeof queueSync==='function')queueSync()};
 const saveDirty=()=>{if(typeof scheduleDirtySync==='function')scheduleDirtySync();else save()};
 const THEMES={"heibai": {"n": "黑白一点红", "l": {"bg": "#f6f5f3", "card": "#fcfcfb", "ink": "#030303", "soft": "#eae9e7", "line": "#d6d6d4", "pop": "#f6f5f3", "mut": "#5a5a59", "sea": "#111111", "sideink": "#f4f2ee", "sidemut": "#abaaa7", "sideblk": "#d55855", "acc": "#c8231f", "accink": "#ffffff", "acct": "#c8231f", "on": "#c8231f", "onink": "#ffffff", "onbar": "#c8231f", "bar": "#c8231f", "accs": "#f5e0de", "lock": "#c0221e", "pub": "#2f6b3a", "pubbg": "#e7f2e8", "hl": "#ebb7b5"}, "d": {"bg": "#000000", "card": "#1c1c1c", "ink": "#d6d6d6", "soft": "#292929", "pop": "#262626", "line": "#3b3b3b", "mut": "#a4a4a4", "sea": "#242424", "sideink": "#ededed", "sidemut": "#adadad", "sideblk": "#f85754", "acc": "#f7403d", "accink": "#111111", "acct": "#f7403d", "on": "#f7403d", "onink": "#111111", "onbar": "#f7403d", "bar": "#f7403d", "accs": "#471716", "lock": "#f85754", "pub": "#8fd19a", "pubbg": "#17281a", "hl": "#6e1311"}}, "kafei": {"n": "咖啡橙金", "l": {"bg": "#fbf2e2", "card": "#fffaf2", "ink": "#2b170b", "mut": "#6b513c", "line": "#efdec2", "soft": "#f7e9d3", "sea": "#23130a", "sideink": "#f6e6cc", "sidemut": "#c9a27a", "sideblk": "#e0a85c", "on": "#f6b93b", "onink": "#23130a", "acc": "#b8530a", "accink": "#ffffff", "accs": "#fdebd6", "lock": "#9a4a0c", "pub": "#4f7a1f", "pubbg": "#eef5e0", "hl": "#ffd98c", "bar": "#f6b93b", "pop": "#fbf2e2", "acct": "#b8530a", "onbar": "transparent"}, "d": {"bg": "#140b05", "card": "#2f1e11", "ink": "#efe1cb", "mut": "#cdb092", "line": "#523720", "soft": "#3d2918", "sea": "#472a12", "sideink": "#f6e6cc", "sidemut": "#d2ae86", "sideblk": "#f2b65c", "on": "#f6b93b", "onink": "#23130a", "acc": "#f28a24", "accink": "#1f1109", "accs": "#3a2210", "lock": "#ffbe7a", "pub": "#a6d46a", "pubbg": "#22301a", "hl": "#5f3a10", "bar": "#f6b93b", "pop": "#3c2817", "acct": "#f28a24", "onbar": "transparent"}}, "yelan": {"n": "夜蓝橙", "l": {"bg": "#f2f3f6", "card": "#ffffff", "ink": "#141b2b", "mut": "#5a6276", "line": "#dfe3ea", "soft": "#eceff4", "sea": "#14213d", "sideink": "#e8edf6", "sidemut": "#a3b0c9", "sideblk": "#f5a55a", "on": "#f28a24", "onink": "#14213d", "acc": "#c2560c", "accink": "#ffffff", "accs": "#fdeadb", "lock": "#9a470b", "pub": "#22704a", "pubbg": "#e3f3ea", "hl": "#ffd9a8", "bar": "#f28a24", "pop": "#f2f3f6", "acct": "#c2560c", "onbar": "transparent"}, "d": {"bg": "#0b1220", "card": "#1b2742", "ink": "#dde4ef", "mut": "#a9b4c9", "line": "#354772", "soft": "#253455", "sea": "#1d3361", "sideink": "#eef2fa", "sidemut": "#aab9d6", "sideblk": "#ffb067", "on": "#f28a24", "onink": "#14213d", "acc": "#f59a3c", "accink": "#14213d", "accs": "#2e2516", "lock": "#ffc08a", "pub": "#7fd6a6", "pubbg": "#14302a", "hl": "#5e3c10", "bar": "#f28a24", "pop": "#24324f", "acct": "#f59a3c", "onbar": "transparent"}}};
@@ -813,9 +848,13 @@ function filtered(sec){
   if(S.from)a=a.filter(i=>(i.d2||i.d1||i.at.slice(0,10))>=S.from);
   if(S.to)a=a.filter(i=>(i.d1||i.at.slice(0,10))<=S.to);
   if(S.mem.length||S.act.length)a=a.filter(i=>actions(i).some(x=>(!S.mem.length||S.mem.includes(x.by))&&(!S.act.length||S.act.includes(x.t))&&!(S.mem.length&&isAnonBy(x.by,i))));
+  if(S.mcore)a=a.filter(i=>(i.tags||[]).includes('核心'));
+  if(S.m3d)a=a.filter(i=>(i.tags||[]).includes('侦探室物证'));
   const f={pnew:(x,y)=>y.at.localeCompare(x.at),pold:(x,y)=>x.at.localeCompare(y.at),enew:(x,y)=>lastEd(y).localeCompare(lastEd(x)),eold:(x,y)=>lastEd(x).localeCompare(lastEd(y)),dnew:(x,y)=>(y.d1||'').localeCompare(x.d1||'')}[S.sort]||((x,y)=>y.at.localeCompare(x.at));
-  if(sec==='calendar'&&S.sort==='pnew')return a.sort((x,y)=>(x.d1||'').localeCompare(y.d1||''));
-  return a.sort(f);
+  /* 和 6 大板块一致：带「核心」标签的条目在当前栏目自动置顶 */
+  const core=i=>(i.tags||[]).includes('核心')?0:1;
+  if(sec==='calendar'&&S.sort==='pnew')return a.sort((x,y)=>core(x)-core(y)||(x.d1||'').localeCompare(y.d1||''));
+  return a.sort((x,y)=>core(x)-core(y)||f(x,y));
 }
 /* 链接检查结果：每周自动查一次原始来源还能不能打开 */
 const firstUrl=s=>((String(s||'').match(/https?:\/\/[^\s<>"'，。；、）)】]+/i))||[''])[0];
@@ -892,15 +931,20 @@ function itemHTML(it){
 }
 
 function filtersHTML(sec){
-  const places=[...new Set(seen().filter(i=>inSec(i,sec)&&plc(i)).map(plc))];
   const n=(S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+S.mem.length+S.act.length+fxCount();
+  const moreN=(S.from?1:0)+(S.to?1:0)+S.mem.length+S.act.length;
   const tp=SEC[sec].b===0;
   return `<details class="fold" id="fold" ${n||S.fopen?'open':''}><summary>筛选：${tp?'主题、':''}案件、标签、地点、日期、成员、动作${n?`（已选 ${n} 项）`:''}</summary>
-  ${tp?`<div class="small" style="margin-bottom:4px">主题</div><div class="chips" style="margin-bottom:10px">${['',...TOPICS].map(t=>`<button data-topic="${t}" aria-pressed="${S.topic===t}">${t||'全部主题'}</button>`).join('')}</div>`:''}
+  <div class="fxbody">
+  ${tp?`<div class="small" style="margin-bottom:4px">主题</div><div class="chips" style="margin-bottom:8px">${['',...TOPICS].map(t=>`<button data-topic="${t}" aria-pressed="${S.topic===t}">${t||'全部主题'}</button>`).join('')}</div>`:''}
   ${fxRows(sec)}
-  <div class="fgrid"><label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
-  <div class="small" style="margin-bottom:4px">成员（可多选）：点一下“只看”他们添加、修改或留言过的条目，展开后只显示他们的划线和留言；再点一下“排除”他们添加的条目；第三下取消</div><div class="chips">${Object.keys(S.people).map(k=>{const x=fxOf('mem',k)<0;return `<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}" class="${x?'fxno':''}">${S.mem.includes(k)?'✓ ':x?'✕ ':''}${dot(k)}${esc(nm(k))}</button>`}).join('')}</div>
-  <div class="small" style="margin:10px 0 4px">只看这些动作（可多选）</div><div class="chips" style="padding-bottom:12px">${Object.entries(ACT).filter(([k])=>k!=='del').map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}${n?'<button data-clear="1">清除筛选</button>':''}</div></details>`;
+  <details class="fxmore" id="fmore" ${S.fmore?'open':''}><summary>更多筛选（日期 / 成员 / 动作）${moreN?`<span class="fdot" title="已选 ${moreN} 项">${moreN}</span>`:''} <span class="far">▾</span></summary>
+    <div class="fgrid"><label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
+    <div class="fxmore-h"><span class="small">成员</span><span class="fq" title="点一下只看：只显示他们添加、修改或留言过的条目；再点一下排除；第三下取消" aria-label="点一下只看：只显示他们添加、修改或留言过的条目；再点一下排除；第三下取消">?</span></div><div class="chips">${Object.keys(S.people).map(k=>{const x=fxOf('mem',k)<0;return `<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}" class="${x?'fxno':''}">${S.mem.includes(k)?'✓ ':x?'✕ ':''}${dot(k)}${esc(nm(k))}</button>`}).join('')}</div>
+    <div class="small" style="margin:8px 0 4px">只看这些动作（可多选）</div><div class="chips">${Object.entries(ACT).filter(([k])=>k!=='del').map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}</div>
+  </details>
+  ${n?`<div class="fxclear"><button type="button" class="exp" data-clear="1">清除筛选</button></div>`:''}
+  </div></details>`;
 }
 
 const citeOf=it=>{const st=(it.ex.statute||'').trim(),ar=(it.ex.article||'').trim(),body=(it.body||'').replace(/\s+/g,' ').trim();const q=body.length>300?body.slice(0,300)+'……':body;return (st?`《${st.replace(/^《|》$/g,'')}》`:`《${it.title}》`)+(ar?ar:'')+(q?`：「${q}」`:'')};
@@ -1017,6 +1061,7 @@ function waterDrawerHTML(){
 }
 function secPage(sec){
   const s=SEC[sec],list=filtered(sec);
+  const tagN=t=>seen().filter(i=>inSec(i,sec)&&(i.tags||[]).includes(t)).length,coreN=tagN('核心'),d3N=tagN('侦探室物证');
   let extra='';
   if(sec==='timeline')extra=statsBlock()+waterDrawerHTML();
   if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">法律缺口对照表</div><div class="small" style="margin-bottom:6px">每个缺口对上相关法条、条款和修改意见，一张表看完，可以导出 Excel 或 Word。</div><button class="btn lineb" data-p="gaptable">打开对照表</button></div><div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
@@ -1029,7 +1074,7 @@ function secPage(sec){
 </div>
   ${filtersHTML(sec)}${extra}
   ${sec==='timeline'&&S.stF?`<div class="stfbar" id="stHit"><span>只看${ST_N[S.stF.by]||''}「${esc(S.stF.k)}」的放生记录</span><button type="button" class="btn ghost" data-stfx="1">清除</button></div>`:''}
-  <div class="selbar"><span>${list.length} 条</span>${member()?`<button class="btn lineb" type="button" data-msel="1" title="手机上长按卡片标题也能进入多选">${S.selMode?'多选中':'多选'}</button>`:''}<button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
+  <div class="selbar"><span>${list.length} 条</span><span class="qtogs"><button type="button" class="mtog" data-mcore="1" aria-pressed="${!!S.mcore}">只看核心 <span class="small">${coreN}</span></button><button type="button" class="mtog" data-m3d="1" aria-pressed="${!!S.m3d}">侦探室物证 <span class="small">${d3N}</span></button></span>${member()?`<button class="btn lineb" type="button" data-msel="1" title="手机上长按卡片标题也能进入多选">${S.selMode?'多选中':'多选'}</button>`:''}<button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 
@@ -1456,7 +1501,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.mem){const k=t.dataset.mem,i=S.mem.indexOf(k),fx=S.fx||(S.fx={}),m=fx.mem||(fx.mem={});if(i>=0){S.mem.splice(i,1);m[k]=-1}else if(m[k]<0){delete m[k]}else S.mem.push(k);render();return}
   if(t.dataset.act){const k=t.dataset.act,i=S.act.indexOf(k);i<0?S.act.push(k):S.act.splice(i,1);render();return}
   if(t.dataset.topic!==undefined){S.topic=t.dataset.topic;render();return}
-  if(t.dataset.clear){S.mem=[];S.act=[];S.stF=null;S.fx={};S.place='';S.from='';S.to='';S.topic='';S.q='';S.col='';S.ctab='';S.waterDist='';render();return}
+  if(t.dataset.clear){S.mem=[];S.act=[];S.stF=null;S.fx={};S.place='';S.from='';S.to='';S.topic='';S.q='';S.col='';S.ctab='';S.waterDist='';S.mcore=false;S.m3d=false;S.fmore=false;render();return}
   if(t.dataset.col!==undefined){S.col=t.dataset.col;render();return}
   if(t.dataset.edit){const it=find(t.dataset.edit);form(it.sec,it);return}
   if(t.dataset.done){const it=find(t.dataset.done);it.ex.done=it.ex.done?'':'是';it.ed=nowStr();it.hist.push({by:S.me,at:it.ed,w:it.ex.done?'标记完成':'标为未完成'});render();toast(it.ex.done?'划掉一件，好耶':'已改回未完成');return}
@@ -1493,7 +1538,7 @@ M.addEventListener('change',e=>{
   if(t.id==='fFrom'){S.from=t.value;render();return}
   if(t.id==='fTo'){S.to=t.value;render();return}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open;if(e.target.id==='repPick')S.repOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open;if(e.target.id==='fmore')S.fmore=e.target.open;if(e.target.id==='repPick')S.repOpen=e.target.open},true);
 let _pqT=0,_gqT=0;
 M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){if(e.isComposing)return;S.q=e.target.value;const page=S.page;clearTimeout(_pqT);_pqT=setTimeout(()=>{if(S.page!==page)return;const cur=$('pq'),p=cur?cur.selectionStart:S.q.length;render();const n=$('pq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch{}}},160)}});
 M.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
@@ -2716,7 +2761,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 05:55（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 06:01（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};

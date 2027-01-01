@@ -106,6 +106,7 @@ function waterDrawerHTML(){
 }
 function secPage(sec){
   const s=SEC[sec],list=filtered(sec);
+  const tagN=t=>seen().filter(i=>inSec(i,sec)&&(i.tags||[]).includes(t)).length,coreN=tagN('核心'),d3N=tagN('侦探室物证');
   let extra='';
   if(sec==='timeline')extra=statsBlock()+waterDrawerHTML();
   if(sec==='law'||sec==='gaps')extra=`<div class="rank"><div class="sec">法律缺口对照表</div><div class="small" style="margin-bottom:6px">每个缺口对上相关法条、条款和修改意见，一张表看完，可以导出 Excel 或 Word。</div><button class="btn lineb" data-p="gaptable">打开对照表</button></div><div class="rank"><div class="sec">去外面找法条</div><div class="small" style="margin-bottom:6px">先在上面搜索框打关键词（比如“放生”“外来物种”），再点“一起搜”：组里已有的法条和几个法规网站一次列出来。找到后把原文贴进来，就能划线写意见。</div><div class="chips"><button data-lawall="1" style="font-weight:700;background:var(--acc);color:#fff;border-color:var(--acc)">🔍 一起搜</button>${Object.entries(LAWQ).map(([k,[n]])=>`<button data-lawq="${k}">${n} ↗</button>`).join('')}</div></div>`;
@@ -118,7 +119,7 @@ function secPage(sec){
 </div>
   ${filtersHTML(sec)}${extra}
   ${sec==='timeline'&&S.stF?`<div class="stfbar" id="stHit"><span>只看${ST_N[S.stF.by]||''}「${esc(S.stF.k)}」的放生记录</span><button type="button" class="btn ghost" data-stfx="1">清除</button></div>`:''}
-  <div class="selbar"><span>${list.length} 条</span>${member()?`<button class="btn lineb" type="button" data-msel="1" title="手机上长按卡片标题也能进入多选">${S.selMode?'多选中':'多选'}</button>`:''}<button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
+  <div class="selbar"><span>${list.length} 条</span><span class="qtogs"><button type="button" class="mtog" data-mcore="1" aria-pressed="${!!S.mcore}">只看核心 <span class="small">${coreN}</span></button><button type="button" class="mtog" data-m3d="1" aria-pressed="${!!S.m3d}">侦探室物证 <span class="small">${d3N}</span></button></span>${member()?`<button class="btn lineb" type="button" data-msel="1" title="手机上长按卡片标题也能进入多选">${S.selMode?'多选中':'多选'}</button>`:''}<button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 

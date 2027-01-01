@@ -82,7 +82,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.mem){const k=t.dataset.mem,i=S.mem.indexOf(k),fx=S.fx||(S.fx={}),m=fx.mem||(fx.mem={});if(i>=0){S.mem.splice(i,1);m[k]=-1}else if(m[k]<0){delete m[k]}else S.mem.push(k);render();return}
   if(t.dataset.act){const k=t.dataset.act,i=S.act.indexOf(k);i<0?S.act.push(k):S.act.splice(i,1);render();return}
   if(t.dataset.topic!==undefined){S.topic=t.dataset.topic;render();return}
-  if(t.dataset.clear){S.mem=[];S.act=[];S.stF=null;S.fx={};S.place='';S.from='';S.to='';S.topic='';S.q='';S.col='';S.ctab='';S.waterDist='';render();return}
+  if(t.dataset.clear){S.mem=[];S.act=[];S.stF=null;S.fx={};S.place='';S.from='';S.to='';S.topic='';S.q='';S.col='';S.ctab='';S.waterDist='';S.mcore=false;S.m3d=false;S.fmore=false;render();return}
   if(t.dataset.col!==undefined){S.col=t.dataset.col;render();return}
   if(t.dataset.edit){const it=find(t.dataset.edit);form(it.sec,it);return}
   if(t.dataset.done){const it=find(t.dataset.done);it.ex.done=it.ex.done?'':'是';it.ed=nowStr();it.hist.push({by:S.me,at:it.ed,w:it.ex.done?'标记完成':'标为未完成'});render();toast(it.ex.done?'划掉一件，好耶':'已改回未完成');return}
@@ -119,7 +119,7 @@ M.addEventListener('change',e=>{
   if(t.id==='fFrom'){S.from=t.value;render();return}
   if(t.id==='fTo'){S.to=t.value;render();return}
 });
-document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open;if(e.target.id==='repPick')S.repOpen=e.target.open},true);
+document.addEventListener('toggle',e=>{if(e.target.id==='fold')S.fopen=e.target.open;if(e.target.id==='fmore')S.fmore=e.target.open;if(e.target.id==='repPick')S.repOpen=e.target.open},true);
 let _pqT=0,_gqT=0;
 M.addEventListener('input',e=>{if(e.target.dataset.cc){const c=S.cust[S.me];c[e.target.dataset.cc]=e.target.value;applyTheme();const T=custTheme(c),a=$('cadj');if(a)a.textContent=T.adj.length?'为了字看得清，我自动调了：'+T.adj.join('；')+'。':'这组颜色字都看得清，没有改动。';const sm=e.target.parentNode.querySelector('small');if(sm)sm.textContent=e.target.value;return}if(e.target.id==='pq'){if(e.isComposing)return;S.q=e.target.value;const page=S.page;clearTimeout(_pqT);_pqT=setTimeout(()=>{if(S.page!==page)return;const cur=$('pq'),p=cur?cur.selectionStart:S.q.length;render();const n=$('pq');if(n){n.focus();try{n.setSelectionRange(p,p)}catch{}}},160)}});
 M.addEventListener('submit',e=>{e.preventDefault();const f=e.target;
