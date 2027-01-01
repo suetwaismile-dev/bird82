@@ -318,7 +318,7 @@ const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576)
 const go=p=>{
   /* 6 大板块视图下点到了某个原栏目的快捷入口（如置顶栏目），直接打开它所在的板块，保持视图一致 */
   if(VIEWMODE==='mod'&&SEC[p]&&typeof MOD_SEC2MOD!=='undefined'&&MOD_SEC2MOD[p]){const m=MOD_SEC2MOD[p];if('mod'+m!==S.page)toast('6 大板块视图：已打开「'+MODS[m-1].n+'」板块');p='mod'+m}
-  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p))S.msub='';else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub=''}}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub='';S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){

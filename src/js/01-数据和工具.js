@@ -156,12 +156,11 @@ function navHTML(){
     return SECS.filter(s=>s.b===bi).map(secBtn).join('');
   };
   return `<div class="brand"><img src="img/icon-180.png" alt=""><div><b>小鸟重案组</b><small>上海放生调查</small></div></div>
-  ${typeof viewSwitchHTML==='function'?viewSwitchHTML():''}
   <button data-p="home" aria-current="${S.page==='home'}">首页</button>
   <button data-p="log" aria-current="${S.page==='log'}">动态<span>谁做了什么</span></button>
   ${mem?`<button data-p="tidy" aria-current="${S.page==='tidy'}">待整理<span>${tdyN||''}</span></button>`:''}
   ${mem&&(S.pins[S.me]||[]).length?`<h3 style="font-size:13px;color:var(--sideblk);margin:12px 10px 2px">我置顶的</h3>`+(S.pins[S.me]||[]).filter(x=>SEC[x]).map(x=>`<button data-p="${x}" aria-current="${S.page===x}">★ ${SEC[x].n}</button>`).join(''):''}
-  ${VIEWMODE==='mod'&&typeof modNavHTML==='function'?modNavHTML({mem,delN,mapN:plSet.size}):BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':blkBody(bi))).join('')}`;
+  ${VIEWMODE==='mod'&&typeof modNavHTML==='function'?modNavHTML({mem,delN,mapN:plSet.size}):`<div class="modh modh-sec">${typeof modViewLink==='function'?modViewLink():''}</div>`+BLOCKS.map((b,bi)=>`<h3><button class="blk" data-blk="${bi}" aria-expanded="${!S.fold[bi]}">${S.fold[bi]?'▸':'▾'} ${b}</button></h3>`+(S.fold[bi]?'':blkBody(bi))).join('')}`;
 }
 
 function filtered(sec){
@@ -235,7 +234,7 @@ function itemHTML(it){
   return `<article class="item ac${nf?' hasdl':''}" data-id="${it.id}"><div class="ac-tab">${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}</div><div class="ihead ac-hd">
   <div class="ac-r1"><button class="ttl" data-tog="${it.id}" aria-expanded="${!!o}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>${days?`<span class="ac-stamp">${days}</span>`:''}${member()?`<button class="ac-clip${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'别上回形针＝收藏'}" aria-label="收藏"><svg viewBox="0 0 26 52" aria-hidden="true"><path d="M9 40V12a5 5 0 0 1 10 0v26a8 8 0 0 1-16 0V16"/></svg></button>`:''}</div>
   ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(sumOf(it))}</div>`:'')}
-  <div class="ac-ft">${/^mod[1-6]$/.test(S.page)?`<span class="msc" title="这条资料原来的栏目">${esc(isWaterSite(it)?'官方适宜放生水域':s.n)}</span>`:''}${tagsHTML(it,s)}<span class="ac-sp"></span><span class="ac-meta">${meta}</span>${menu?`<details class="imenu"><summary class="ac-more" title="更多" aria-label="更多操作">···</summary><div class="imenu-pop">${menu}</div></details>`:''}</div></div>
+  <div class="ac-ft">${tagsHTML(it,s)}<span class="ac-sp"></span><span class="ac-meta">${meta}</span>${menu?`<details class="imenu"><summary class="ac-more" title="更多" aria-label="更多操作">···</summary><div class="imenu-pop">${menu}</div></details>`:''}</div></div>
   ${nf?`<button class="ac-dl" data-vw="${it.id}:0" title="${nf===1?'打开 '+esc(it.files[0].name):'打开附件（'+nf+' 个），也能下载'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>附件${nf>1?' ×'+nf:''}</button>`:''}
   ${o?`<div class="ibody">
    ${it.lang&&it.lang!=='zh'&&it.body?`<div><button class="btn ghost" data-tr="${it.id}">${S.tr[it.id]?'收起翻译':'翻译成中文'}</button>${S.tr[it.id]?`<div class="note" style="margin-top:8px"><div class="small">机器翻译，引用时以原文为准</div><div class="txt">${esc(it.tr||'')}</div></div>`:''}</div>`:''}

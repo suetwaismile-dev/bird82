@@ -1,23 +1,52 @@
 /* ===== 六大板块展示视图（前端展示层，沿用原有配色变量与极简风格） ===== */
-.viewsw{display:flex;gap:3px;background:rgba(127,127,127,.16);border-radius:10px;padding:3px;margin:0 0 12px}
-nav.side .viewsw button{flex:1;display:flex;justify-content:center;text-align:center;font-size:13px;min-height:34px;padding:4px 6px;border-radius:8px;color:var(--sidemut);background:transparent;font-weight:500}
-nav.side .viewsw button[aria-pressed=true]{background:var(--on);color:var(--onink);font-weight:700;box-shadow:none}
+/* 侧栏视图切换：分组标题行右侧的极简浅灰小字按钮，不占额外高度 */
+nav.side h3.modh{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:10px 0 2px}
+nav.side h3.modh-sec{justify-content:flex-end;margin:8px 0 0}
+nav.side .viewlink{width:auto;flex:none;display:inline-flex;align-items:center;min-height:24px;padding:2px 5px;border:0;border-radius:6px;background:transparent;font-size:12px;font-weight:500;color:var(--sidemut);opacity:.72;white-space:nowrap}
+nav.side .viewlink:hover,nav.side .viewlink:focus-visible{opacity:1;color:var(--sideblk);background:rgba(127,127,127,.16)}
 nav.side .modbtn{align-items:center;gap:7px}
 nav.side .modbtn .modn{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;background:rgba(127,127,127,.22);color:inherit;padding:0}
 nav.side .modbtn[aria-current=true] .modn{background:var(--onink);color:var(--on)}
 nav.side .modbtn>span:last-child{margin-left:auto}
-.modbar{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:0 0 4px}
-.modtabs{flex:1 1 320px}
+/* 板块页头部：副标题更小更淡，与标题间距收紧 */
+.ph.modph .desc{font-size:12.5px;line-height:1.5;color:var(--mut);opacity:.72;margin-top:3px}
+/* 主内容区板块胶囊与切换按钮：桌面端侧栏常驻，隐藏；仅在手机端侧栏收起时单行横滑显示 */
+.modbar{display:none}
+.modhome-hd .btn{display:none}
+@media(max-width:820px){
+  .modbar{display:flex;align-items:center;gap:6px;margin:8px 0 4px}
+  .modtabs{flex:1 1 auto;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  .modtabs::-webkit-scrollbar{display:none}
+  .modtabs button{flex:none;white-space:nowrap;min-height:32px;padding:2px 10px;font-size:13px}
+  .modbar .btn{flex:none;min-height:32px;padding:2px 10px;font-size:12.5px;white-space:nowrap;border-radius:999px}
+}
 .modsub{margin:8px 0 2px}
-.modfilters{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0 8px;display:grid;gap:8px}
-.mfrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
-.mf-l{flex:none;min-width:5.2em}
-.modfilters .chips button{min-height:32px;padding:2px 10px}
-.msc{display:inline-flex;align-items:center;font-size:11.5px;line-height:1.5;padding:1px 7px;border-radius:6px;background:var(--soft);color:var(--mut);border:1px solid var(--line);white-space:nowrap;flex:none}
+/* 一行工具栏：板块内搜索 + 排序 + 只看核心 + 侦探室物证 + 筛选（默认折叠） */
+.tools.modtools{flex-wrap:nowrap;gap:6px;margin:12px 0 6px}
+.tools.modtools .grow{flex:1 1 180px;min-width:0;min-height:36px;padding:4px 10px;font-size:14px}
+.modtools select{flex:none;min-height:36px;padding:4px 8px;font-size:13px}
+.mtog{flex:none;display:inline-flex;align-items:center;gap:3px;min-height:36px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font-size:13px;line-height:1.2;white-space:nowrap}
+.mtog .small{font-size:12px}
+.mtog[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mtog[aria-pressed=true] .small{color:inherit;opacity:.8}
+.mfbtn[aria-expanded=true]{background:var(--soft)}
+.mfdot{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 4px;border-radius:999px;background:var(--acc);color:#fff;font-size:11px;font-weight:700;line-height:1}
+.modfilters{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:4px 0 8px;display:grid;gap:6px}
+.mfrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center}
+.mf-l{flex:none;min-width:4.8em}
+.mf-end{justify-content:flex-end}
+.mfclear{min-height:28px;padding:2px 10px;border:1px solid var(--line);border-radius:999px;background:var(--soft);color:var(--mut);font-size:12.5px}
+.modfilters .chips{gap:5px}
+.modfilters .chips button{min-height:30px;padding:2px 10px;font-size:13px}
 .modhome-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:20px 0 8px}
 .modhome-hd h2{margin:0;font-size:16px}
-.modhome-hd .btn{min-height:34px;padding:4px 12px;font-size:13px}
 .modmgrid button{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:44px;font-size:13.5px;text-align:left;color:var(--ink)}
 .modmgrid button b{font-weight:700;font-size:13.5px}
 .modmgrid button span{color:var(--acct);font-size:12px;flex:none;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:1px 8px}
-@media(max-width:820px){.modbar .btn{min-height:34px;padding:4px 10px;font-size:13px}.modfilters{padding:10px}}
+@media(max-width:560px){
+  .tools.modtools{flex-wrap:wrap}
+  .tools.modtools .grow{flex:1 1 100%}
+  .modtools select{flex:1 1 auto;min-width:0}
+  .mtog{flex:0 0 auto}
+  .modfilters{padding:8px 10px}
+}

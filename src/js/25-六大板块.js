@@ -100,9 +100,9 @@ function modList(m){
   return a.slice().sort(modCmp());
 }
 
-/* —— 视图切换开关（导航栏顶部） —— */
-function viewSwitchHTML(){
-  return `<div class="viewsw" role="group" aria-label="展示视图"><button type="button" data-view="mod" aria-pressed="${VIEWMODE==='mod'}">6 大板块</button><button type="button" data-view="sec" aria-pressed="${VIEWMODE==='sec'}">原 14 栏目</button></div>`;
+/* —— 视图切换：侧栏分组标题右侧的极简小字按钮（不占额外高度） —— */
+function modViewLink(){
+  return `<button type="button" class="viewlink" data-view="${VIEWMODE==='mod'?'sec':'mod'}" title="${VIEWMODE==='mod'?'切回原来的 14 个栏目，所有操作和核对习惯都保留':'切到 6 大板块展示视图'}">${VIEWMODE==='mod'?'切原 14 栏目 ⇄':'切 6 大板块 ⇄'}</button>`;
 }
 function setView(v){
   if(v!=='mod'&&v!=='sec')return;
@@ -118,7 +118,7 @@ function setView(v){
 /* —— 6 大板块视图下的侧栏：六大板块 + 工具与协作入口（地图 / 案件 / 线索板 / 报告等全部保留） —— */
 function modNavHTML(o){
   o=o||{};const c=modCounts();
-  return `<h3>六大板块</h3>${MODS.map(m=>`<button class="modbtn" data-p="mod${m.id}" aria-current="${S.page==='mod'+m.id}"><span class="modn">${m.id}</span>${m.n}<span>${c[m.id]||0}</span></button>`).join('')}
+  return `<h3 class="modh"><span>六大板块</span>${modViewLink()}</h3>${MODS.map(m=>`<button class="modbtn" data-p="mod${m.id}" aria-current="${S.page==='mod'+m.id}"><span class="modn">${m.id}</span>${m.n}<span>${c[m.id]||0}</span></button>`).join('')}
   <h3>工具与协作</h3>
   <button data-p="map" aria-current="${S.page==='map'}">地点视图<span>${o.mapN||''}</span></button>
   <button data-p="anjian" aria-current="${S.page==='anjian'}">案件<span>${(S.cases||[]).length||''}</span></button>
@@ -137,6 +137,7 @@ function modPage(m){
   let coreN=0,d3N=0;
   pool.forEach(i=>{const ts=modTags(i);if(ts.includes('核心'))coreN++;if(ts.includes('侦探室物证'))d3N++;ts.forEach(t=>{if(t in scn)scn[t]++})});
   const active=(S.msp?1:0)+(S.mscene||[]).length+(S.mcore?1:0)+(S.m3d?1:0)+(String(S.q||'').trim()?1:0);
+  const fCount=(S.msp?1:0)+(S.mscene||[]).length;
   let subBar='';
   if(m===6){
     const all6=seen().filter(i=>getDisplayModule(i)===6);
@@ -144,32 +145,29 @@ function modPage(m){
     all6.forEach(i=>{if(isWaterSite(i))sc.water++;else if(sc[i.sec]!==undefined)sc[i.sec]++});
     subBar=`<div class="chips modsub">${[['','全部',all6.length],...MOD_SUBS.map(([k,n])=>[k,n,sc[k]||0])].map(([k,n,c])=>`<button type="button" data-msub="${k}" aria-pressed="${(S.msub||'')===k}">${n} <span class="small">${c}</span></button>`).join('')}</div>`;
   }
-  const missing=[];if(!coreN)missing.push('核心');if(!d3N)missing.push('侦探室物证');
-  return `<div class="ph"><h1>${md.id}. ${esc(md.n)}</h1><p class="desc">${esc(md.d)}</p></div>
+  const btnTog=(attr,on,label,n)=>`<button type="button" class="mtog" ${attr}="1" aria-pressed="${on}">${label} <span class="small">${n}</span></button>`;
+  return `<div class="ph modph"><h1>${md.id}. ${esc(md.n)}</h1><p class="desc">${esc(md.d)}</p></div>
   <div class="modbar"><div class="chips modtabs">${MODS.map(x=>`<button type="button" data-p="mod${x.id}" aria-pressed="${x.id===m}">${x.id}. ${esc(x.n)} <span class="small">${cnt[x.id]||0}</span></button>`).join('')}</div>
   <button type="button" class="btn ghost" data-view="sec" title="切回原来的 14 个栏目，所有操作和核对习惯都保留">原 14 栏目</button></div>
   ${subBar}
-  <div class="tools"><input class="grow" type="search" id="pq" placeholder="在「${esc(md.n)}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
-  <select id="sort" aria-label="排序"><option value="pnew">最新发布</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select></div>
-  <div class="modfilters">
+  <div class="tools modtools"><input class="grow" type="search" id="pq" placeholder="在「${esc(md.n)}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
+  <select id="sort" aria-label="排序"><option value="pnew">最新发布</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
+  ${btnTog('data-mcore',!!S.mcore,'只看核心',coreN)}${btnTog('data-m3d',!!S.m3d,'侦探室物证',d3N)}
+  <button type="button" class="mtog mfbtn" data-mfilter="1" aria-expanded="${!!S.mfOpen}" aria-controls="modfilters">筛选 ▾${fCount?` <span class="mfdot" aria-label="已选 ${fCount} 项">${fCount}</span>`:''}</button></div>
+  ${S.mfOpen?`<div class="modfilters" id="modfilters">
     <div class="mfrow"><span class="small mf-l">空间范围</span><div class="chips">${MOD_SPACES.map(([k,n])=>`<button type="button" data-msp="${k}" aria-pressed="${(S.msp||'')===k}">${n} <span class="small">${k?sp[k]:pool.length}</span></button>`).join('')}</div></div>
-    ${sp.none?`<div class="small">另有 ${sp.none} 条没有标注地区，只在「全部」里显示。</div>`:''}
     <div class="mfrow"><span class="small mf-l">放生场景</span><div class="chips">${MOD_SCENES.map(t=>`<button type="button" data-mscene="${esc(t)}" aria-pressed="${(S.mscene||[]).includes(t)}">${esc(t)} <span class="small">${scn[t]}</span></button>`).join('')}</div></div>
-    <div class="mfrow"><span class="small mf-l">精选与物证</span><div class="chips">
-      <button type="button" data-mcore="1" aria-pressed="${!!S.mcore}">只看核心 <span class="small">${coreN}</span></button>
-      <button type="button" data-m3d="1" aria-pressed="${!!S.m3d}">3D 侦探室物证 <span class="small">${d3N}</span></button>
-      ${active?`<button type="button" data-mclear="1">清除筛选</button>`:''}
-    </div></div>
-    ${missing.length?`<div class="small">库里还没有打上「${missing.join('」「')}」标签的条目，点开显示 0 条；以后打上标签会自动置顶并生效。</div>`:''}
-  </div>
+    ${active?`<div class="mfrow mf-end"><button type="button" class="mfclear" data-mclear="1">清除筛选</button></div>`:''}
+  </div>`:''}
   <div class="selbar"><span>${list.length} 条${active?'（已筛选）':''}${coreN&&!S.mcore?' · 带「核心」标签的已自动置顶':''}</span></div>
   ${list.length?`<div class="list">${list.map(itemHTML).join('')}</div>`:`<div class="empty"><b>${(S.mcore&&!coreN)?'「核心」标签还没有条目。':'没有符合条件的条目。'}</b><br>${active?'换个筛选条件，或者点上方的「清除筛选」再看看。':'这个板块还没有资料。'}</div>`}`;
 }
 
 if(typeof document!=='undefined')document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-view],[data-msp],[data-mscene],[data-mcore],[data-m3d],[data-msub],[data-mclear]');if(!b)return;
+  const b=e.target.closest('[data-view],[data-msp],[data-mscene],[data-mcore],[data-m3d],[data-msub],[data-mclear],[data-mfilter]');if(!b)return;
   e.stopPropagation();
   if(b.dataset.view!==undefined){setView(b.dataset.view);return}
+  if(b.dataset.mfilter!==undefined){S.mfOpen=!S.mfOpen;render();return}
   if(b.dataset.msp!==undefined){S.msp=b.dataset.msp;render();return}
   if(b.dataset.mscene!==undefined){const k=b.dataset.mscene,a=S.mscene||(S.mscene=[]),i=a.indexOf(k);i<0?a.push(k):a.splice(i,1);render();return}
   if(b.dataset.mcore!==undefined){S.mcore=!S.mcore;render();return}
