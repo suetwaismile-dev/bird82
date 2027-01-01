@@ -115,3 +115,8 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 /* 筛选面板：地域/地点分四行（上海市内 / 外省 / 港澳台 / 境外 / 其他） */
 .fxsub{margin:0 0 8px}.fxsub:last-child{margin-bottom:0}
 .fxsubh{color:var(--mut);font-size:12px;margin:0 0 3px}
+/* 子行三列：分类 | 细分 | 标签（标签在细分右边） */
+.subrows{display:grid;gap:6px}
+.fxline{display:grid;grid-template-columns:4.8em minmax(0,1fr);gap:6px;align-items:start}
+.subgl{color:var(--mut);font-size:12px;padding-top:8px;line-height:1.3}
+@media (max-width:600px){.fxline{grid-template-columns:1fr;gap:2px}.subgl{padding-top:0}}

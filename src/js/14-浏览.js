@@ -195,8 +195,9 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
           .concat([['其他',G[g].filter(t=>regionRow(t)==='其他')]].filter(([,all])=>all.length));
         const multi=subs.length>1;
         const inner=subs.map(([rk,all])=>{const sorted=[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')),limN=rk==='上海市内'?20:lim,open=!!openT['地域:'+rk],show=pick(sorted,limN,open);
-          return `<div class="fxsub">${multi?`<div class="fxsubh">${rk}</div>`:''}<div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${sorted.length>limN?`<button type="button" class="exp" data-fxmore="T:地域:${rk}">${open?'收起':'展开 +'+(sorted.length-limN)}</button>`:''}</div></div>`}).join('');
-        return `<div class="tgrp"><span class="small tgl">地域</span><div style="margin:0">${inner}</div></div>`}
+          const chips=`<div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${sorted.length>limN?`<button type="button" class="exp" data-fxmore="T:地域:${rk}">${open?'收起':'展开 +'+(sorted.length-limN)}</button>`:''}</div>`;
+          return multi?`<div class="fxline"><span class="subgl">${rk}</span>${chips}</div>`:chips}).join('');
+        return `<div class="tgrp"><span class="small tgl">地域</span><div class="${multi?'subrows':''}" style="margin:0">${inner}</div></div>`}
       const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh')),open=!!openT[g],show=pick(all,lim,open);
       return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${all.length>lim?`<button type="button" class="exp" data-fxmore="T:${g}">${open?'收起':'展开 +'+(all.length-lim)}</button>`:''}</div></div>`});
     out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分开，每类可单独展开或收起）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}

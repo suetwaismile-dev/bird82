@@ -429,6 +429,11 @@ body.selmode #main details[data-fk]>summary [data-fadd]{display:none}
 /* 筛选面板：地域/地点分四行（上海市内 / 外省 / 港澳台 / 境外 / 其他） */
 .fxsub{margin:0 0 8px}.fxsub:last-child{margin-bottom:0}
 .fxsubh{color:var(--mut);font-size:12px;margin:0 0 3px}
+/* 子行三列：分类 | 细分 | 标签（标签在细分右边） */
+.subrows{display:grid;gap:6px}
+.fxline{display:grid;grid-template-columns:4.8em minmax(0,1fr);gap:6px;align-items:start}
+.subgl{color:var(--mut);font-size:12px;padding-top:8px;line-height:1.3}
+@media (max-width:600px){.fxline{grid-template-columns:1fr;gap:2px}.subgl{padding-top:0}}
 
 /* 回收站批量恢复 */
 .trbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:12px 0 4px}
@@ -2551,7 +2556,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 15:24（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 15:38（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -3057,8 +3062,9 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
           .concat([['其他',G[g].filter(t=>regionRow(t)==='其他')]].filter(([,all])=>all.length));
         const multi=subs.length>1;
         const inner=subs.map(([rk,all])=>{const sorted=[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')),limN=rk==='上海市内'?20:lim,open=!!openT['地域:'+rk],show=pick(sorted,limN,open);
-          return `<div class="fxsub">${multi?`<div class="fxsubh">${rk}</div>`:''}<div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${sorted.length>limN?`<button type="button" class="exp" data-fxmore="T:地域:${rk}">${open?'收起':'展开 +'+(sorted.length-limN)}</button>`:''}</div></div>`}).join('');
-        return `<div class="tgrp"><span class="small tgl">地域</span><div style="margin:0">${inner}</div></div>`}
+          const chips=`<div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${sorted.length>limN?`<button type="button" class="exp" data-fxmore="T:地域:${rk}">${open?'收起':'展开 +'+(sorted.length-limN)}</button>`:''}</div>`;
+          return multi?`<div class="fxline"><span class="subgl">${rk}</span>${chips}</div>`:chips}).join('');
+        return `<div class="tgrp"><span class="small tgl">地域</span><div class="${multi?'subrows':''}" style="margin:0">${inner}</div></div>`}
       const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh')),open=!!openT[g],show=pick(all,lim,open);
       return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${all.length>lim?`<button type="button" class="exp" data-fxmore="T:${g}">${open?'收起':'展开 +'+(all.length-lim)}</button>`:''}</div></div>`});
     out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分开，每类可单独展开或收起）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}
@@ -3577,7 +3583,7 @@ const TAGDEF={
   '资料来源':'原始数据 媒体报道 政府回应 文献 现场观察 田野调查 监控记录 社交媒体（小红书/直播） 访谈 问卷',
   '资料类型':'PPT 事件梳理材料 会议纪要 工作备忘 录音 报告/汇报 提纲 政务答复 文献综述 法规原文 法规摘录 法规索引 网上公开资料 网络链接 调查报告 逐字稿',
   '法规文件类型':'名录 国外法律 地方工作文件 地方性法规 地方规范性文件 外地/其他地区规定 宗教团体内部规范 法律 行政法规 裁量基准 部门规章 部门规范性文件',
-  '上海规定':'上海：先认清是哪种 上海：在名录里可选 上海：外来种严禁放 上海：推荐放 上海：文件管不到/不在名录 上海：点名严禁放 法规点名',
+  '上海规定':'上海：在名录里可选 上海：外来种严禁放 上海：推荐放 上海：文件管不到/不在名录 上海：点名严禁放 法规点名',
   '方案类型':'制度建议 合作共建 政策建议（人大/人民建议） 替代方案 行动指引',
   '标记':'办理中 对照 待核对 待补原文 待办 状态：待联系',
   '专用标记':'适宜放生水域',
