@@ -2556,7 +2556,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 15:42（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 15:45（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -3056,21 +3056,20 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   const tsel=Object.keys((S.fx||{}).tag||{}),tn=Object.keys(tc).length,G={};Object.keys(tc).forEach(t=>(G[tagGroup(t)]||(G[tagGroup(t)]=[])).push(t));
   const lim=12,openT=S.fxOpenT||{};
   const pick=(all,limN,open)=>[...new Set([...(open?all:all.slice(0,limN)),...all.filter(t=>tsel.includes(t))])];
+  /* 类别已合并到 9 类，标签一律全量显示，不再折叠/展开（地点块仍保留展开） */
   if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{
-      /* 大类里再分子行（地域与场所：上海市内/外省/港澳台/境外/场所类型；资料与来源：来源/类型/法规层级） */
       const subDef=TAG_SUB_ORDER[g];
       if(subDef){
         const subs=subDef.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
         const multi=subs.length>1;
         const inner=subs.map(([rk,all])=>{const geo=REGION_ROWS.some(([k])=>k===rk);
           const sorted=geo?[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')):[...all].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));
-          const limN=rk==='上海市内'?20:lim,open=!!openT[g+':'+rk],show=pick(sorted,limN,open);
-          const chips=`<div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${sorted.length>limN?`<button type="button" class="exp" data-fxmore="T:${g}:${rk}">${open?'收起':'展开 +'+(sorted.length-limN)}</button>`:''}</div>`;
+          const chips=`<div class="chips" style="margin:0">${sorted.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div>`;
           return multi?`<div class="fxline"><span class="subgl">${rk}</span>${chips}</div>`:chips}).join('');
         return `<div class="tgrp"><span class="small tgl">${g}</span><div class="${multi?'subrows':''}" style="margin:0">${inner}</div></div>`}
-      const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh')),open=!!openT[g],show=pick(all,lim,open);
-      return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}${all.length>lim?`<button type="button" class="exp" data-fxmore="T:${g}">${open?'收起':'展开 +'+(all.length-lim)}</button>`:''}</div></div>`});
-    out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分开，每类可单独展开或收起）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}
+      const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));
+      return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${all.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div>`});
+    out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分行）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}
   /* 地点块：只列“当前筛选（案件/标签/成员，不含地点本身）之后”还在的地点；选了地域，就只剩这个地域里的地点。
      再按地域分行（上海市内 / 外省 / 港澳台 / 境外 / 其他），每行可单独展开；排序沿用 GEO_ORDER，标签用地点简称。 */
   const selRegions=Object.keys(((S.fx||{}).tag)||{}).filter(t=>S.fx.tag[t]>0&&tagBase(t)==='地域');
