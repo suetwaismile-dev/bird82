@@ -7,7 +7,7 @@ const TAGDEF={
   '放生类型':'代放生 休闲钓获放流 宗教放生 官方增殖放流 定点放生 异宠弃养 救护放归 水域放生 科学放生 陆生放生 非宗教放生 非生物放生',
   '动物类群':'两栖类 兽类 外来物种 宠物鸟 螺类 鱼类 鸟类 龟类',
   '场所类型':'寺院 放生池 施食台 花鸟市场 龙华寺 玉佛寺 宁国禅寺 永福庵 塔影苑',
-  '地域':'中国 上海 浦东新区 黄浦区 徐汇区 长宁区 静安区 普陀区 虹口区 杨浦区 闵行区 宝山区 嘉定区 金山区 松江区 青浦区 奉贤区 崇明区 北京 天津 河北 山西 内蒙古 辽宁 吉林 黑龙江 江苏 浙江 安徽 福建 江西 山东 河南 湖北 湖南 广东 广西 海南 重庆 四川 贵州 云南 西藏 陕西 甘肃 青海 宁夏 新疆 台湾 香港 澳门 日本 美国 英国 德国 澳大利亚 新加坡 加拿大 泰国 越南 韩国 西班牙 荷兰 比利时 柬埔寨 菲律宾 巴西 新西兰 法国 意大利 俄罗斯 印度 马来西亚 印度尼西亚 缅甸 阿曼 瑞典 南非 芬兰 捷克',
+  '地域':'全球 中国 上海 浦东新区 黄浦区 徐汇区 长宁区 静安区 普陀区 虹口区 杨浦区 闵行区 宝山区 嘉定区 金山区 松江区 青浦区 奉贤区 崇明区 北京 天津 河北 山西 内蒙古 辽宁 吉林 黑龙江 江苏 浙江 安徽 福建 江西 山东 河南 湖北 湖南 广东 广西 海南 重庆 四川 贵州 云南 西藏 陕西 甘肃 青海 宁夏 新疆 台湾 香港 澳门 日本 美国 英国 德国 澳大利亚 新加坡 加拿大 泰国 越南 韩国 西班牙 荷兰 比利时 柬埔寨 菲律宾 巴西 新西兰 法国 意大利 俄罗斯 印度 马来西亚 印度尼西亚 缅甸 阿曼 瑞典 南非 芬兰 捷克',
   '人和机构':'企业 信众 功德主 动物医院/医疗资源 协作平台 学者 宗教团体 志愿者 收容救护机构 民间救助/公益组织 经营主体（政府授牌） 绿容局 野保站 高校社团',
   '宗教和仪式':'佛教 佛教经典 印光大师 护生诵经 放生仪式 教理 水陆法会',
   '资料来源':'原始数据 媒体报道 政府回应 文献 现场观察 田野调查 监控记录 社交媒体（小红书/直播） 访谈 问卷',
@@ -34,9 +34,9 @@ const TAG_MERGE={'主题':'主题','宗教和仪式':'主题','放生类型':'�
   '上海规定':'上海规定','方案类型':'方案类型','标记':'标记','专用标记':'标记'};
 const TAG_SUB={'资料来源':'来源','资料类型':'类型','法规文件类型':'法规层级','场所类型':'场所类型'};
 const TAG_GROUP_ORDER=['主题','放生类型','动物类群','地域与场所','人和机构','资料与来源','上海规定','方案类型','标记'];
-const TAG_SUB_ORDER={'地域与场所':['上海市内','外省','港澳台','境外','场所类型'],'资料与来源':['来源','类型','法规层级']};
+const TAG_SUB_ORDER={'地域与场所':['全球','全国','上海市内','外省','港澳台','境外','场所类型'],'资料与来源':['来源','类型','法规层级']};
 const tagGroup=t=>{const b=tagBase(t);return TAG_MERGE[b]||'主题'};
-/* 大类里的小行名：地域类按 REGION_ROWS（上海市内/外省/港澳台/境外）；其余按 TAG_SUB；没有子行返回 '' */
+/* 大类里的小行名：地域类按 REGION_ROWS（全球/全国/上海市内/外省/港澳台/境外）；其余按 TAG_SUB；没有子行返回 '' */
 const tagSub=t=>{const b=tagBase(t);if(b==='地域')return regionRow(t);return TAG_SUB[b]||''};
 /* 不同栏目，类别的先后不一样：物种记录先看上海规定和动物类群，法律先看法规文件类型 */
 const TAGG_ALL=TAG_GROUP_ORDER;
@@ -47,7 +47,7 @@ const tagRank=(sec,t)=>{const o=tagOrder(sec),k=o.indexOf(tagGroup(t));return k<
 const sortTags=(sec,tags)=>tags.map((t,i)=>[t,i]).sort((a,b)=>tagRank(sec,a[0])-tagRank(sec,b[0])||a[1]-b[1]).map(x=>x[0]);
 /* —— 地域的统一顺序：上海(全市) + 16 区（行政序），再华北/东北/华东/华中/华南/西南/西北，再港澳台，再境外按洲 ——
    筛选里的「地域」组和「地点」块都按这个顺序排，不再按数量乱跳。 */
-const GEO_ORDER=['中国','上海','黄浦区','徐汇区','长宁区','静安区','普陀区','虹口区','杨浦区','闵行区','宝山区','嘉定区','浦东新区','金山区','松江区','青浦区','奉贤区','崇明区',
+const GEO_ORDER=['全球','中国','上海','黄浦区','徐汇区','长宁区','静安区','普陀区','虹口区','杨浦区','闵行区','宝山区','嘉定区','浦东新区','金山区','松江区','青浦区','奉贤区','崇明区',
   '北京','天津','河北','山西','内蒙古','辽宁','吉林','黑龙江','江苏','浙江','安徽','福建','江西','山东','河南','湖北','湖南','广东','广西','海南','重庆','四川','贵州','云南','西藏','陕西','甘肃','青海','宁夏','新疆','香港','澳门','台湾',
   '日本','韩国','泰国','越南','缅甸','新加坡','菲律宾','马来西亚','印度尼西亚','柬埔寨','印度','阿曼','英国','德国','法国','意大利','西班牙','荷兰','比利时','瑞典','芬兰','捷克','俄罗斯','美国','加拿大','巴西','南非','澳大利亚','新西兰'];
 const GEO_RANK={};GEO_ORDER.forEach((t,i)=>{GEO_RANK[t]=i});
@@ -61,15 +61,18 @@ const placeLabel=(p,sel)=>{
   return String(p||'').split('；').map(piece=>{let s=String(piece).trim();
     for(const st of strips){if(st&&s.startsWith(st)&&s.length>st.length){s=s.slice(st.length);break}}
     return s||String(piece).trim()}).join('；')};
-/* —— 地域分四行：上海市内（上海 + 16 区）/ 外省 / 港澳台 / 境外 ——
-   筛选里的「地域」标签组和「地点」块都按这四行分段显示，每行内部再按 GEO_ORDER 排。 */
+/* —— 地域分六行：全球 / 全国 / 上海市内（上海 + 16 区）/ 外省 / 港澳台 / 境外 ——
+   筛选里的「地域」标签组和「地点」块都按这几行分段显示，每行内部再按 GEO_ORDER 排。 */
 const REGION_ROWS=(()=>{
-  const cn=['中国'],sh=['上海',...SH_DIST_LIST],ht=['香港','澳门','台湾'];
-  const prov=GEO_ORDER.filter(t=>!cn.includes(t)&&!sh.includes(t)&&!ht.includes(t)&&REGION_FULL[t]);
-  const out=GEO_ORDER.filter(t=>!cn.includes(t)&&!sh.includes(t)&&!ht.includes(t)&&!REGION_FULL[t]);
-  return [['全国',cn],['上海市内',sh],['外省',prov],['港澳台',ht],['境外',out]];
+  const gl=['全球'],cn=['中国'],sh=['上海',...SH_DIST_LIST],ht=['香港','澳门','台湾'];
+  const prov=GEO_ORDER.filter(t=>!gl.includes(t)&&!cn.includes(t)&&!sh.includes(t)&&!ht.includes(t)&&REGION_FULL[t]);
+  const out=GEO_ORDER.filter(t=>!gl.includes(t)&&!cn.includes(t)&&!sh.includes(t)&&!ht.includes(t)&&!REGION_FULL[t]);
+  return [['全球',gl],['全国',cn],['上海市内',sh],['外省',prov],['港澳台',ht],['境外',out]];
 })();
 const REGION_ROW={};REGION_ROWS.forEach(([k,a])=>a.forEach(t=>{REGION_ROW[t]=k}));
+/* 筛选面板的「地域与场所」组：先分 全球 / 国内 / 国外 三组，点开才展开下面细的地域行。
+   国内 = 全国 + 上海市内 + 外省 + 港澳台；国外 = 境外（按国家）。 */
+const GEO_MACRO=[['全球',['全球']],['国内',['全国','上海市内','外省','港澳台']],['国外',['境外']]];
 const regionRow=t=>REGION_ROW[t]||'其他';
 /* 地点字符串归到哪一行：只看开头（省/国家前缀），不依赖标签，旧数据也能分 */
 const PLACE_PREFIXES=(()=>{const a=[];
@@ -77,6 +80,7 @@ const PLACE_PREFIXES=(()=>{const a=[];
   Object.keys(REGION_FULL).filter(t=>!['香港','澳门','台湾','上海'].includes(t)).forEach(t=>a.push([t,'外省']));
   return a.filter(([p])=>p).sort((x,y)=>y[0].length-x[0].length)})();
 const placeRow=p=>{const seg=String(p||'').split('；')[0].trim();if(!seg)return '其他';
+  if(seg==='全球'||seg==='国际')return '全球';
   if(seg==='全国'||seg==='中国')return '全国';
   if(seg.startsWith('上海市')||seg==='上海'||SH_DIST_LIST.some(d=>seg.startsWith(d)))return '上海市内';
   for(const [pre,k] of PLACE_PREFIXES){if(seg.startsWith(pre))return k}

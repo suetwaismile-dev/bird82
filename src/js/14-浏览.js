@@ -185,13 +185,29 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
     if(cs.length)out.push(`<div class="small" style="margin-bottom:4px">案件（点一下只看，再点一下排除，第三下取消；可以几个一起选）</div><div class="chips" style="margin-bottom:10px">${cs.map(([c,n])=>fxChip('case',c.id,c.n,n)).join('')}</div>`)}
   const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
   /* 标签按类别分行；每类里按用得多少排，一样多的按名字排。
-     「地域」这一类再拆成四行：上海市内 / 外省 / 港澳台 / 境外，每行可单独展开。 */
+     「地域与场所」先分 全球 / 国内 / 国外 三组（GEO_MACRO），点开才展开下面细的地域行。 */
   const tsel=Object.keys((S.fx||{}).tag||{}),tn=Object.keys(tc).length,G={};Object.keys(tc).forEach(t=>(G[tagGroup(t)]||(G[tagGroup(t)]=[])).push(t));
   const lim=12,openT=S.fxOpenT||{};
   const pick=(all,limN,open)=>[...new Set([...(open?all:all.slice(0,limN)),...all.filter(t=>tsel.includes(t))])];
   /* 类别已合并到 9 类，标签一律全量显示，不再折叠/展开（地点块仍保留展开） */
   if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{
       const subDef=TAG_SUB_ORDER[g];
+      if(g==='地域与场所'){
+        /* 地域先分 全球 / 国内 / 国外 三组，默认收起，点开才展开下面细的地域行；场所类型照旧平铺 */
+        const go=S.fxOpenG||{};
+        const rowHtml=(rk,all)=>{const sorted=[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh'));
+          return `<div class="fxline"><span class="subgl">${rk}</span><div class="chips" style="margin:0">${sorted.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div>`};
+        const mx=GEO_MACRO.map(([mk,keys])=>{
+          const subs=keys.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
+          if(!subs.length)return ['',''];
+          const open=!!go[mk],n=subs.reduce((s,[,a])=>s+a.length,0);
+          const btn=`<button type="button" class="exp geofold" data-fxmore="G:${mk}" aria-expanded="${open}">${open?'▾':'▸'} ${mk} <span class="small">${n}</span></button>`;
+          return [btn,open?`<div class="subrows geosub">${subs.map(([rk,all])=>rowHtml(rk,all)).join('')}</div>`:'']});
+        const others=G[g].filter(t=>tagBase(t)==='场所类型');
+        const oth=others.length?`<div class="subrows geosub" style="margin-top:6px"><div class="fxline"><span class="subgl">场所类型</span><div class="chips" style="margin:0">${[...others].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh')).map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div></div>`:'';
+        const openBodies=mx.map(x=>x[1]).filter(Boolean).join('');
+        return `<div class="tgrp"><span class="small tgl">${g}</span><div style="margin:0"><div class="chips geomx" style="margin:0">${mx.map(x=>x[0]).join('')}</div>${openBodies?`<div class="geobd">${openBodies}</div>`:''}${oth}</div></div>`;
+      }
       if(subDef){
         const subs=subDef.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
         const multi=subs.length>1;
@@ -204,7 +220,7 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
       return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${all.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div>`});
     out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分行）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}
   /* 地点块：只列“当前筛选（案件/标签/成员，不含地点本身）之后”还在的地点；选了地域，就只剩这个地域里的地点。
-     再按地域分行（上海市内 / 外省 / 港澳台 / 境外 / 其他），每行可单独展开；排序沿用 GEO_ORDER，标签用地点简称。 */
+     再按地域分行（全球 / 全国 / 上海市内 / 外省 / 港澳台 / 境外 / 其他），每行可单独展开；排序沿用 GEO_ORDER，标签用地点简称。 */
   const selRegions=Object.keys(((S.fx||{}).tag)||{}).filter(t=>S.fx.tag[t]>0&&tagBase(t)==='地域');
   const plist=fxApply(list,'place'),pc={},pr={};
   plist.forEach(i=>{const p=plc(i);if(!p)return;pc[p]=(pc[p]||0)+1;const rs=(i.tags||[]).filter(t=>tagBase(t)==='地域').map(geoRank);const m=rs.length?Math.min.apply(null,rs):999;if(pr[p]==null||m<pr[p])pr[p]=m});
@@ -216,7 +232,7 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
   if(pall.length&&!NO_PLACE_FX.includes(sec)&&(!hasRegionTag||selRegions.length)){
     const openP=S.fxOpenP||{},psel=[...Object.keys((S.fx||{}).place||{}),...(S.place?[S.place]:[])];
     const pg={};pall.forEach(p=>{const r=placeRow(p);(pg[r]||(pg[r]=[])).push(p)});
-    const pgOrder=['全国','上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
+    const pgOrder=['全球','全国','上海市内','外省','港澳台','境外','其他'].filter(r=>pg[r]),multi=pgOrder.length>1,PLIM=12;
     /* 已选地点若被别的筛选挤出候选，也要留着显示，不然看不见就取消不了 */
     const shownP=new Set(Object.values(pg).flat()),lostP=[...new Set(psel)].filter(p=>p&&!shownP.has(p));
     const prows=pgOrder.map(r=>{const all=pg[r],open=!!openP[r],show=[...new Set([...(open?all:all.slice(0,PLIM)),...all.filter(p=>psel.includes(p))])];
@@ -225,7 +241,7 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
     out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div style="margin-bottom:10px">${prows}</div>`)}
   return out.join('')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
-  if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):(S.fxOpenP||(S.fxOpenP={}));o[k]=!o[k];S.fopen=true;render();return}
+  if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):m.startsWith('G:')?(S.fxOpenG||(S.fxOpenG={})):(S.fxOpenP||(S.fxOpenP={}));o[k]=!o[k];S.fopen=true;render();return}
   const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
   /* 点了地域标签，地点候选整批换了一批：清掉之前选的地点筛选，免得地点块隐藏后还在悄悄过滤 */
   if(k==='tag'&&tagBase(v)==='地域'){delete F.place;S.place=''}
