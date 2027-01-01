@@ -2556,7 +2556,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 15:52（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 15:59（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -2576,7 +2576,7 @@ function xlDates(wb){const d1904=!!(wb.Workbook&&wb.Workbook.WBProps&&wb.Workboo
 const splitL=v=>nfc(v).split(/[；;\n]+/).map(x=>x.trim()).filter(Boolean);
 function parseFiles(v){return splitL(v).map(x=>{const m=x.match(/^(.*?)\s*[（(]([^）)]*)[）)]\s*$/);return m?{name:m[1].trim(),cap:m[2].trim()}:{name:x,cap:''}})}
 /* 导入模板：换新版时改这里，文件名带日期，旧的网址也换成新内容，缓存不会给旧版 */
-const IM_TPL={file:'templates/import-template-2026-12-31-v1.xlsx',name:'小鸟重案组_资料导入模板_2026-12-31.xlsx'};
+const IM_TPL={file:'templates/import-template-2027-01-01-v1.xlsx',name:'小鸟重案组_资料导入模板_2027-01-01.xlsx'};
 function importSheet(){
   if(!ME||!member()){toast('只有组员能导入');return}
   if(IMPORT.running||IMPORT.doneLog){progSheet();return}
@@ -4266,7 +4266,7 @@ if(typeof document!=='undefined'){
       '> - **拓展关键词与多语种检索**：不要局限于“放生”二字，主动扩展同义词、行业/社媒暗语（如护生、随喜、代放、结缘、放生团、野放、弃养、功德鱼、祈福鸽、活体寄递、河道死鱼打捞）及外文术语（prayer/mercy/life release、tshe thar、hōjō-e、ceremonial dove/butterfly release、pet/aquarium dumping、catch and release mortality）。',
       '> - **上下游与二跳深挖**：不只搜放生瞬间，同步关注上游供应链（养殖/花鸟市场/电商/物流）与下游后果（救护年报/打捞与市政善后成本/疫病流调/生态评估）及多方立场；遇到二手报道或论文时，尽量顺藤摸瓜追查一手官方公告、文书、法规原文或引文链。',
       '> - **查重与更新规则**：输出前请先按链接、DOI、法规文号和事件时间地点对照本目录查重——已收录的直接跳过；若发现已有编号（`No.xxxx`）的新进展、生效新版或原文补全，请勿重复新建行，在交回清单中单列「建议更新旧条目（附 No.xxxx）」。',
-      '> - **填表联动与半成品保留**：若本次同时附带了《小鸟重案组_资料导入模板》，请先阅读其中的「给AI的说明」和「允许值」，按内容自行选择最合适的非【组内自用】栏目回填并完成自检；报道、社媒、官网、论文与文书中的人名、账号、机构、联系方式和地点均照原文保留，无需脱敏。对打不开链接、仅有线索或值得继续追查的方向，勿直接丢弃，统一记入交回清单的「待深挖线索与下轮建议词」。',
+      '> - **填表联动与半成品保留**：若本次同时附带了《小鸟重案组_资料导入模板》，请先阅读其中的「给AI的说明」和「允许值」，按内容自行选择最合适的非【组内自用】栏目回填并完成自检；报道、社媒、官网、论文与文书中的人名、账号、机构、联系方式和报道说法照原文保留在详细内容里，无需脱敏；但「地点」列按统一格式写（省级+市/区+点位，如 上海市徐汇区龙华寺，多条用；每条带全前缀，全国性写 全国），「标签」的地域只打一层（上海条目打 上海+所在区；外省只到省；境外只到国家；全国性资料打 中国），案例「地区」列填省级。对打不开链接、仅有线索或值得继续追查的方向，勿直接丢弃，统一记入交回清单的「待深挖线索与下轮建议词」。',
       ''
     ];
     for(const g of data.groups){
