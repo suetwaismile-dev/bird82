@@ -1,0 +1,7 @@
+/* ===== 核心「为什么重要」高亮条 & 侦探室物证轻徽章（两种视图共用，只因 itemHTML 共用） ===== */
+/* 位置：标题正下方、摘要上方；浅暖红/浅琥珀底、左侧 3px 主题红竖线、圆角 4px、紧凑内边距 */
+.corebar{margin:6px 0 2px;padding:5px 10px;border-left:3px solid var(--acc);border-radius:4px;background:color-mix(in srgb,var(--acc) 9%,var(--card));color:var(--ink);font-size:13.5px;line-height:1.55}
+.corebar b{color:var(--acc);font-weight:700;margin-right:2px}
+/* 顶部黑条里的轻量小徽章：放在栏目名前面，不会被长栏目名挤掉 */
+.ac-ev{display:inline-block;margin-right:7px;padding:0 6px;border-radius:4px;background:var(--acc);color:var(--accink);font-size:11px;line-height:18px;font-weight:600;letter-spacing:0;vertical-align:1px;white-space:nowrap}
+@media(max-width:560px){.corebar{font-size:13px;padding:4px 8px}.ac-ev{font-size:10.5px;line-height:17px;padding:0 5px;margin-right:6px}}
