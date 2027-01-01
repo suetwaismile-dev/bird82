@@ -156,12 +156,8 @@ function modPage(m){
   <div class="tools modtools"><input class="grow" type="search" id="pq" placeholder="在「${esc(md.n)}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">最新发布</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
   ${btnTog('data-mcore',!!S.mcore,'只看核心',coreN)}${btnTog('data-m3d',!!S.m3d,'侦探室物证',d3N)}
-  <button type="button" class="mtog mfbtn" data-mfilter="1" aria-expanded="${!!S.mfOpen}" aria-controls="modfilters">筛选 ▾${fCount?` <span class="mfdot" aria-label="已选 ${fCount} 项">${fCount}</span>`:''}</button></div>
-  ${S.mfOpen?`<div class="modfilters" id="modfilters">
-    <div class="mfrow"><span class="small mf-l">空间范围</span><div class="chips">${MOD_SPACES.map(([k,n])=>`<button type="button" data-msp="${k}" aria-pressed="${(S.msp||'')===k}">${n} <span class="small">${k?sp[k]:pool.length}</span></button>`).join('')}</div></div>
-    <div class="mfrow"><span class="small mf-l">放生场景</span><div class="chips">${MOD_SCENES.map(t=>`<button type="button" data-mscene="${esc(t)}" aria-pressed="${(S.mscene||[]).includes(t)}">${esc(t)} <span class="small">${scn[t]}</span></button>`).join('')}</div></div>
-    ${active?`<div class="mfrow mf-end"><button type="button" class="mfclear" data-mclear="1">清除筛选</button></div>`:''}
-  </div>`:''}
+  ${typeof filterTriggerHTML==='function'?filterTriggerHTML('mod'):''}</div>
+  ${typeof filterChipsHTML==='function'?filterChipsHTML('mod'):''}
   <div class="selbar"><span>${list.length} 条${active?'（已筛选）':''}${coreN&&!S.mcore?' · 带「核心」标签的已自动置顶':''}</span></div>
   ${list.length?`<div class="list">${list.map(itemHTML).join('')}</div>`:`<div class="empty"><b>${(S.mcore&&!coreN)?'「核心」标签还没有条目。':'没有符合条件的条目。'}</b><br>${active?'换个筛选条件，或者点上方的「清除筛选」再看看。':'这个板块还没有资料。'}</div>`}`;
 }

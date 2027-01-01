@@ -610,39 +610,57 @@ nav.side .modbtn>span:last-child{margin-left:auto}
   .modfilters{padding:8px 10px}
 }
 
-/* ===== 原 14 栏目筛选面板瘦身（分层折叠 + 限高 + 精简提示） ===== */
-/* 展开后的筛选面板限高，下方始终能看到资料卡片 */
-#fold[open]{max-height:45vh;overflow-y:auto;overflow-x:hidden}
-#fold>summary{position:sticky;top:0;z-index:2;background:var(--card);margin:0 -14px;padding:10px 14px}
-#fold .fxbody{padding-bottom:2px}
-/* 收紧标签区行距和胶囊高度 */
-#fold .tgrp{margin:0 0 4px;grid-template-columns:5em minmax(0,1fr)}
-#fold .tgrp .tgl{padding-top:5px}
-#fold .subrows{gap:4px}
-#fold .chips{gap:5px}
-#fold .chips button{min-height:32px;padding:2px 10px;font-size:13px}
-#fold .chips button.exp{min-height:30px;padding:0 8px;font-size:12px}
-/* 二级折叠：更多筛选（日期 / 成员 / 动作） */
-.fxmore{border-top:1px dashed var(--line);margin-top:4px;padding-top:1px}
-.fxmore>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:4px;padding:8px 0;min-height:38px;font-size:13px;color:var(--mut)}
-.fxmore>summary::-webkit-details-marker{display:none}
-.fxmore>summary .far{display:inline-block;font-size:12px;transition:transform .15s}
-.fxmore[open]>summary .far{transform:rotate(180deg)}
-.fdot{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;line-height:1;margin-left:3px}
-.fxmore-h{display:flex;align-items:center;gap:5px;margin:2px 0 4px}
+/* ===== 筛选浮层（Popover）+ 已选条件胶囊条（栏目页与 6 大板块页共用） ===== */
+/* 工具栏里的「筛选 ▾」按钮：有激活条件时高亮并带数量（由 JS 渲染成「筛选 · 2 ▾」） */
+.fpopbtn{font-weight:500}
+.fpopbtn[aria-expanded=true]{background:var(--soft);border-color:var(--mut)}
+.fpopbtn.on{border-color:var(--acc);background:var(--accs);color:var(--lock);font-weight:700}
+.fpopbtn.on[aria-expanded=true]{background:var(--accs);border-color:var(--acc)}
+
+/* 浮层：固定在按钮下方，轻阴影圆角，层级高于顶栏/卡片 */
+.fpop{position:fixed;z-index:70;display:flex;flex-direction:column;width:min(560px,calc(100vw - 16px));max-width:calc(100vw - 16px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.18),0 3px 8px rgba(0,0,0,.08);overflow:hidden}
+.fpop[hidden]{display:none}
+/* 内容区：自适应排版 + 内部滚动；顶部/底部选项都能完整滚到，绝不被裁切重叠 */
+.fpop-body{max-height:62vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px 10px}
+.fpop-body .fp-fx>div:first-child,.fpop-body .fp-h:first-child{margin-top:0}
+/* 底部固定操作条：左清空 / 右匹配条数 + 完成 */
+.fpop-ft{flex:none;display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line);background:var(--card)}
+.fpop-ft .fpclear{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;min-height:34px;padding:4px 12px;font-size:13px}
+.fpop-ft .fpclear:hover{color:var(--ink);border-color:var(--mut)}
+.fpop-ft .fpop-n{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
+.fpop-ft .fpdone{border:0;background:var(--ink);color:var(--bg);border-radius:999px;min-height:34px;padding:4px 18px;font-size:13.5px;font-weight:700}
+.fpop-ft .fpdone:hover{background:var(--acc);color:#fff}
+/* 浮层内分组标题与胶囊 */
+.fp-h{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--mut);margin:11px 0 5px}
+.fp-h-row{display:flex;align-items:center;gap:5px}
+.fp-more{border-top:1px dashed var(--line);margin-top:11px;padding-top:2px}
+.fpop .chips{gap:5px}
+.fpop .chips button{min-height:32px;padding:2px 10px;font-size:13px}
+.fpop .chips button.exp{min-height:30px;padding:0 8px;font-size:12px}
+.fpop .tgrp{grid-template-columns:5.2em minmax(0,1fr);margin-bottom:5px}
+.fpop .tgl{padding-top:5px}
+.fpop .subrows{gap:4px}
+.fpop .fxsub{margin-bottom:6px}
+.fpop .fgrid{padding-bottom:4px;gap:8px}
+.fpop .fgrid label{font-size:12.5px;gap:3px}
+.fpop .fgrid input[type=date]{min-height:36px;padding:4px 8px;font-size:14px}
 .fq{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--soft);border:1px solid var(--line);color:var(--mut);font-size:11px;line-height:1;cursor:help;user-select:none}
-#fold .fgrid{padding-bottom:6px;gap:8px}
-#fold .fgrid label{font-size:12.5px;gap:3px}
-#fold .fgrid input[type=date]{min-height:36px;padding:4px 8px;font-size:14px}
-.fxclear{display:flex;justify-content:flex-end;padding:6px 0 8px}
-.fxclear .exp{min-height:30px;padding:2px 10px}
-/* 统计条上的快捷胶囊（只看核心 / 侦探室物证） */
-.selbar .qtogs{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.selbar .qtogs .mtog{min-height:32px;padding:2px 10px;font-size:12.5px}
-.selbar .qtogs .mtog .small{font-size:12px}
+
+/* 工具栏下方「已选条件」胶囊条：仅在选了筛选条件时出现 */
+.fpchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px}
+.fpchips-l{font-size:12px;color:var(--mut);margin-right:1px}
+.fpchip{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:3px 7px 3px 10px;min-height:28px;font-size:12.5px;line-height:1.3}
+.fpchip:hover{border-color:var(--acc)}
+.fpchip .x{font-size:14px;line-height:1;color:var(--mut);padding:0 1px}
+.fpchip:hover .x{color:var(--acc)}
+.fpchip-clear{border:0;background:none;color:var(--acc);font-size:12.5px;padding:4px 6px;min-height:28px;text-decoration:underline;text-underline-offset:2px}
+
 @media(max-width:560px){
-  #fold>summary{margin:0 -14px;padding:10px 14px}
-  #fold .tgrp{grid-template-columns:1fr}
+  .tools:not(.modtools) .grow{flex:1 1 100%}
+  .tools:not(.modtools) select{flex:1 1 auto;min-width:0}
+  .fpop{width:calc(100vw - 16px)}
+  .fpop-body{max-height:62vh;padding:10px 12px 8px}
+  .fpop-ft{padding:8px 12px}
 }
 
 /* ===== 核心「为什么重要」高亮条 & 侦探室物证轻徽章（两种视图共用，只因 itemHTML 共用） ===== */
@@ -653,11 +671,12 @@ nav.side .modbtn>span:last-child{margin-left:auto}
 .ac-ev{display:inline-block;margin-right:7px;padding:0 6px;border-radius:4px;background:var(--acc);color:var(--accink);font-size:11px;line-height:18px;font-weight:600;letter-spacing:0;vertical-align:1px;white-space:nowrap}
 @media(max-width:560px){.corebar{font-size:13px;padding:4px 8px}.ac-ev{font-size:10.5px;line-height:17px;padding:0 5px;margin-right:6px}}
 
-/* ===== ★ 核心精选（#/core）：修法核心 / 侦探室物证 简报视图 ===== */
-/* 顶栏：左标题 + 右极简线框打印按钮 */
-.core-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 4px}
-.core-top h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:0}
-.core-printbtn{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 12px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);font-size:13px;line-height:1.2;white-space:nowrap}
+/* ===== ★ 核心精选（#/core）：修法核心 / 侦探室物证 极简简报视图 ===== */
+/* 顶栏：左标题 + 浅灰副标题，右极简线框打印按钮 */
+.core-top{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 0 4px}
+.core-ttl h1{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:0}
+.core-sub{margin:5px 0 0;font-size:13px;line-height:1.5;color:var(--mut);opacity:.82}
+.core-printbtn{flex:none;display:inline-flex;align-items:center;gap:5px;min-height:34px;padding:5px 12px;margin-top:2px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink);font-size:13px;line-height:1.2;white-space:nowrap}
 .core-printbtn:hover{border-color:var(--mut);background:var(--soft)}
 /* 双 Tab：简洁下划线样式，不用厚重色块 */
 .core-tabs{display:flex;align-items:flex-end;gap:20px;margin:10px 0 0;border-bottom:1px solid var(--line)}
@@ -665,38 +684,70 @@ nav.side .modbtn>span:last-child{margin-left:auto}
 .core-tabs button:hover{color:var(--ink)}
 .core-tabs button[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--acc)}
 /* 章节锚点：单行浅灰小胶囊，横向可滑 */
-.core-anchors{display:flex;flex-wrap:nowrap;gap:6px;overflow-x:auto;margin:10px 0 2px;padding:1px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.core-anchors{display:flex;flex-wrap:nowrap;align-items:center;gap:6px;overflow-x:auto;margin:10px 0 2px;padding:1px 0 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .core-anchors::-webkit-scrollbar{display:none}
 .core-anchors:empty{display:none}
 .core-anchors button{flex:none;border:1px solid var(--line);background:var(--soft);color:var(--mut);border-radius:999px;padding:3px 10px;min-height:28px;font-size:12px;line-height:1.35;white-space:nowrap}
 .core-anchors button:hover{color:var(--ink);border-color:var(--mut)}
 .core-anchors button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-/* 章节与卡片 */
-.core-sec{margin-top:16px;scroll-margin-top:64px}
-.core-sec-h{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:15.5px;font-weight:700;line-height:1.4;color:var(--ink)}
+.core-anchors .ca-dot{flex:none;color:var(--mut);opacity:.55;font-size:12px;line-height:1;user-select:none}
+/* 章节标题 */
+.core-sec{margin-top:18px;scroll-margin-top:64px}
+.core-sec-h{display:flex;align-items:baseline;gap:8px;margin:0 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:15.5px;font-weight:700;line-height:1.4;color:var(--ink)}
 .core-cnt{margin-left:auto;font-size:12px;font-weight:400;color:var(--mut);white-space:nowrap}
-/* 默认紧凑：编号+地区、标题、核心理由高亮条、一句话摘要；展开才显示底栏与正文 */
+/* 简报列表：白底纸面 + 极细分割线，hover 浅暖灰；去掉厚卡片顶边、圆角边框和回形针 */
+.core-page .core-sec .list{display:block;gap:0;background:light-dark(#fff,var(--card));border:1px solid light-dark(#eceef0,var(--line));border-radius:10px;padding:0 14px}
+.core-page .item.ac{margin:0 -14px;padding:11px 16px 12px;background:transparent;border:0;border-bottom:1px solid light-dark(#eceef0,var(--line));border-radius:0;box-shadow:none}
+.core-page .item.ac:first-child{border-radius:9px 9px 0 0}
+.core-page .item.ac:last-child{border-bottom:0;border-radius:0 0 9px 9px}
+.core-page .item.ac:only-child{border-radius:9px}
+@media(hover:hover){.core-page .item.ac:hover{background:light-dark(#faf8f5,var(--soft));border-color:light-dark(#eceef0,var(--line));box-shadow:none}}
+.core-page .item.ac.open{background:light-dark(#fbfaf8,var(--soft))}
+/* 第 1 行：等宽浅灰编号 + 地区/原栏目小字 + 轻量物证标 */
+.core-page .ac-tab{position:static;display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;max-width:none;height:auto;margin:0 0 3px;padding:0;background:none;color:var(--mut);border-radius:0;font-size:12px;line-height:1.5;letter-spacing:0;white-space:normal;overflow:visible;z-index:auto}
+.core-page .ac-tab .cr-no{font:600 12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:light-dark(#8d9298,var(--mut));letter-spacing:.02em}
+.core-page .ac-tab .cr-meta{color:var(--mut);font-size:12px}
+.core-page .ac-ev{display:inline-block;margin:0;padding:0 6px;border-radius:4px;background:light-dark(#f4f5f6,var(--soft));border:1px solid light-dark(#e7e9ec,var(--line));color:var(--mut);font-size:11px;line-height:17px;font-weight:500;letter-spacing:0;vertical-align:0;white-space:nowrap}
+/* 第 2 行：标题 */
+.core-page .ihead.ac-hd{padding:0!important}
+.core-page .ac-r1{padding-right:0;gap:8px}
+.core-page .ac-r1 .ttl{font-size:16.5px;font-weight:700;line-height:1.45;color:var(--ink)}
+.core-page .ac-clip,.core-page .ac-dl{display:none!important}
+/* 第 3 行：克制的 ★ 核心理由 高亮条（极浅暖红底 + 2.5px 竖线 + 紧凑内边距） */
+.core-page .corebar{margin:7px 0 5px;padding:5px 10px 5px 9px;border-left:2.5px solid var(--acc);border-radius:0 4px 4px 0;background:light-dark(#FEF6F5,color-mix(in srgb,var(--acc) 14%,var(--card)));color:var(--ink);font-size:13px;line-height:1.55}
+.core-page .corebar b{color:var(--acc);font-weight:700;margin-right:2px}
+/* 第 4 行：浅灰客观事实摘要，最多两行截断；展开后显示全文 */
+.core-page .ac-hd .sum{margin:0;color:var(--mut);font-size:13.5px;line-height:1.6;opacity:.92;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.core-page .item.ac.open .sum{display:block;overflow:visible;-webkit-line-clamp:unset}
+/* 展开后的详情：沿用原 ibody；底部操作栏仅在展开时出现 */
 .core-page .item.ac:not(.open) .ac-ft,.core-page .item.ac:not(.open) .ac-dl{display:none}
-.core-page .item.ac.hasdl:not(.open){margin-bottom:0}
+.core-page .item.ac.open .ac-ft{margin-top:10px}
+.core-page .item.ac .ibody{border-top:1px solid light-dark(#eceef0,var(--line));background:transparent;padding:12px 0 2px;margin-top:10px}
+.core-page .item.ac.hasdl .ibody{padding-bottom:2px}
 /* 打印时自动显示的简报标题（屏幕上不显示） */
 .core-print-hd{display:none}
 @media(max-width:560px){
-  .core-top h1{font-size:23px}
+  .core-top{gap:8px}
+  .core-ttl h1{font-size:23px}
+  .core-sub{font-size:12px}
   .core-printbtn{min-height:32px;padding:4px 10px;font-size:12.5px}
   .core-tabs{gap:16px}
   .core-tabs button{font-size:14.5px}
   .core-sec{margin-top:14px}
   .core-sec-h{font-size:15px}
+  .core-page .core-sec .list{padding:0 12px}
+  .core-page .item.ac{margin:0 -12px;padding:10px 12px 11px}
+  .core-page .ac-r1 .ttl{font-size:16px}
 }
 
-/* ===== 打印 / 导出 PDF 简报：干净白底黑字，隐藏界面壳子 ===== */
+/* ===== 打印 / 导出 PDF 简报：白底黑字，隐藏侧栏、搜索栏、Tab 与锚点栏 ===== */
 @media print{
   @page{size:A4;margin:14mm 12mm}
   html,body{background:#fff!important}
   html{color-scheme:light!important}
   body{color:#000!important;font-size:10.5pt;line-height:1.55;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .app{display:block!important}
-  nav.side,header.bar,#tabbar,#fabg,#fab,#fab2,#hlBtn,#backBtn,.toast,.scrim,.sheet,.core-top,.core-tabs,.core-anchors,#qbar{display:none!important}
+  nav.side,header.bar,#tabbar,#fabg,#fab,#fab2,#hlBtn,#backBtn,.toast,.scrim,.sheet,.core-top,.core-tabs,.core-anchors,#qbar,.fpchips,.fpop,.tools,.selbar{display:none!important}
   main{padding:0!important;margin:0!important;max-width:none!important}
   .core-print-hd{display:block!important;margin:0 0 12px;padding:0 0 10px;border-bottom:2px solid #000}
   .core-print-hd .core-ph-k{font-size:9pt;letter-spacing:.14em;color:#333;margin-bottom:4px}
@@ -706,19 +757,23 @@ nav.side .modbtn>span:last-child{margin-left:auto}
   .core-sec{margin-top:14px;scroll-margin-top:0}
   .core-sec-h{font-size:12pt;color:#000!important;border-bottom:1px solid #000!important;margin:0 0 8px;padding-bottom:4px;break-after:avoid;page-break-after:avoid}
   .core-cnt{color:#333!important}
-  .core-page .list{gap:8px!important}
-  .core-page .item.ac{break-inside:avoid;page-break-inside:avoid;background:#fff!important;border:1px solid #888!important;border-top:2px solid #000!important;border-radius:0!important;box-shadow:none!important;margin-top:0!important;margin-bottom:0!important;overflow:visible!important}
+  .core-page .core-sec .list{display:block!important;background:#fff!important;border:0!important;border-radius:0!important;padding:0!important}
+  .core-page .item.ac{background:#fff!important;border:0!important;border-bottom:1px solid #ccc!important;border-radius:0!important;margin:0!important;padding:7px 0!important;box-shadow:none!important;break-inside:avoid;page-break-inside:avoid}
+  .core-page .item.ac:last-child{border-bottom:0!important}
+  .core-page .item.ac.open{background:#fff!important}
   .core-page .item.ac .ibody{break-inside:avoid;page-break-inside:avoid}
-  .core-page .ac-tab{position:static!important;display:inline-block!important;height:auto!important;max-width:none!important;overflow:visible!important;background:#000!important;color:#fff!important;border-radius:0!important;font-size:8.5pt!important;line-height:1.5!important;padding:1px 8px!important;letter-spacing:.04em!important}
-  .core-page .ihead.ac-hd{padding:8px 12px 10px!important}
+  .core-page .ac-tab{position:static!important;display:block!important;height:auto!important;max-width:none!important;overflow:visible!important;background:none!important;color:#000!important;border-radius:0!important;font-size:8.5pt!important;line-height:1.5!important;padding:0!important;margin:0 0 2px!important;letter-spacing:0!important;white-space:normal!important}
+  .core-page .ac-tab .cr-no{color:#000!important;font-size:8.5pt!important}
+  .core-page .ac-tab .cr-meta{color:#333!important;font-size:8.5pt!important}
+  .core-page .ac-ev{background:#fff!important;color:#000!important;border:1px solid #000!important}
+  .core-page .ihead.ac-hd{padding:0!important}
   .core-page .ac-r1{padding-right:0!important}
   .core-page .ac-hd .ttl{color:#000!important;font-size:12pt!important;line-height:1.4!important}
-  .core-page .ac-hd .sum{color:#000!important;font-size:10pt!important;margin-top:4px!important;opacity:1!important}
-  .core-page .corebar{background:#f1f1f1!important;color:#000!important;border-left:3px solid #000!important;border-radius:0!important;font-size:10pt!important;line-height:1.55!important;padding:5px 8px!important;margin:5px 0 3px!important}
+  .core-page .ac-hd .sum{color:#000!important;font-size:10pt!important;margin-top:4px!important;opacity:1!important;display:block!important;overflow:visible!important;-webkit-line-clamp:unset!important}
+  .core-page .corebar{background:#f4f4f4!important;color:#000!important;border-left:2.5px solid #000!important;border-radius:0!important;font-size:10pt!important;line-height:1.55!important;padding:4px 8px!important;margin:4px 0 2px!important}
   .core-page .corebar b{color:#000!important}
-  .core-page .ac-ev{background:#000!important;color:#fff!important}
   .core-page .ac-ft,.core-page .ac-clip,.core-page .ac-dl,.core-page .imenu,.core-page .ac-more,.core-page .exp,.core-page .hlbar,.core-page .cin,.core-page .fbtns,.core-page .ibody .btn,.core-page .ibody .exp{display:none!important}
-  .core-page .ibody{border-top:1px solid #999!important;padding:8px 12px 10px!important;gap:8px!important}
+  .core-page .ibody{border-top:1px solid #999!important;padding:6px 0 2px!important;gap:8px!important;background:transparent!important}
   .core-page .ibody .txt,.core-page .ibody dl,.core-page .ibody .note{font-size:9.5pt!important}
   .core-page .note{background:#f5f5f5!important;color:#000!important}
   .core-page .empty{color:#000!important;border-color:#999!important;background:#fff!important}
@@ -1066,14 +1121,19 @@ function itemHTML(it){
   const menu=[`<button type="button" data-tog="${it.id}">${o?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',it.id>0?`<button type="button" data-link="${it.id}">复制网址</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${ADMIN.includes(S.me)&&it.id>0?`<button type="button" data-mv="${it.id}">移到别的栏目</button>`:''}${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
   const nf=it.files.length;
   const xref=SEC[S.page]&&S.page!==it.sec&&!isWaterSite(it);
-  /* 核心精选简报页：顶部标签改成「编号 · 地区」，其余卡片逻辑完全复用 */
+  /* 核心精选简报页：第一行改成「等宽编号 + 地区/原栏目小字 + 物证小标」，其余卡片逻辑完全复用 */
   const corePageTab=S.page==='core';
   const coreReg=corePageTab?String(plc(it)||(it.ex&&it.ex.region)||'').trim():'';
-  const tabTxt=corePageTab?`${no}${coreReg?' · '+esc(coreReg):''}`:`${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}`;
-  return `<article class="item ac${nf?' hasdl':''}${o?' open':''}" data-id="${it.id}"><div class="ac-tab">${typeof evBadgeHTML==='function'?evBadgeHTML(it):''}${tabTxt}</div><div class="ihead ac-hd">
+  const evb=typeof evBadgeHTML==='function'?evBadgeHTML(it,corePageTab):'';
+  const coreMeta=[coreReg,s.n].filter(Boolean).join(' · ');
+  const tabTxt=corePageTab?`<span class="cr-no">${no}</span>${coreMeta?`<span class="cr-meta">${esc(coreMeta)}</span>`:''}${evb}`:`${evb}${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}`;
+  /* 已显示 ★ 核心理由 红条的条目：摘要只留第一个 —— 之前的客观事实，避免和红条重复；普通条目保持完整摘要 */
+  const cbar=typeof coreBarHTML==='function'?coreBarHTML(it):'';
+  const sumCut=s=>{const k=s.indexOf('——');return k>0?s.slice(0,k).replace(/[\s，,；;：:]+$/,''):s};
+  return `<article class="item ac${nf?' hasdl':''}${o?' open':''}" data-id="${it.id}"><div class="ac-tab">${tabTxt}</div><div class="ihead ac-hd">
   <div class="ac-r1"><button class="ttl" data-tog="${it.id}" aria-expanded="${!!o}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>${days?`<span class="ac-stamp">${days}</span>`:''}${member()?`<button class="ac-clip${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'别上回形针＝收藏'}" aria-label="收藏"><svg viewBox="0 0 26 52" aria-hidden="true"><path d="M9 40V12a5 5 0 0 1 10 0v26a8 8 0 0 1-16 0V16"/></svg></button>`:''}</div>
-  ${typeof coreBarHTML==='function'?coreBarHTML(it):''}
-  ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(sumOf(it))}</div>`:'')}
+  ${cbar}
+  ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',cbar?sumCut(it.sum):it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(cbar?sumCut(sumOf(it)):sumOf(it))}</div>`:'')}
   <div class="ac-ft">${tagsHTML(it,s)}<span class="ac-sp"></span><span class="ac-meta">${meta}</span>${menu?`<details class="imenu"><summary class="ac-more" title="更多" aria-label="更多操作">···</summary><div class="imenu-pop">${menu}</div></details>`:''}</div></div>
   ${nf?`<button class="ac-dl" data-vw="${it.id}:0" title="${nf===1?'打开 '+esc(it.files[0].name):'打开附件（'+nf+' 个），也能下载'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>附件${nf>1?' ×'+nf:''}</button>`:''}
   ${o?`<div class="ibody">
@@ -1094,21 +1154,10 @@ function itemHTML(it){
   </div>`:''}</article>`;
 }
 
+/* 筛选面板已改为工具栏「筛选 ▾」按钮 + 浮层（见 28-筛选浮层.js）；
+   这里原位只输出工具栏下方的「已选条件」胶囊条，调用点不变。 */
 function filtersHTML(sec){
-  const n=(S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+S.mem.length+S.act.length+fxCount();
-  const moreN=(S.from?1:0)+(S.to?1:0)+S.mem.length+S.act.length;
-  const tp=SEC[sec].b===0;
-  return `<details class="fold" id="fold" ${n||S.fopen?'open':''}><summary>筛选：${tp?'主题、':''}案件、标签、地点、日期、成员、动作${n?`（已选 ${n} 项）`:''}</summary>
-  <div class="fxbody">
-  ${tp?`<div class="small" style="margin-bottom:4px">主题</div><div class="chips" style="margin-bottom:8px">${['',...TOPICS].map(t=>`<button data-topic="${t}" aria-pressed="${S.topic===t}">${t||'全部主题'}</button>`).join('')}</div>`:''}
-  ${fxRows(sec)}
-  <details class="fxmore" id="fmore" ${S.fmore?'open':''}><summary>更多筛选（日期 / 成员 / 动作）${moreN?`<span class="fdot" title="已选 ${moreN} 项">${moreN}</span>`:''} <span class="far">▾</span></summary>
-    <div class="fgrid"><label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
-    <div class="fxmore-h"><span class="small">成员</span><span class="fq" title="点一下只看：只显示他们添加、修改或留言过的条目；再点一下排除；第三下取消" aria-label="点一下只看：只显示他们添加、修改或留言过的条目；再点一下排除；第三下取消">?</span></div><div class="chips">${Object.keys(S.people).map(k=>{const x=fxOf('mem',k)<0;return `<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}" class="${x?'fxno':''}">${S.mem.includes(k)?'✓ ':x?'✕ ':''}${dot(k)}${esc(nm(k))}</button>`}).join('')}</div>
-    <div class="small" style="margin:8px 0 4px">只看这些动作（可多选）</div><div class="chips">${Object.entries(ACT).filter(([k])=>k!=='del').map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}</div>
-  </details>
-  ${n?`<div class="fxclear"><button type="button" class="exp" data-clear="1">清除筛选</button></div>`:''}
-  </div></details>`;
+  return typeof fpChipsBar==='function'?fpChipsBar(sec):'';
 }
 
 const citeOf=it=>{const st=(it.ex.statute||'').trim(),ar=(it.ex.article||'').trim(),body=(it.body||'').replace(/\s+/g,' ').trim();const q=body.length>300?body.slice(0,300)+'……':body;return (st?`《${st.replace(/^《|》$/g,'')}》`:`《${it.title}》`)+(ar?ar:'')+(q?`：「${q}」`:'')};
@@ -1236,10 +1285,13 @@ function secPage(sec){
   ${sec==='calendar'?extra:''}
   <div class="tools"><input class="grow" type="search" id="pq" placeholder="在「${s.n}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">${sec==='calendar'?'按日期（从近到远）':'最新发布'}</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
+  <button type="button" class="mtog" data-mcore="1" aria-pressed="${!!S.mcore}">只看核心 <span class="small">${coreN}</span></button>
+  <button type="button" class="mtog" data-m3d="1" aria-pressed="${!!S.m3d}">侦探室物证 <span class="small">${d3N}</span></button>
+  ${typeof filterTriggerHTML==='function'?filterTriggerHTML(sec):''}
 </div>
   ${filtersHTML(sec)}${sec==='calendar'?'':extra}
   ${sec==='timeline'&&S.stF?`<div class="stfbar" id="stHit"><span>只看${ST_N[S.stF.by]||''}「${esc(S.stF.k)}」的放生记录</span><button type="button" class="btn ghost" data-stfx="1">清除</button></div>`:''}
-  <div class="selbar"><span>${list.length} 条</span><span class="qtogs"><button type="button" class="mtog" data-mcore="1" aria-pressed="${!!S.mcore}">只看核心 <span class="small">${coreN}</span></button><button type="button" class="mtog" data-m3d="1" aria-pressed="${!!S.m3d}">侦探室物证 <span class="small">${d3N}</span></button></span>${member()?`<button class="btn lineb" type="button" data-msel="1" title="手机上长按卡片标题也能进入多选">${S.selMode?'多选中':'多选'}</button>`:''}<button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
+  <div class="selbar"><span>${list.length} 条</span>${member()?`<button class="btn lineb" type="button" data-msel="1" title="手机上长按卡片标题也能进入多选">${S.selMode?'多选中':'多选'}</button>`:''}<button class="btn lineb" id="expBtn">导出</button><button class="btn lineb" data-p="report">生成报告</button></div>
   <div class="list">${(sec==='files'&&list.length?folderTree(list):list.map(itemHTML).join(''))||'<div class="empty"><b>查无此鸟。</b><br>没有符合条件的内容，换个筛选条件再审一次？</div>'}</div>`;
 }
 
@@ -1440,7 +1492,7 @@ const go=p=>{
   /* 6 大板块视图下点到了某个原栏目的快捷入口（如置顶栏目 / 放生日历），直接打开它所在的板块；板块 6 的工具子栏目自动落到对应子 Tab */
   let _sub='';
   if(VIEWMODE==='mod'&&SEC[p]&&typeof MOD_SEC2MOD!=='undefined'&&MOD_SEC2MOD[p]){const m=MOD_SEC2MOD[p];if(m===6&&['contacts','calendar','species'].includes(p))_sub=p;if('mod'+m!==S.page)toast('6 大板块视图：已打开「'+MODS[m-1].n+'」板块');p='mod'+m}
-  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}if(p==='core')S.coreTab='core'}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.fpop=false;S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}if(p==='core')S.coreTab='core'}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
@@ -2927,7 +2979,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 07:27（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-02 07:49（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -5234,12 +5286,8 @@ function modPage(m){
   <div class="tools modtools"><input class="grow" type="search" id="pq" placeholder="在「${esc(md.n)}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">最新发布</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
   ${btnTog('data-mcore',!!S.mcore,'只看核心',coreN)}${btnTog('data-m3d',!!S.m3d,'侦探室物证',d3N)}
-  <button type="button" class="mtog mfbtn" data-mfilter="1" aria-expanded="${!!S.mfOpen}" aria-controls="modfilters">筛选 ▾${fCount?` <span class="mfdot" aria-label="已选 ${fCount} 项">${fCount}</span>`:''}</button></div>
-  ${S.mfOpen?`<div class="modfilters" id="modfilters">
-    <div class="mfrow"><span class="small mf-l">空间范围</span><div class="chips">${MOD_SPACES.map(([k,n])=>`<button type="button" data-msp="${k}" aria-pressed="${(S.msp||'')===k}">${n} <span class="small">${k?sp[k]:pool.length}</span></button>`).join('')}</div></div>
-    <div class="mfrow"><span class="small mf-l">放生场景</span><div class="chips">${MOD_SCENES.map(t=>`<button type="button" data-mscene="${esc(t)}" aria-pressed="${(S.mscene||[]).includes(t)}">${esc(t)} <span class="small">${scn[t]}</span></button>`).join('')}</div></div>
-    ${active?`<div class="mfrow mf-end"><button type="button" class="mfclear" data-mclear="1">清除筛选</button></div>`:''}
-  </div>`:''}
+  ${typeof filterTriggerHTML==='function'?filterTriggerHTML('mod'):''}</div>
+  ${typeof filterChipsHTML==='function'?filterChipsHTML('mod'):''}
   <div class="selbar"><span>${list.length} 条${active?'（已筛选）':''}${coreN&&!S.mcore?' · 带「核心」标签的已自动置顶':''}</span></div>
   ${list.length?`<div class="list">${list.map(itemHTML).join('')}</div>`:`<div class="empty"><b>${(S.mcore&&!coreN)?'「核心」标签还没有条目。':'没有符合条件的条目。'}</b><br>${active?'换个筛选条件，或者点上方的「清除筛选」再看看。':'这个板块还没有资料。'}</div>`}`;
 }
@@ -5323,23 +5371,23 @@ const coreReasonOf=i=>i&&CORE_REASONS['No.'+String(i.id).padStart(4,'0')]||'';
 /* 标题正下方、摘要上方的醒目标识：只对「带核心标签且写了理由」的条目显示 */
 const coreBarHTML=i=>hasTagOf(i,CORE_TAG)&&coreReasonOf(i)?`<div class="corebar"><b>★ 核心理由：</b>${esc(coreReasonOf(i))}</div>`:'';
 /* 顶部黑条里的轻量小徽章 */
-const evBadgeHTML=i=>hasTagOf(i,EVID_TAG)?'<span class="ac-ev" title="已打标：侦探室物证">🔍 侦探室物证</span>':'';
+const evBadgeHTML=(i,short)=>hasTagOf(i,EVID_TAG)?`<span class="ac-ev" title="已打标：侦探室物证">🔍 ${short?'物证':'侦探室物证'}</span>`:'';
 /* ===== ★ 核心精选（#/core）：修法谈判与 3D 侦探室的专属简报视图 =====
    只读展示层：不改数据库结构、不改 14 个栏目字段/标签、不改导入导出逻辑。
    分组按编号静态映射；未在分组表里、但带「核心」/「侦探室物证」标签的新增条目自动归入末尾「其他精选」。
    卡片直接复用现有 itemHTML（展开详情逻辑不变），默认紧凑展示编号+地区、标题、★ 核心理由、一句话摘要。 */
 const CORE_GROUPS=[
- {key:'c1',label:'01 法律骨架与现成先例',ids:['No.0154','No.0153','No.0155','No.0370','No.0161','No.0162','No.0906','No.0164','No.0339','No.0352','No.0961','No.0168','No.0469','No.0607','No.0375','No.0976','No.0450','No.0444','No.0472','No.0465','No.0558']},
+ {key:'c1',label:'01 法律骨架与先例',ids:['No.0154','No.0153','No.0155','No.0370','No.0161','No.0162','No.0906','No.0164','No.0339','No.0352','No.0961','No.0168','No.0469','No.0607','No.0375','No.0976','No.0450','No.0444','No.0472','No.0465','No.0558']},
  {key:'c2',label:'02 精准法条缺口',ids:['No.0965','No.0994','No.0170','No.0172','No.0176','No.0984','No.0985','No.0989','No.0998']},
  {key:'c3',label:'03 市政成本、公卫与判例',ids:['No.0354','No.0826','No.0787','No.0774','No.0794','No.0795','No.0790','No.0177','No.0452','No.0574','No.0374']},
- {key:'c4',label:'04 上游源头与平台治理',ids:['No.0496','No.0950','No.1075','No.1076']},
+ {key:'c4',label:'04 上游与平台治理',ids:['No.0496','No.0950','No.1075','No.1076']},
  {key:'c5',label:'05 宗教共识与护生转型',ids:['No.0166','No.0898','No.0057','No.0007','No.0046','No.0187','No.0189','No.0466','No.0592']}
 ];
 const EVID_GROUPS=[
- {key:'e1',label:'第一关 · 上游黑产与诱因',ids:['No.0755','No.1049','No.0377','No.0585','No.0761','No.1051']},
- {key:'e2',label:'第二关 · 放生现场目击',ids:['No.0053','No.0054','No.0364','No.0457','No.0747','No.0714']},
- {key:'e3',label:'第三关 · 真实伤害与城市代价',ids:['No.0002','No.0014','No.0441','No.0794','No.0354','No.0787','No.0416','No.0421','No.0498','No.0708']},
- {key:'e4',label:'第四关 · 破案后的科学护生出口',ids:['No.0105','No.0189','No.0466','No.0739']}
+ {key:'e1',label:'第一关 · 上游黑产',ids:['No.0755','No.1049','No.0377','No.0585','No.0761','No.1051']},
+ {key:'e2',label:'第二关 · 放生现场',ids:['No.0053','No.0054','No.0364','No.0457','No.0747','No.0714']},
+ {key:'e3',label:'第三关 · 真实伤害与代价',ids:['No.0002','No.0014','No.0441','No.0794','No.0354','No.0787','No.0416','No.0421','No.0498','No.0708']},
+ {key:'e4',label:'第四关 · 科学护生出口',ids:['No.0105','No.0189','No.0466','No.0739']}
 ];
 /* No.xxxx 的编号就是卡片左上角的数字，和内部 id 一一对应 */
 const coreIdOf=no=>{const m=/^No\.(\d+)$/.exec(String(no||'').trim());return m?parseInt(m[1],10):NaN};
@@ -5371,14 +5419,14 @@ function corePage(){
   const tab=S.coreTab,c=coreTabGroups('core'),e=coreTabGroups('ev'),cur=tab==='ev'?e:c;
   const title=coreReportTitle(tab);
   const sub=tab==='ev'?`侦探室物证 · 4 关破案动线 · 共 ${cur.total} 条`:`修法核心 · 5 个谈判章节 · 共 ${cur.total} 条`;
-  const anchors=cur.groups.map(g=>`<button type="button" data-core-jump="${g.key}">${esc(g.label)}</button>`).join('');
+  const anchors=cur.groups.map(g=>`<button type="button" data-core-jump="${g.key}">${esc(g.label)}</button>`).join('<span class="ca-dot" aria-hidden="true">·</span>');
   const body=cur.groups.length?cur.groups.map(g=>`<section class="core-sec" id="core-sec-${g.key}">
   <h2 class="core-sec-h">${esc(g.label)}<span class="core-cnt">${g.items.length} 条</span></h2>
   <div class="list">${g.items.map(itemHTML).join('')}</div>
 </section>`).join(''):`<div class="empty"><b>还没有带「${esc(tab==='ev'?EVID_TAG:CORE_TAG)}」标签的条目。</b><br>打上标签后，这里会自动出现。</div>`;
   return `<div class="core-page" data-core-view="${tab}">
   <div class="core-print-hd"><div class="core-ph-k">小鸟重案组 · 上海放生调查</div><h1>${esc(title)}</h1><div class="core-ph-m">${esc(sub)}</div></div>
-  <div class="core-top"><h1>★ 核心精选</h1><button type="button" class="core-printbtn" data-core-print="1" title="调用系统打印，可另存为 PDF 简报">打印 / 导出简报</button></div>
+  <div class="core-top"><div class="core-ttl"><h1>★ 核心精选</h1><p class="core-sub">修法谈判弹药库与 3D 侦探室核心物证</p></div><button type="button" class="core-printbtn" data-core-print="1" title="调用系统打印，可另存为 PDF 简报">打印 / 导出简报</button></div>
   <div class="core-tabs" role="tablist" aria-label="核心精选分类">
     <button type="button" role="tab" aria-selected="${tab==='core'}" data-core-tab="core">修法核心 (${c.total})</button>
     <button type="button" role="tab" aria-selected="${tab==='ev'}" data-core-tab="ev">侦探室物证 (${e.total})</button>
@@ -5405,6 +5453,175 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
     document.querySelectorAll('.core-anchors [data-core-jump]').forEach(b=>{if(b.dataset.coreJump===k)b.setAttribute('aria-current','true');else b.removeAttribute('aria-current')});
     if(el)el.scrollIntoView({behavior:'smooth',block:'start'});return}
 },true);
+/* 简报行：点击整行（避开按钮/链接/已展开详情/正在选字）等同于点标题，展开或收起完整详情 */
+if(typeof document!=='undefined')document.addEventListener('click',e=>{
+  if(!S||S.page!=='core')return;
+  const row=e.target.closest&&e.target.closest('.core-page .item.ac');if(!row)return;
+  if(e.target.closest('button,a,input,select,textarea,summary,label,details,mark,.ibody,.ac-ft,.ac-dl'))return;
+  const sel=typeof getSelection==='function'?String(getSelection()):'';if(sel)return;
+  const id=+row.dataset.id;if(!id)return;
+  S.open[id]=!S.open[id];render();
+});
+/* ===== 全站筛选浮层（Popover）：工具栏「筛选 ▾」按钮 + 浮层 + 已选条件胶囊条 =====
+   只改展示层交互：沿用原有筛选状态（S.topic/S.place/S.fx/S.from/S.to/S.mem/S.act/S.msp/S.mscene）
+   与过滤函数 filtered()/modList()，不改栏目字段、路由、数据库、导入导出。
+   浮层挂在 body 上，内容区 max-height:62vh 内部滚动；点击外部或 Esc 收起。 */
+
+/* 当前页面是否有筛选（栏目页或 6 大板块页） */
+function fpCtx(){
+  if(!S||!S.page)return null;
+  if(/^mod[1-6]$/.test(S.page))return {key:'mod',m:+S.page.slice(3)};
+  if(typeof SEC!=='undefined'&&SEC[S.page])return {key:S.page};
+  return null;
+}
+/* 已选筛选条件数量（用于按钮角标与高亮） */
+function fpCount(key){
+  if(key==='mod')return (S.msp?1:0)+((S.mscene||[]).length);
+  return (S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+((S.mem||[]).length)+((S.act||[]).length)+(typeof fxCount==='function'?fxCount():0);
+}
+/* 工具栏里的「筛选 ▾」按钮 */
+function filterTriggerHTML(key){
+  const n=fpCount(key);
+  return `<button type="button" class="mtog mfbtn fpopbtn${n?' on':''}" data-fpop="1" aria-expanded="${!!S.fpop}" aria-haspopup="dialog" aria-controls="fpop"${n?` title="已选 ${n} 项筛选条件"`:''}>筛选${n?` · ${n}`:''} ▾</button>`;
+}
+/* —— 已选条件胶囊：单个移除 / 清空全部 —— */
+function fpChipsList(key){
+  const out=[],add=(label,attrs)=>out.push({label,attrs});
+  if(key==='mod'){
+    if(S.msp){const sp=MOD_SPACES.find(([k])=>k===S.msp);add(`范围: ${sp?sp[1]:S.msp}`,`data-chip="msp"`)}
+    (S.mscene||[]).forEach(t=>add(`场景: ${t}`,`data-chip="mscene" data-v="${esc(t)}"`));
+    return out;
+  }
+  if(S.topic)add(`主题: ${S.topic}`,`data-chip="topic"`);
+  if(S.from)add(`日期从: ${S.from}`,`data-chip="from"`);
+  if(S.to)add(`日期到: ${S.to}`,`data-chip="to"`);
+  if(S.place)add(`地点: ${placeLabel(S.place,[])}`,`data-chip="place"`);
+  const F=S.fx||{};
+  const regSel=Object.keys(F.tag||{}).filter(t=>F.tag[t]>0&&typeof tagBase==='function'&&tagBase(t)==='地域');
+  Object.keys(F.tag||{}).forEach(t=>{const v=F.tag[t];if(!v)return;add(v>0?`标记: ${t}`:`排除标记: ${t}`,`data-chip="fx" data-k="tag" data-v="${esc(t)}"`)});
+  Object.keys(F.place||{}).forEach(p=>{const v=F.place[p];if(!v)return;const lb=placeLabel(p,regSel);add(v>0?`地点: ${lb}`:`排除地点: ${lb}`,`data-chip="fx" data-k="place" data-v="${esc(p)}"`)});
+  Object.keys(F.case||{}).forEach(id=>{const v=F.case[id];if(!v)return;const c=(S.cases||[]).find(x=>String(x.id)===String(id));const n=c?c.n:id;add(v>0?`案件: ${n}`:`排除案件: ${n}`,`data-chip="fx" data-k="case" data-v="${esc(id)}"`)});
+  (S.mem||[]).forEach(k=>add(`成员: ${nm(k)}`,`data-chip="mem" data-v="${esc(k)}"`));
+  Object.keys(F.mem||{}).forEach(k=>{if(F.mem[k]>=0)return;add(`排除成员: ${nm(k)}`,`data-chip="fx" data-k="mem" data-v="${esc(k)}"`)});
+  (S.act||[]).forEach(k=>add(`动作: ${ACT[k]||k}`,`data-chip="act" data-v="${esc(k)}"`));
+  return out;
+}
+function fpChipsBar(key){
+  const list=fpChipsList(key);
+  if(!list.length)return '';
+  return `<div class="fpchips" id="fpchips" aria-label="已选筛选条件"><span class="fpchips-l">已选</span>${list.map(c=>`<button type="button" class="fpchip" ${c.attrs} title="点一下移除这个条件" aria-label="移除 ${esc(c.label)}">${esc(c.label)} <span class="x" aria-hidden="true">×</span></button>`).join('')}<button type="button" class="fpchip-clear" data-fpclear="1">清空全部</button></div>`;
+}
+function filterChipsHTML(key){return fpChipsBar(key)}
+
+/* —— 浮层内容 —— */
+function fpSectionInner(sec){
+  const tp=SEC[sec].b===0;
+  return `${tp?`<div class="fp-h">主题</div><div class="chips">${['',...TOPICS].map(t=>`<button type="button" data-topic="${esc(t)}" aria-pressed="${S.topic===t}">${esc(t||'全部主题')}</button>`).join('')}</div>`:''}
+  <div class="fp-fx">${fxRows(sec)}</div>
+  <div class="fp-more">
+    <div class="fp-h">日期</div>
+    <div class="fgrid fp-dates"><label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
+    <div class="fp-h fp-h-row"><span>成员</span><span class="fq" title="点一下只看：只显示他们添加、修改或留言过的条目；再点一下排除；第三下取消" aria-label="点一下只看：只显示他们添加、修改或留言过的条目；再点一下排除；第三下取消">?</span></div>
+    <div class="chips">${Object.keys(S.people).map(k=>{const x=fxOf('mem',k)<0;return `<button type="button" data-mem="${k}" aria-pressed="${(S.mem||[]).includes(k)}" class="${x?'fxno':''}">${(S.mem||[]).includes(k)?'✓ ':x?'✕ ':''}${dot(k)}${esc(nm(k))}</button>`}).join('')}</div>
+    <div class="fp-h">动作（可多选）</div>
+    <div class="chips">${Object.entries(ACT).filter(([k])=>k!=='del').map(([k,v])=>`<button type="button" data-act="${k}" aria-pressed="${(S.act||[]).includes(k)}">${v}</button>`).join('')}</div>
+  </div>`;
+}
+function fpModInner(m){
+  const pool=modPool(m),sp={sh:0,cn:0,intl:0,none:0},scn={};
+  pool.forEach(i=>{const k=modSpaceOf(i)||'none';sp[k]++});
+  MOD_SCENES.forEach(t=>scn[t]=0);
+  pool.forEach(i=>modTags(i).forEach(t=>{if(t in scn)scn[t]++}));
+  return `<div class="fp-h">空间范围</div><div class="chips">${MOD_SPACES.map(([k,n])=>`<button type="button" data-msp="${k}" aria-pressed="${(S.msp||'')===k}">${n} <span class="small">${k?sp[k]:pool.length}</span></button>`).join('')}</div>
+  <div class="fp-h">放生场景（可多选）</div><div class="chips">${MOD_SCENES.map(t=>`<button type="button" data-mscene="${esc(t)}" aria-pressed="${(S.mscene||[]).includes(t)}">${esc(t)} <span class="small">${scn[t]}</span></button>`).join('')}</div>`;
+}
+/* —— 浮层同步：开/关、更新内容、保持内部滚动位置、重新定位 —— */
+function fpPlace(){
+  const el=document.getElementById('fpop'),btn=document.querySelector('[data-fpop]');
+  if(!el||el.hidden||!btn)return;
+  const r=btn.getBoundingClientRect(),bw=el.offsetWidth||Math.min(560,innerWidth-16),bh=el.offsetHeight||0;
+  const left=Math.max(8,Math.min(r.right-bw,innerWidth-bw-8));
+  let top=r.bottom+6;
+  if(bh&&top+bh>innerHeight-8)top=Math.max(8,innerHeight-bh-8);
+  el.style.left=Math.round(left)+'px';el.style.top=Math.round(top)+'px';
+}
+function fpopSync(){
+  if(typeof document==='undefined')return;
+  let el=document.getElementById('fpop');
+  const ctx=fpCtx(),btn=document.querySelector('[data-fpop]');
+  if(!S.fpop||!ctx||!btn){
+    if(S.fpop&&(!ctx||!btn))S.fpop=false;
+    if(el&&!el.hidden){el.hidden=true;el.innerHTML=''}
+    if(btn)btn.setAttribute('aria-expanded','false');
+    return;
+  }
+  if(!el){el=document.createElement('div');el.id='fpop';el.className='fpop';el.setAttribute('role','dialog');el.setAttribute('aria-label','筛选');document.body.appendChild(el)}
+  const oldBody=el.querySelector('.fpop-body'),sc=oldBody?oldBody.scrollTop:0;
+  const matched=ctx.key==='mod'?modList(ctx.m).length:filtered(ctx.key).length;
+  const inner=ctx.key==='mod'?fpModInner(ctx.m):fpSectionInner(ctx.key);
+  el.innerHTML=`<div class="fpop-body" id="fpopBody">${inner}</div><div class="fpop-ft"><button type="button" class="fpclear" data-fpclear="1">清空筛选</button><span class="fpop-n" id="fpopN">匹配 ${matched} 条</span><button type="button" class="fpdone" data-fpdone="1">完成</button></div>`;
+  el.hidden=false;
+  fpPlace();
+  const nb=el.querySelector('.fpop-body');
+  if(nb&&sc)nb.scrollTop=sc;
+  btn.setAttribute('aria-expanded','true');
+}
+if(typeof HOOK!=='undefined'&&HOOK.afterRender)HOOK.afterRender.push(fpopSync);
+
+/* —— 清空筛选：只清筛选条件，不动搜索框和工具栏的「只看核心/侦探室物证」 —— */
+function fpClearFilters(){
+  S.mem=[];S.act=[];S.stF=null;S.fx={};S.place='';S.from='';S.to='';S.topic='';S.msp='';S.mscene=[];S.fmore=false;
+}
+if(typeof document!=='undefined'){
+  document.addEventListener('click',e=>{
+    const t=e.target.closest&&e.target.closest('[data-fpop],[data-fpdone],[data-fpclear],[data-chip]');
+    if(!t)return;
+    if(t.dataset.fpop!==undefined){e.preventDefault();e.stopPropagation();S.fpop=!S.fpop;render();return}
+    if(t.dataset.fpdone!==undefined){e.preventDefault();e.stopPropagation();S.fpop=false;render();return}
+    if(t.dataset.fpclear!==undefined){e.preventDefault();e.stopPropagation();fpClearFilters();render();return}
+    if(t.dataset.chip!==undefined){
+      e.preventDefault();e.stopPropagation();
+      const k=t.dataset.chip,v=t.dataset.v;
+      if(k==='topic')S.topic='';
+      else if(k==='from')S.from='';
+      else if(k==='to')S.to='';
+      else if(k==='place')S.place='';
+      else if(k==='mem')S.mem=(S.mem||[]).filter(x=>x!==v);
+      else if(k==='act')S.act=(S.act||[]).filter(x=>x!==v);
+      else if(k==='fx'){const fk=t.dataset.k;if(S.fx&&S.fx[fk]){delete S.fx[fk][v];if(!Object.keys(S.fx[fk]).length)delete S.fx[fk]}if(fk==='place'&&S.place===v)S.place=''}
+      else if(k==='msp')S.msp='';
+      else if(k==='mscene')S.mscene=(S.mscene||[]).filter(x=>x!==v);
+      render();return;
+    }
+  },true);
+  /* 点击浮层外部收起 */
+  document.addEventListener('pointerdown',e=>{
+    if(!S.fpop)return;
+    const t=e.target;
+    if(t&&t.closest&&(t.closest('#fpop')||t.closest('[data-fpop]')))return;
+    S.fpop=false;fpopSync();
+  },true);
+  /* Esc 收起 */
+  if(typeof addEventListener==='function')addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&S.fpop){S.fpop=false;fpopSync();e.preventDefault();e.stopPropagation()}
+  },true);
+  /* 浏览器返回/前进或网址变化时收起，避免把上一页的浮层带过来 */
+  if(typeof addEventListener==='function'){
+    const fpClose=()=>{if(S.fpop){S.fpop=false;fpopSync()}};
+    addEventListener('popstate',fpClose);
+    addEventListener('hashchange',fpClose);
+  }
+  /* 页面滚动 / 窗口缩放时跟着按钮走（浮层内部滚动不算） */
+  if(typeof addEventListener==='function'){
+    addEventListener('scroll',e=>{
+      if(!S.fpop)return;
+      const el=document.getElementById('fpop');
+      if(el&&e.target&&e.target.nodeType===1&&el.contains(e.target))return;
+      fpPlace();
+    },true);
+    addEventListener('resize',()=>{if(S.fpop)fpPlace()});
+  }
+}
 
 boot();
 }

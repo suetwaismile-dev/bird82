@@ -65,4 +65,4 @@ const coreReasonOf=i=>i&&CORE_REASONS['No.'+String(i.id).padStart(4,'0')]||'';
 /* 标题正下方、摘要上方的醒目标识：只对「带核心标签且写了理由」的条目显示 */
 const coreBarHTML=i=>hasTagOf(i,CORE_TAG)&&coreReasonOf(i)?`<div class="corebar"><b>★ 核心理由：</b>${esc(coreReasonOf(i))}</div>`:'';
 /* 顶部黑条里的轻量小徽章 */
-const evBadgeHTML=i=>hasTagOf(i,EVID_TAG)?'<span class="ac-ev" title="已打标：侦探室物证">🔍 侦探室物证</span>':'';
+const evBadgeHTML=(i,short)=>hasTagOf(i,EVID_TAG)?`<span class="ac-ev" title="已打标：侦探室物证">🔍 ${short?'物证':'侦探室物证'}</span>`:'';

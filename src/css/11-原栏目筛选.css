@@ -1,34 +1,52 @@
-/* ===== 原 14 栏目筛选面板瘦身（分层折叠 + 限高 + 精简提示） ===== */
-/* 展开后的筛选面板限高，下方始终能看到资料卡片 */
-#fold[open]{max-height:45vh;overflow-y:auto;overflow-x:hidden}
-#fold>summary{position:sticky;top:0;z-index:2;background:var(--card);margin:0 -14px;padding:10px 14px}
-#fold .fxbody{padding-bottom:2px}
-/* 收紧标签区行距和胶囊高度 */
-#fold .tgrp{margin:0 0 4px;grid-template-columns:5em minmax(0,1fr)}
-#fold .tgrp .tgl{padding-top:5px}
-#fold .subrows{gap:4px}
-#fold .chips{gap:5px}
-#fold .chips button{min-height:32px;padding:2px 10px;font-size:13px}
-#fold .chips button.exp{min-height:30px;padding:0 8px;font-size:12px}
-/* 二级折叠：更多筛选（日期 / 成员 / 动作） */
-.fxmore{border-top:1px dashed var(--line);margin-top:4px;padding-top:1px}
-.fxmore>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:4px;padding:8px 0;min-height:38px;font-size:13px;color:var(--mut)}
-.fxmore>summary::-webkit-details-marker{display:none}
-.fxmore>summary .far{display:inline-block;font-size:12px;transition:transform .15s}
-.fxmore[open]>summary .far{transform:rotate(180deg)}
-.fdot{display:inline-grid;place-items:center;min-width:16px;height:16px;padding:0 5px;border-radius:999px;background:#c0392b;color:#fff;font-size:11px;font-weight:700;line-height:1;margin-left:3px}
-.fxmore-h{display:flex;align-items:center;gap:5px;margin:2px 0 4px}
+/* ===== 筛选浮层（Popover）+ 已选条件胶囊条（栏目页与 6 大板块页共用） ===== */
+/* 工具栏里的「筛选 ▾」按钮：有激活条件时高亮并带数量（由 JS 渲染成「筛选 · 2 ▾」） */
+.fpopbtn{font-weight:500}
+.fpopbtn[aria-expanded=true]{background:var(--soft);border-color:var(--mut)}
+.fpopbtn.on{border-color:var(--acc);background:var(--accs);color:var(--lock);font-weight:700}
+.fpopbtn.on[aria-expanded=true]{background:var(--accs);border-color:var(--acc)}
+
+/* 浮层：固定在按钮下方，轻阴影圆角，层级高于顶栏/卡片 */
+.fpop{position:fixed;z-index:70;display:flex;flex-direction:column;width:min(560px,calc(100vw - 16px));max-width:calc(100vw - 16px);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 36px rgba(0,0,0,.18),0 3px 8px rgba(0,0,0,.08);overflow:hidden}
+.fpop[hidden]{display:none}
+/* 内容区：自适应排版 + 内部滚动；顶部/底部选项都能完整滚到，绝不被裁切重叠 */
+.fpop-body{max-height:62vh;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:12px 14px 10px}
+.fpop-body .fp-fx>div:first-child,.fpop-body .fp-h:first-child{margin-top:0}
+/* 底部固定操作条：左清空 / 右匹配条数 + 完成 */
+.fpop-ft{flex:none;display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line);background:var(--card)}
+.fpop-ft .fpclear{border:1px solid var(--line);background:var(--card);color:var(--mut);border-radius:999px;min-height:34px;padding:4px 12px;font-size:13px}
+.fpop-ft .fpclear:hover{color:var(--ink);border-color:var(--mut)}
+.fpop-ft .fpop-n{margin-left:auto;font-size:13px;color:var(--mut);white-space:nowrap}
+.fpop-ft .fpdone{border:0;background:var(--ink);color:var(--bg);border-radius:999px;min-height:34px;padding:4px 18px;font-size:13.5px;font-weight:700}
+.fpop-ft .fpdone:hover{background:var(--acc);color:#fff}
+/* 浮层内分组标题与胶囊 */
+.fp-h{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--mut);margin:11px 0 5px}
+.fp-h-row{display:flex;align-items:center;gap:5px}
+.fp-more{border-top:1px dashed var(--line);margin-top:11px;padding-top:2px}
+.fpop .chips{gap:5px}
+.fpop .chips button{min-height:32px;padding:2px 10px;font-size:13px}
+.fpop .chips button.exp{min-height:30px;padding:0 8px;font-size:12px}
+.fpop .tgrp{grid-template-columns:5.2em minmax(0,1fr);margin-bottom:5px}
+.fpop .tgl{padding-top:5px}
+.fpop .subrows{gap:4px}
+.fpop .fxsub{margin-bottom:6px}
+.fpop .fgrid{padding-bottom:4px;gap:8px}
+.fpop .fgrid label{font-size:12.5px;gap:3px}
+.fpop .fgrid input[type=date]{min-height:36px;padding:4px 8px;font-size:14px}
 .fq{display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:var(--soft);border:1px solid var(--line);color:var(--mut);font-size:11px;line-height:1;cursor:help;user-select:none}
-#fold .fgrid{padding-bottom:6px;gap:8px}
-#fold .fgrid label{font-size:12.5px;gap:3px}
-#fold .fgrid input[type=date]{min-height:36px;padding:4px 8px;font-size:14px}
-.fxclear{display:flex;justify-content:flex-end;padding:6px 0 8px}
-.fxclear .exp{min-height:30px;padding:2px 10px}
-/* 统计条上的快捷胶囊（只看核心 / 侦探室物证） */
-.selbar .qtogs{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
-.selbar .qtogs .mtog{min-height:32px;padding:2px 10px;font-size:12.5px}
-.selbar .qtogs .mtog .small{font-size:12px}
+
+/* 工具栏下方「已选条件」胶囊条：仅在选了筛选条件时出现 */
+.fpchips{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 4px}
+.fpchips-l{font-size:12px;color:var(--mut);margin-right:1px}
+.fpchip{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:999px;padding:3px 7px 3px 10px;min-height:28px;font-size:12.5px;line-height:1.3}
+.fpchip:hover{border-color:var(--acc)}
+.fpchip .x{font-size:14px;line-height:1;color:var(--mut);padding:0 1px}
+.fpchip:hover .x{color:var(--acc)}
+.fpchip-clear{border:0;background:none;color:var(--acc);font-size:12.5px;padding:4px 6px;min-height:28px;text-decoration:underline;text-underline-offset:2px}
+
 @media(max-width:560px){
-  #fold>summary{margin:0 -14px;padding:10px 14px}
-  #fold .tgrp{grid-template-columns:1fr}
+  .tools:not(.modtools) .grow{flex:1 1 100%}
+  .tools:not(.modtools) select{flex:1 1 auto;min-width:0}
+  .fpop{width:calc(100vw - 16px)}
+  .fpop-body{max-height:62vh;padding:10px 12px 8px}
+  .fpop-ft{padding:8px 12px}
 }

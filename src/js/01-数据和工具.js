@@ -236,14 +236,19 @@ function itemHTML(it){
   const menu=[`<button type="button" data-tog="${it.id}">${o?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',it.id>0?`<button type="button" data-link="${it.id}">复制网址</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${ADMIN.includes(S.me)&&it.id>0?`<button type="button" data-mv="${it.id}">移到别的栏目</button>`:''}${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
   const nf=it.files.length;
   const xref=SEC[S.page]&&S.page!==it.sec&&!isWaterSite(it);
-  /* 核心精选简报页：顶部标签改成「编号 · 地区」，其余卡片逻辑完全复用 */
+  /* 核心精选简报页：第一行改成「等宽编号 + 地区/原栏目小字 + 物证小标」，其余卡片逻辑完全复用 */
   const corePageTab=S.page==='core';
   const coreReg=corePageTab?String(plc(it)||(it.ex&&it.ex.region)||'').trim():'';
-  const tabTxt=corePageTab?`${no}${coreReg?' · '+esc(coreReg):''}`:`${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}`;
-  return `<article class="item ac${nf?' hasdl':''}${o?' open':''}" data-id="${it.id}"><div class="ac-tab">${typeof evBadgeHTML==='function'?evBadgeHTML(it):''}${tabTxt}</div><div class="ihead ac-hd">
+  const evb=typeof evBadgeHTML==='function'?evBadgeHTML(it,corePageTab):'';
+  const coreMeta=[coreReg,s.n].filter(Boolean).join(' · ');
+  const tabTxt=corePageTab?`<span class="cr-no">${no}</span>${coreMeta?`<span class="cr-meta">${esc(coreMeta)}</span>`:''}${evb}`:`${evb}${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}`;
+  /* 已显示 ★ 核心理由 红条的条目：摘要只留第一个 —— 之前的客观事实，避免和红条重复；普通条目保持完整摘要 */
+  const cbar=typeof coreBarHTML==='function'?coreBarHTML(it):'';
+  const sumCut=s=>{const k=s.indexOf('——');return k>0?s.slice(0,k).replace(/[\s，,；;：:]+$/,''):s};
+  return `<article class="item ac${nf?' hasdl':''}${o?' open':''}" data-id="${it.id}"><div class="ac-tab">${tabTxt}</div><div class="ihead ac-hd">
   <div class="ac-r1"><button class="ttl" data-tog="${it.id}" aria-expanded="${!!o}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>${days?`<span class="ac-stamp">${days}</span>`:''}${member()?`<button class="ac-clip${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'别上回形针＝收藏'}" aria-label="收藏"><svg viewBox="0 0 26 52" aria-hidden="true"><path d="M9 40V12a5 5 0 0 1 10 0v26a8 8 0 0 1-16 0V16"/></svg></button>`:''}</div>
-  ${typeof coreBarHTML==='function'?coreBarHTML(it):''}
-  ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(sumOf(it))}</div>`:'')}
+  ${cbar}
+  ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',cbar?sumCut(it.sum):it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(cbar?sumCut(sumOf(it)):sumOf(it))}</div>`:'')}
   <div class="ac-ft">${tagsHTML(it,s)}<span class="ac-sp"></span><span class="ac-meta">${meta}</span>${menu?`<details class="imenu"><summary class="ac-more" title="更多" aria-label="更多操作">···</summary><div class="imenu-pop">${menu}</div></details>`:''}</div></div>
   ${nf?`<button class="ac-dl" data-vw="${it.id}:0" title="${nf===1?'打开 '+esc(it.files[0].name):'打开附件（'+nf+' 个），也能下载'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>附件${nf>1?' ×'+nf:''}</button>`:''}
   ${o?`<div class="ibody">
@@ -264,21 +269,10 @@ function itemHTML(it){
   </div>`:''}</article>`;
 }
 
+/* 筛选面板已改为工具栏「筛选 ▾」按钮 + 浮层（见 28-筛选浮层.js）；
+   这里原位只输出工具栏下方的「已选条件」胶囊条，调用点不变。 */
 function filtersHTML(sec){
-  const n=(S.place?1:0)+(S.from?1:0)+(S.to?1:0)+(S.topic?1:0)+S.mem.length+S.act.length+fxCount();
-  const moreN=(S.from?1:0)+(S.to?1:0)+S.mem.length+S.act.length;
-  const tp=SEC[sec].b===0;
-  return `<details class="fold" id="fold" ${n||S.fopen?'open':''}><summary>筛选：${tp?'主题、':''}案件、标签、地点、日期、成员、动作${n?`（已选 ${n} 项）`:''}</summary>
-  <div class="fxbody">
-  ${tp?`<div class="small" style="margin-bottom:4px">主题</div><div class="chips" style="margin-bottom:8px">${['',...TOPICS].map(t=>`<button data-topic="${t}" aria-pressed="${S.topic===t}">${t||'全部主题'}</button>`).join('')}</div>`:''}
-  ${fxRows(sec)}
-  <details class="fxmore" id="fmore" ${S.fmore?'open':''}><summary>更多筛选（日期 / 成员 / 动作）${moreN?`<span class="fdot" title="已选 ${moreN} 项">${moreN}</span>`:''} <span class="far">▾</span></summary>
-    <div class="fgrid"><label>日期从<input type="date" id="fFrom" value="${esc(S.from)}"></label><label>日期到<input type="date" id="fTo" value="${esc(S.to)}"></label></div>
-    <div class="fxmore-h"><span class="small">成员</span><span class="fq" title="点一下只看：只显示他们添加、修改或留言过的条目；再点一下排除；第三下取消" aria-label="点一下只看：只显示他们添加、修改或留言过的条目；再点一下排除；第三下取消">?</span></div><div class="chips">${Object.keys(S.people).map(k=>{const x=fxOf('mem',k)<0;return `<button data-mem="${k}" aria-pressed="${S.mem.includes(k)}" class="${x?'fxno':''}">${S.mem.includes(k)?'✓ ':x?'✕ ':''}${dot(k)}${esc(nm(k))}</button>`}).join('')}</div>
-    <div class="small" style="margin:8px 0 4px">只看这些动作（可多选）</div><div class="chips">${Object.entries(ACT).filter(([k])=>k!=='del').map(([k,v])=>`<button data-act="${k}" aria-pressed="${S.act.includes(k)}">${v}</button>`).join('')}</div>
-  </details>
-  ${n?`<div class="fxclear"><button type="button" class="exp" data-clear="1">清除筛选</button></div>`:''}
-  </div></details>`;
+  return typeof fpChipsBar==='function'?fpChipsBar(sec):'';
 }
 
 const citeOf=it=>{const st=(it.ex.statute||'').trim(),ar=(it.ex.article||'').trim(),body=(it.body||'').replace(/\s+/g,' ').trim();const q=body.length>300?body.slice(0,300)+'……':body;return (st?`《${st.replace(/^《|》$/g,'')}》`:`《${it.title}》`)+(ar?ar:'')+(q?`：「${q}」`:'')};
