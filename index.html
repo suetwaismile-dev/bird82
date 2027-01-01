@@ -1154,6 +1154,21 @@ function render(){
 let tt;function toast(x){const t=$('toast');$('toastT').textContent=x;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 function sheet(title,body,foot){$('shB').onclick=null;$('shB').onchange=null;$('shB').oninput=null;$('shT').textContent=title;$('shB').innerHTML=body;$('shF').innerHTML=foot;$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('shB').querySelector('textarea,input,button')?.focus(),60)}
 function close(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
+/* 「选文件」的系统窗口开着的时候，别让后台同步/实时更新去整页重绘：
+   重绘会把页面里的选文件框换成新的，选完回来时文件框已经不在页面上了，change 事件传不到 document（就是“选了文件没反应”）。
+   filePicking() 给 reload()/rtApply() 判断用；bindFile() 把处理直接绑在框上，就算框被换掉也能收到，双保险。 */
+let FILEPICK=0;
+const filePicking=()=>!!FILEPICK&&Date.now()-FILEPICK<60000;
+if(typeof document!=='undefined'){
+  const fclr=e=>{if(e.target&&e.target.type==='file')FILEPICK=0};
+  document.addEventListener('click',e=>{if(e.target&&e.target.type==='file')FILEPICK=Date.now();else FILEPICK=0},true);
+  document.addEventListener('change',fclr,true);document.addEventListener('cancel',fclr,true);
+  if(typeof addEventListener==='function')addEventListener('focus',()=>{FILEPICK=0});
+}
+function bindFile(inp,fn){
+  if(!inp||inp._fbound)return;inp._fbound=1;
+  inp.addEventListener('change',()=>{const fs=inp.files?[...inp.files]:[];try{inp.value=''}catch(e){};if(fs.length)fn(fs,inp)});
+}
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist=''}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
@@ -1585,7 +1600,7 @@ let reloadT=null;
    现在：手上有没送出的改动就先送；读的过程中有新改动或送过东西，这次读到的就不用，过一会儿再读。
    force：同步出错以后要回到数据库里的样子，这时不等没送出的改动 */
 function reload(force,wait){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
-  if(syncing||SYNC_Q||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload(force);return}
+  if(syncing||SYNC_Q||$('sheet').classList.contains('on')||drag||(typeof filePicking==='function'&&filePicking())||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload(force);return}
   /* 网断了或者连不上服务器：不要每 5 秒催一次，等那边 15 秒后自己重试（网一通也会马上送） */
   if(!force&&hasLocal()){if(!NET.fail&&!(typeof navigator!=='undefined'&&navigator.onLine===false))queueSync();reload(false,5000);return}
   const s0=SYNCN;
@@ -2384,7 +2399,7 @@ function hideDeleted(){const has=k=>new Set(S[k]||[]);const P=has('_purge'),C=ha
 const hasLocal=()=>localChanges().length>0||!!extraPending()||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||DQ.some(k=>(S[k]||[]).length);
 let rtT=null;
 function rtApply(){clearTimeout(rtT);rtT=setTimeout(()=>{
-  if(!RAW||syncing||SYNC_Q||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
+  if(!RAW||syncing||SYNC_Q||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof filePicking==='function'&&filePicking())||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
   if(RAW_STALE){reload();return}
   try{build(RAW);render()}catch(e){console.error(e);reload()}},500)}
 function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins','item_private'].includes(t)){reload();return}
@@ -2606,7 +2621,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 16:41（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 16:56（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -4006,6 +4021,10 @@ async function tdyUndo(){const u=tdyUndoGet();if(!u)return;
   localStorage.removeItem(TDY_UNDO);queueSync();render();toast('撤回好了')}
 
 if(typeof document!=='undefined'){
+  /* 收件箱的「照片或文件」和待整理的导入表两个选文件框：直接绑在框上，后台同步重绘把框换掉也照样能收到（见 02 的 bindFile） */
+  const dpPick=fs=>{if(fs.length)dropAdd(fs)};
+  const tdPick=fs=>{const f=fs[0];if(!f)return;tdyReadFile(f).then(rows=>tdyPreview(tdyPlanOf(rows))).catch(x=>toast('没读懂这个表：'+zhErr(x.message||x)))};
+  if(typeof HOOK!=='undefined'&&HOOK.afterRender)HOOK.afterRender.push(()=>{bindFile($('dpIn'),dpPick);bindFile($('tdImp'),tdPick)});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-dprm],#dpGo,#dpTpl,[data-tdf],[data-tdnote],[data-tdans],#tdAll,#tdExp,[data-tddl],#tdUndo,[data-addinbox]');if(!b)return;
     if(b.dataset.dprm!==undefined){dropState().files.splice(+b.dataset.dprm,1);render();return}
     if(b.id==='dpGo'){dropGo();return}
@@ -4022,10 +4041,10 @@ if(typeof document!=='undefined'){
   document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='dpT'){if(e.isComposing)return;dropState().text=t.value;tdyLater()}else if(t.id==='dpN')dropState().note=t.value});
   document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='dpT'){dropState().text=e.target.value;tdyLater()}},true);
   document.addEventListener('change',e=>{const t=e.target;if(!t)return;
-    if(t.id==='dpIn'){dropAdd([...t.files]);t.value='';return}
+    if(t.id==='dpIn'){if(!t._fbound){dpPick([...t.files]);t.value=''}return}
     if(t.id==='dpSp'){dropState().split=t.checked;const box=$('dpDyn');if(box)box.innerHTML=dropDynHTML(box.dataset.c==='1');else render();return}
     if(t.dataset&&t.dataset.tdsel){const id=+t.dataset.tdsel,s=new Set(S.tdySel||[]);t.checked?s.add(id):s.delete(id);S.tdySel=[...s];render();return}
-    if(t.id==='tdImp'){const f=t.files[0];t.value='';if(!f)return;tdyReadFile(f).then(rows=>tdyPreview(tdyPlanOf(rows))).catch(x=>toast('没读懂这个表：'+zhErr(x.message||x)));return}
+    if(t.id==='tdImp'){if(!t._fbound){const f=t.files[0];t.value='';if(f)tdPick([f])}return}
     if(t.dataset&&t.dataset.tdpk!==undefined){const p=S.tdyPlan[+t.dataset.tdpk];if(p)p.chk=t.checked;const n=S.tdyPlan.filter(p=>p.chk).length,g=$('tdpGo');if(g){g.textContent=`导入勾上的 ${n} 行`;g.disabled=!n}}});
   document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#dropZ')){e.preventDefault();e.target.closest('#dropZ').classList.add('over')}});
   document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#dropZ');if(z)z.classList.remove('over')});
@@ -4207,6 +4226,8 @@ function batchUpdPreview(plan){
   $('shB').onchange=e=>{const t=e.target;if(t.dataset&&t.dataset.bupk!==undefined){const p=plan[+t.dataset.bupk];if(p)p.chk=t.checked;const c=plan.filter(x=>x.chk).length,b=$('bupGo');if(b){b.disabled=!c;b.textContent=`更新勾上的 ${c} 条`}}};
   $('bupGo').onclick=()=>{
     const picked=plan.filter(p=>p.chk&&!p.block.length);if(!picked.length)return;
+    $('bupGo').disabled=true;
+    try{
     const at=nowStr();const live=seen(),byTitle={},byId=new Set();live.forEach(i=>{byTitle[i.title]=i.id;byId.add(i.id)});
     picked.forEach(({it,changes})=>{
       const labels=[];
@@ -4227,6 +4248,7 @@ function batchUpdPreview(plan){
       it.ed=at;
       it.hist.push({by:S.me,at,w:'按编号批量更新了'+[...new Set(labels)].join('、')});
     });
+    }catch(err){$('bupGo').disabled=false;toast('更新没成功：'+(err.message||err));return}
     close();queueSync();render();
     toast(`已更新 ${picked.length} 条旧条目，正在同步`);
   };
@@ -4248,10 +4270,12 @@ if(typeof document!=='undefined'){
     if(b.id==='colMigGo'){runColMigrate();return}
     if(b.dataset.wdist!==undefined){S.waterDist=b.dataset.wdist;S.waterOpen=true;render();return}
   });
+  const bupPick=f=>{if(!f)return;batchUpdRead(f).then(rows=>batchUpdPreview(batchUpdPlan(rows))).catch(err=>toast('没读懂这个表：'+zhErr(err.message||err)))};
+  /* 直接绑在框上：页面被后台同步重绘换掉这个框时，选好的文件照样能收到 */
+  HOOK.afterRender.push(()=>{bindFile($('bupIn'),fs=>bupPick(fs[0]))});
   document.addEventListener('change',e=>{
-    if(e.target&&e.target.id==='bupIn'){
-      const f=e.target.files[0];e.target.value='';if(!f)return;
-      batchUpdRead(f).then(rows=>batchUpdPreview(batchUpdPlan(rows))).catch(err=>toast('没读懂这个表：'+zhErr(err.message||err)));
+    if(e.target&&e.target.id==='bupIn'&&!e.target._fbound){
+      const f=e.target.files[0];e.target.value='';bupPick(f);
     }
   });
   document.addEventListener('toggle',e=>{

@@ -150,7 +150,7 @@ let reloadT=null;
    现在：手上有没送出的改动就先送；读的过程中有新改动或送过东西，这次读到的就不用，过一会儿再读。
    force：同步出错以后要回到数据库里的样子，这时不等没送出的改动 */
 function reload(force,wait){clearTimeout(reloadT);reloadT=setTimeout(async()=>{
-  if(syncing||SYNC_Q||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload(force);return}
+  if(syncing||SYNC_Q||$('sheet').classList.contains('on')||drag||(typeof filePicking==='function'&&filePicking())||(typeof IMPORT!=='undefined'&&IMPORT.running)){reload(force);return}
   /* 网断了或者连不上服务器：不要每 5 秒催一次，等那边 15 秒后自己重试（网一通也会马上送） */
   if(!force&&hasLocal()){if(!NET.fail&&!(typeof navigator!=='undefined'&&navigator.onLine===false))queueSync();reload(false,5000);return}
   const s0=SYNCN;

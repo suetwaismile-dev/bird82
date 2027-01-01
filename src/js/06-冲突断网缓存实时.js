@@ -82,7 +82,7 @@ function hideDeleted(){const has=k=>new Set(S[k]||[]);const P=has('_purge'),C=ha
 const hasLocal=()=>localChanges().length>0||!!extraPending()||S.items.some(it=>it.id>0&&it.files.some(f=>!(f._ob&&f.vers.some(v=>!v.a))&&(!f.id||f.vers.some(v=>!v.a))))||DQ.some(k=>(S[k]||[]).length);
 let rtT=null;
 function rtApply(){clearTimeout(rtT);rtT=setTimeout(()=>{
-  if(!RAW||syncing||SYNC_Q||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
+  if(!RAW||syncing||SYNC_Q||(typeof obBusy!=='undefined'&&obBusy)||hasLocal()||$('sheet').classList.contains('on')||drag||(typeof filePicking==='function'&&filePicking())||(typeof IMPORT!=='undefined'&&IMPORT.running)){rtApply();return}
   if(RAW_STALE){reload();return}
   try{build(RAW);render()}catch(e){console.error(e);reload()}},500)}
 function onRT(p){try{const t=p.table;if(!RAW||!['items','files','comments','notes','history','profiles','app_lists','boards','board_pins','item_private'].includes(t)){reload();return}

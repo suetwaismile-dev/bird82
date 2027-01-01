@@ -296,6 +296,21 @@ function render(){
 let tt;function toast(x){const t=$('toast');$('toastT').textContent=x;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
 function sheet(title,body,foot){$('shB').onclick=null;$('shB').onchange=null;$('shB').oninput=null;$('shT').textContent=title;$('shB').innerHTML=body;$('shF').innerHTML=foot;$('sheet').classList.add('on');$('scrim').classList.add('on');setTimeout(()=>$('shB').querySelector('textarea,input,button')?.focus(),60)}
 function close(){$('sheet').classList.remove('on');$('scrim').classList.remove('on')}
+/* 「选文件」的系统窗口开着的时候，别让后台同步/实时更新去整页重绘：
+   重绘会把页面里的选文件框换成新的，选完回来时文件框已经不在页面上了，change 事件传不到 document（就是“选了文件没反应”）。
+   filePicking() 给 reload()/rtApply() 判断用；bindFile() 把处理直接绑在框上，就算框被换掉也能收到，双保险。 */
+let FILEPICK=0;
+const filePicking=()=>!!FILEPICK&&Date.now()-FILEPICK<60000;
+if(typeof document!=='undefined'){
+  const fclr=e=>{if(e.target&&e.target.type==='file')FILEPICK=0};
+  document.addEventListener('click',e=>{if(e.target&&e.target.type==='file')FILEPICK=Date.now();else FILEPICK=0},true);
+  document.addEventListener('change',fclr,true);document.addEventListener('cancel',fclr,true);
+  if(typeof addEventListener==='function')addEventListener('focus',()=>{FILEPICK=0});
+}
+function bindFile(inp,fn){
+  if(!inp||inp._fbound)return;inp._fbound=1;
+  inp.addEventListener('change',()=>{const fs=inp.files?[...inp.files]:[];try{inp.value=''}catch(e){};if(fs.length)fn(fs,inp)});
+}
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
 const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist=''}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);

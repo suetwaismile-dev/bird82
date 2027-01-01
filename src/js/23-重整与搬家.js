@@ -135,6 +135,8 @@ function batchUpdPreview(plan){
   $('shB').onchange=e=>{const t=e.target;if(t.dataset&&t.dataset.bupk!==undefined){const p=plan[+t.dataset.bupk];if(p)p.chk=t.checked;const c=plan.filter(x=>x.chk).length,b=$('bupGo');if(b){b.disabled=!c;b.textContent=`更新勾上的 ${c} 条`}}};
   $('bupGo').onclick=()=>{
     const picked=plan.filter(p=>p.chk&&!p.block.length);if(!picked.length)return;
+    $('bupGo').disabled=true;
+    try{
     const at=nowStr();const live=seen(),byTitle={},byId=new Set();live.forEach(i=>{byTitle[i.title]=i.id;byId.add(i.id)});
     picked.forEach(({it,changes})=>{
       const labels=[];
@@ -155,6 +157,7 @@ function batchUpdPreview(plan){
       it.ed=at;
       it.hist.push({by:S.me,at,w:'按编号批量更新了'+[...new Set(labels)].join('、')});
     });
+    }catch(err){$('bupGo').disabled=false;toast('更新没成功：'+(err.message||err));return}
     close();queueSync();render();
     toast(`已更新 ${picked.length} 条旧条目，正在同步`);
   };
@@ -176,10 +179,12 @@ if(typeof document!=='undefined'){
     if(b.id==='colMigGo'){runColMigrate();return}
     if(b.dataset.wdist!==undefined){S.waterDist=b.dataset.wdist;S.waterOpen=true;render();return}
   });
+  const bupPick=f=>{if(!f)return;batchUpdRead(f).then(rows=>batchUpdPreview(batchUpdPlan(rows))).catch(err=>toast('没读懂这个表：'+zhErr(err.message||err)))};
+  /* 直接绑在框上：页面被后台同步重绘换掉这个框时，选好的文件照样能收到 */
+  HOOK.afterRender.push(()=>{bindFile($('bupIn'),fs=>bupPick(fs[0]))});
   document.addEventListener('change',e=>{
-    if(e.target&&e.target.id==='bupIn'){
-      const f=e.target.files[0];e.target.value='';if(!f)return;
-      batchUpdRead(f).then(rows=>batchUpdPreview(batchUpdPlan(rows))).catch(err=>toast('没读懂这个表：'+zhErr(err.message||err)));
+    if(e.target&&e.target.id==='bupIn'&&!e.target._fbound){
+      const f=e.target.files[0];e.target.value='';bupPick(f);
     }
   });
   document.addEventListener('toggle',e=>{

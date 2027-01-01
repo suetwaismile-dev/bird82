@@ -239,6 +239,10 @@ async function tdyUndo(){const u=tdyUndoGet();if(!u)return;
   localStorage.removeItem(TDY_UNDO);queueSync();render();toast('撤回好了')}
 
 if(typeof document!=='undefined'){
+  /* 收件箱的「照片或文件」和待整理的导入表两个选文件框：直接绑在框上，后台同步重绘把框换掉也照样能收到（见 02 的 bindFile） */
+  const dpPick=fs=>{if(fs.length)dropAdd(fs)};
+  const tdPick=fs=>{const f=fs[0];if(!f)return;tdyReadFile(f).then(rows=>tdyPreview(tdyPlanOf(rows))).catch(x=>toast('没读懂这个表：'+zhErr(x.message||x)))};
+  if(typeof HOOK!=='undefined'&&HOOK.afterRender)HOOK.afterRender.push(()=>{bindFile($('dpIn'),dpPick);bindFile($('tdImp'),tdPick)});
   document.addEventListener('click',e=>{const b=e.target.closest('[data-dprm],#dpGo,#dpTpl,[data-tdf],[data-tdnote],[data-tdans],#tdAll,#tdExp,[data-tddl],#tdUndo,[data-addinbox]');if(!b)return;
     if(b.dataset.dprm!==undefined){dropState().files.splice(+b.dataset.dprm,1);render();return}
     if(b.id==='dpGo'){dropGo();return}
@@ -255,10 +259,10 @@ if(typeof document!=='undefined'){
   document.addEventListener('input',e=>{const t=e.target;if(!t)return;if(t.id==='dpT'){if(e.isComposing)return;dropState().text=t.value;tdyLater()}else if(t.id==='dpN')dropState().note=t.value});
   document.addEventListener('compositionend',e=>{if(e.target&&e.target.id==='dpT'){dropState().text=e.target.value;tdyLater()}},true);
   document.addEventListener('change',e=>{const t=e.target;if(!t)return;
-    if(t.id==='dpIn'){dropAdd([...t.files]);t.value='';return}
+    if(t.id==='dpIn'){if(!t._fbound){dpPick([...t.files]);t.value=''}return}
     if(t.id==='dpSp'){dropState().split=t.checked;const box=$('dpDyn');if(box)box.innerHTML=dropDynHTML(box.dataset.c==='1');else render();return}
     if(t.dataset&&t.dataset.tdsel){const id=+t.dataset.tdsel,s=new Set(S.tdySel||[]);t.checked?s.add(id):s.delete(id);S.tdySel=[...s];render();return}
-    if(t.id==='tdImp'){const f=t.files[0];t.value='';if(!f)return;tdyReadFile(f).then(rows=>tdyPreview(tdyPlanOf(rows))).catch(x=>toast('没读懂这个表：'+zhErr(x.message||x)));return}
+    if(t.id==='tdImp'){if(!t._fbound){const f=t.files[0];t.value='';if(f)tdPick([f])}return}
     if(t.dataset&&t.dataset.tdpk!==undefined){const p=S.tdyPlan[+t.dataset.tdpk];if(p)p.chk=t.checked;const n=S.tdyPlan.filter(p=>p.chk).length,g=$('tdpGo');if(g){g.textContent=`导入勾上的 ${n} 行`;g.disabled=!n}}});
   document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('#dropZ')){e.preventDefault();e.target.closest('#dropZ').classList.add('over')}});
   document.addEventListener('dragleave',e=>{const z=e.target.closest&&e.target.closest('#dropZ');if(z)z.classList.remove('over')});
