@@ -200,8 +200,10 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
         const mx=GEO_MACRO.map(([mk,keys])=>{
           const subs=keys.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
           if(!subs.length)return ['',''];
-          /* 组里有已选中的标签时自动展开，免得选中项被收起看不见 */
-          const open=!!go[mk]||subs.some(([,a])=>a.some(t=>tsel.includes(t))),n=subs.reduce((s,[,a])=>s+a.length,0);
+          /* 组里有已选中的标签时默认展开，免得选中项被收起看不见；
+             用户亲手点开/收起过就以他为准（go[mk] 有值），否则选中后收不起来 */
+          const auto=subs.some(([,a])=>a.some(t=>tsel.includes(t)));
+          const open=go[mk]===undefined?auto:!!go[mk],n=subs.reduce((s,[,a])=>s+a.length,0);
           const btn=`<button type="button" class="exp geofold" data-fxmore="G:${mk}" aria-expanded="${open}">${open?'▾':'▸'} ${mk} <span class="small">${n}</span></button>`;
           return [btn,open?`<div class="subrows geosub">${subs.map(([rk,all])=>rowHtml(rk,all)).join('')}</div>`:'']});
         const others=G[g].filter(t=>tagBase(t)==='场所类型');
@@ -242,7 +244,9 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
     out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div style="margin-bottom:10px">${prows}</div>`)}
   return out.join('')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
-  if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):m.startsWith('G:')?(S.fxOpenG||(S.fxOpenG={})):(S.fxOpenP||(S.fxOpenP={}));o[k]=!o[k];S.fopen=true;render();return}
+  if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):m.startsWith('G:')?(S.fxOpenG||(S.fxOpenG={})):(S.fxOpenP||(S.fxOpenP={}));
+    /* 地域/标签组默认可能因选中而自动展开，按钮上写着当前状态，按它取反才不会点一下没反应 */
+    o[k]=(m.startsWith('G:')||m.startsWith('T:'))?(t.getAttribute('aria-expanded')!=='true'):!o[k];S.fopen=true;render();return}
   const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
   /* 点了地域标签，地点候选整批换了一批：清掉之前选的地点筛选，免得地点块隐藏后还在悄悄过滤 */
   if(k==='tag'&&tagBase(v)==='地域'){delete F.place;S.place=''}

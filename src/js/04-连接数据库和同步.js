@@ -222,6 +222,18 @@ function loadScript(src){const [g,nm]=LIBS[src]||[];if(g&&window[g])return Promi
     s.onload=()=>{if(g&&!window[g])fail((nm||src)+'没加载成功，网络可能不稳，刷新网页再试');else{delete LOADING[src];res()}};
     s.onerror=()=>fail((nm||src)+'下载失败，网络可能不稳，刷新网页再试');
     document.head.appendChild(s)}))}
+/* 读表格文件（.xlsx/.xls/.csv）：.csv 必须先按文本解码（UTF-8，不行退 GBK），
+   直接用二进制读会把中文表头/中文值变成乱码（SheetJS 按单字节解） */
+async function readBook(file){
+  await loadScript('vendor/xlsx.full.min.js');
+  const buf=await file.arrayBuffer();
+  if(/\.csv$/i.test(file.name||'')){
+    let txt='';
+    try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){try{txt=new TextDecoder('gbk').decode(buf)}catch(_){txt=new TextDecoder().decode(buf)}}
+    return XLSX.read(txt,{type:'string',cellNF:true});
+  }
+  return XLSX.read(buf,{type:'array',cellNF:true});
+}
 const csvOf=rows=>'\ufeff'+rows.map(r=>r.map(c=>{const v=String(c??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
 function mdToHTML(t){const out=[];let tb=[];const flush=()=>{if(tb.length){out.push('<table>'+tb.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>');tb=[]}};
   (t||'').split('\n').forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){if(!/^\s*\|[\s:|-]+\|\s*$/.test(l))tb.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else{flush();if(l.trim())out.push('<p>'+esc(l)+'</p>')}});flush();return out.join('')}

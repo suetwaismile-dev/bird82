@@ -89,8 +89,7 @@ function moveItemsSheet(rawIts){
 const UPD_HEADS={'标题':'title','一句话摘要':'sum','详细内容':'body','法条原文':'body','原始网页或文件链接':'src','地点':'place','开始日期':'d1','结束日期':'d2','主题':'topic','标签':'tags','移除标签':'rmTags','放进哪些专栏':'cols','专栏':'cols','案件':'cases','关联':'links','法规名称':'statute','条款':'article','整体修改意见':'suggest','相关法条':'related','地区':'region','类别':'cat','文件夹':'folder','线索类型':'kind','同去组员':'people','身份':'role','所属机构':'org','是否外来物种':'alien','生态风险':'risk','地点/寺庙':'site','放生地点':'site','重复规律':'repeat','预计物种':'species','思路来源':'origin','各方看法':'views','进度':'status','类型':'kind','公开联系方式':'pub','负责人':'who','截止日期':'due','谁放的':'who','动物从哪来':'from','物种':'species','数量':'count'};
 
 async function batchUpdRead(file){
-  await loadScript('vendor/xlsx.full.min.js');
-  const wb=xlDates(XLSX.read(await file.arrayBuffer(),{type:'array',cellNF:true}));
+  const wb=xlDates(await readBook(file));
   let a=null,hi=-1;
   for(const sn of wb.SheetNames){
     const ws=wb.Sheets[sn];if(!ws)continue;
@@ -145,8 +144,10 @@ function batchUpdPreview(plan){
     $('bupGo').disabled=true;
     try{
     const at=nowStr();const live=seen(),byTitle={},byId=new Set();live.forEach(i=>{byTitle[i.title]=i.id;byId.add(i.id)});
-    picked.forEach(({it,changes})=>{
+    picked.forEach(({it,changes_})=>{
       const labels=[];
+      /* 不管表里「标签」「移除标签」谁在前，都先删后加，免得把刚加上的又删掉 */
+      const changes=[...changes_.filter(c=>c.k==='rmTags'),...changes_.filter(c=>c.k!=='rmTags')];
       changes.forEach(c=>{
         labels.push(c.h);
         if(c.k==='title')it.title=c.v.slice(0,300);

@@ -1672,6 +1672,18 @@ function loadScript(src){const [g,nm]=LIBS[src]||[];if(g&&window[g])return Promi
     s.onload=()=>{if(g&&!window[g])fail((nm||src)+'没加载成功，网络可能不稳，刷新网页再试');else{delete LOADING[src];res()}};
     s.onerror=()=>fail((nm||src)+'下载失败，网络可能不稳，刷新网页再试');
     document.head.appendChild(s)}))}
+/* 读表格文件（.xlsx/.xls/.csv）：.csv 必须先按文本解码（UTF-8，不行退 GBK），
+   直接用二进制读会把中文表头/中文值变成乱码（SheetJS 按单字节解） */
+async function readBook(file){
+  await loadScript('vendor/xlsx.full.min.js');
+  const buf=await file.arrayBuffer();
+  if(/\.csv$/i.test(file.name||'')){
+    let txt='';
+    try{txt=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){try{txt=new TextDecoder('gbk').decode(buf)}catch(_){txt=new TextDecoder().decode(buf)}}
+    return XLSX.read(txt,{type:'string',cellNF:true});
+  }
+  return XLSX.read(buf,{type:'array',cellNF:true});
+}
 const csvOf=rows=>'\ufeff'+rows.map(r=>r.map(c=>{const v=String(c??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}).join(',')).join('\r\n');
 function mdToHTML(t){const out=[];let tb=[];const flush=()=>{if(tb.length){out.push('<table>'+tb.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${esc(c)}</td>`:`<th>${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>');tb=[]}};
   (t||'').split('\n').forEach(l=>{if(/^\s*\|.*\|\s*$/.test(l)){if(!/^\s*\|[\s:|-]+\|\s*$/.test(l))tb.push(l.trim().replace(/^\||\|$/g,'').split('|').map(c=>c.trim()))}else{flush();if(l.trim())out.push('<p>'+esc(l)+'</p>')}});flush();return out.join('')}
@@ -2621,7 +2633,7 @@ function ftWant(){if(!ME||!SESSION)return;const qs=[S.gq,S.q].map(x=>String(x||'
 HOOK.afterRender.push(ftWant);
 HOOK.afterBuild.push(()=>{for(const k in FT.hit)delete FT.hit[k]});
 /* 设置页最下面写上这一版是什么时候更新的，方便确认刷新到了最新版 */
-HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 17:22（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
+HOOK.settings.push(()=>`<div class="small" style="margin-top:14px;text-align:center">这一版更新于 2027-01-01 17:34（上海时间）。如果和别人看到的不一样，按 Cmd+Shift+R（Windows 是 Ctrl+Shift+R）强制刷新。</div>`);
 /* 把上面挂的功能一次接上 */
 {const run=(fs,...a)=>{for(const f of fs){try{f(...a)}catch(e){console.error(e)}}};const html=fs=>fs.map(f=>{try{return f()||''}catch(e){console.error(e);return ''}}).join('');
   const r=render;render=function(){r();run(HOOK.afterRender)};
@@ -3132,8 +3144,10 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
         const mx=GEO_MACRO.map(([mk,keys])=>{
           const subs=keys.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
           if(!subs.length)return ['',''];
-          /* 组里有已选中的标签时自动展开，免得选中项被收起看不见 */
-          const open=!!go[mk]||subs.some(([,a])=>a.some(t=>tsel.includes(t))),n=subs.reduce((s,[,a])=>s+a.length,0);
+          /* 组里有已选中的标签时默认展开，免得选中项被收起看不见；
+             用户亲手点开/收起过就以他为准（go[mk] 有值），否则选中后收不起来 */
+          const auto=subs.some(([,a])=>a.some(t=>tsel.includes(t)));
+          const open=go[mk]===undefined?auto:!!go[mk],n=subs.reduce((s,[,a])=>s+a.length,0);
           const btn=`<button type="button" class="exp geofold" data-fxmore="G:${mk}" aria-expanded="${open}">${open?'▾':'▸'} ${mk} <span class="small">${n}</span></button>`;
           return [btn,open?`<div class="subrows geosub">${subs.map(([rk,all])=>rowHtml(rk,all)).join('')}</div>`:'']});
         const others=G[g].filter(t=>tagBase(t)==='场所类型');
@@ -3174,7 +3188,9 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
     out.push(`<div class="small" style="margin-bottom:4px">地点${selRegions.length?'（只列已选地域内的地点）':''}</div><div style="margin-bottom:10px">${prows}</div>`)}
   return out.join('')}
 document.addEventListener('click',e=>{const t=e.target.closest('[data-fx],[data-fxmore]');if(!t)return;e.stopPropagation();
-  if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):m.startsWith('G:')?(S.fxOpenG||(S.fxOpenG={})):(S.fxOpenP||(S.fxOpenP={}));o[k]=!o[k];S.fopen=true;render();return}
+  if(t.dataset.fxmore){const m=t.dataset.fxmore,k=m.slice(2),o=m.startsWith('T:')?(S.fxOpenT||(S.fxOpenT={})):m.startsWith('G:')?(S.fxOpenG||(S.fxOpenG={})):(S.fxOpenP||(S.fxOpenP={}));
+    /* 地域/标签组默认可能因选中而自动展开，按钮上写着当前状态，按它取反才不会点一下没反应 */
+    o[k]=(m.startsWith('G:')||m.startsWith('T:'))?(t.getAttribute('aria-expanded')!=='true'):!o[k];S.fopen=true;render();return}
   const k=t.dataset.fx,raw=t.dataset.fv,v=k==='case'?+raw:raw,F=S.fx||(S.fx={}),o=F[k]||(F[k]={});
   /* 点了地域标签，地点候选整批换了一批：清掉之前选的地点筛选，免得地点块隐藏后还在悄悄过滤 */
   if(k==='tag'&&tagBase(v)==='地域'){delete F.place;S.place=''}
@@ -3937,7 +3953,7 @@ function tdyDownload(i){const b=TDY_LAST[i];if(!b)return;saveBlob(b.name,b.blob)
 
 /* ---------- 导入整理结果（只给管理员） ---------- */
 const tdyNum=v=>{const m=String(v||'').match(/(\d+)/);return m?+m[1]:0};
-async function tdyReadFile(file){await loadScript('vendor/xlsx.full.min.js');const wb=xlDates(XLSX.read(await file.arrayBuffer(),{type:'array',cellNF:true}));
+async function tdyReadFile(file){const wb=xlDates(await readBook(file));
   const ws=wb.Sheets['整理结果']||wb.Sheets[wb.SheetNames[0]];const a=XLSX.utils.sheet_to_json(ws,{header:1,defval:'',raw:false});
   const hi=a.findIndex(r=>r.map(x=>nfc(x)).includes('编号'));if(hi<0)throw new Error('表里没有“编号”这一列');const H=a[hi].map(x=>nfc(x).replace(/\*$/,''));
   return a.slice(hi+1).map((r,k)=>{const o={};H.forEach((h,j)=>{if(h)o[h]=nfc(r[j])});o._ln=hi+k+2;return o}).filter(o=>o['编号']||o['标题'])}
@@ -4180,8 +4196,7 @@ function moveItemsSheet(rawIts){
 const UPD_HEADS={'标题':'title','一句话摘要':'sum','详细内容':'body','法条原文':'body','原始网页或文件链接':'src','地点':'place','开始日期':'d1','结束日期':'d2','主题':'topic','标签':'tags','移除标签':'rmTags','放进哪些专栏':'cols','专栏':'cols','案件':'cases','关联':'links','法规名称':'statute','条款':'article','整体修改意见':'suggest','相关法条':'related','地区':'region','类别':'cat','文件夹':'folder','线索类型':'kind','同去组员':'people','身份':'role','所属机构':'org','是否外来物种':'alien','生态风险':'risk','地点/寺庙':'site','放生地点':'site','重复规律':'repeat','预计物种':'species','思路来源':'origin','各方看法':'views','进度':'status','类型':'kind','公开联系方式':'pub','负责人':'who','截止日期':'due','谁放的':'who','动物从哪来':'from','物种':'species','数量':'count'};
 
 async function batchUpdRead(file){
-  await loadScript('vendor/xlsx.full.min.js');
-  const wb=xlDates(XLSX.read(await file.arrayBuffer(),{type:'array',cellNF:true}));
+  const wb=xlDates(await readBook(file));
   let a=null,hi=-1;
   for(const sn of wb.SheetNames){
     const ws=wb.Sheets[sn];if(!ws)continue;
@@ -4236,8 +4251,10 @@ function batchUpdPreview(plan){
     $('bupGo').disabled=true;
     try{
     const at=nowStr();const live=seen(),byTitle={},byId=new Set();live.forEach(i=>{byTitle[i.title]=i.id;byId.add(i.id)});
-    picked.forEach(({it,changes})=>{
+    picked.forEach(({it,changes_})=>{
       const labels=[];
+      /* 不管表里「标签」「移除标签」谁在前，都先删后加，免得把刚加上的又删掉 */
+      const changes=[...changes_.filter(c=>c.k==='rmTags'),...changes_.filter(c=>c.k!=='rmTags')];
       changes.forEach(c=>{
         labels.push(c.h);
         if(c.k==='title')it.title=c.v.slice(0,300);
