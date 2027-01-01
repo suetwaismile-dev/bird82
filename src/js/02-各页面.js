@@ -158,17 +158,20 @@ function homePage(){
   const mFeed=(neu.length?neu.slice(0,4):recent).map(a=>`<button type="button" class="mrow" data-goto="${a.it.id}"><span class="mbdg">${ACT[a.t]||'动态'}</span><span class="mtxt"><b>${esc(a.t==='add'&&a.it.anon?'匿名':anm(a.by,a.it))}${a.t==='add'?'添加了':a.t==='edit'?'修改了':'留言在'}《${esc(a.it.title)}》</b><small>${esc(SEC[a.it.sec]?.n||'')} · ${esc(String(a.at||'').slice(5,16))}</small></span></button>`).join('');
   const mapPlN=new Set(ps.filter(i=>(i.sec==='timeline'||isWaterSite(i))&&plc(i)).map(i=>typeof plAlias==='function'?plAlias(plc(i)):plc(i))).size;
   const mQuick=[['timeline','放生记录',secCnt.timeline||0],['calendar','放生日历',secCnt.calendar||0],['map','地点视图',mapPlN],['anjian','案件',(S.cases||[]).length]];
+  const mc=VIEWMODE==='mod'?modCounts():null;
   const mhome=`<div class="mhome">
+    ${VIEWMODE==='mod'?`<section class="mcard"><div class="mhd"><h2>六大板块</h2><button type="button" class="mlink" data-view="sec">原 14 栏目 →</button></div><div class="mgrid2 modmgrid">${MODS.map(m=>`<button type="button" data-p="mod${m.id}"><b>${m.id}. ${esc(m.n)}</b><span>${mc[m.id]||0} 条</span></button>`).join('')}</div></section>`:''}
     ${member()&&(tdy.length||pins.length)?`<div class="mchips">${tdy.length?`<button type="button" class="mchip acc" data-p="tidy">待整理 <b>${tdy.length}</b></button>`:''}${pins.map(x=>`<button type="button" class="mchip" data-p="${x}">★ ${esc(SEC[x].n)} <span>${secCnt[x]||0}</span></button>`).join('')}</div>`:''}
     ${mAlerts.length?`<section class="mcard"><div class="mhd"><h2>需要你留意</h2><button type="button" class="mlink" data-p="todo">全部待办 →</button></div>${mAlerts.join('')}</section>`:''}
     ${mobHomeUpcoming()}
     <section class="mcard"><div class="mhd"><h2>常用入口</h2><button type="button" class="mlink" data-p="report">生成报告 →</button></div><div class="mgrid">${mQuick.map(([p,n,c])=>`<button type="button" class="mtile" data-p="${p}"${p==='map'?' data-maptl="1"':''}><b>${n}</b><span>${c}</span></button>`).join('')}</div>
-      <details class="mfold"><summary>展开全部 ${SECS.length} 个栏目</summary><div class="mall">${BLOCKS.map((b,bi)=>`<div class="mblk">${b}</div><div class="mgrid2">${SECS.filter(s=>s.b===bi).map(s=>`<button type="button" data-p="${s.id}"><span>${s.n}</span><small>${secCnt[s.id]||0}</small></button>`).join('')}</div>`).join('')}</div></details></section>
+      ${VIEWMODE==='mod'?'':`<details class="mfold"><summary>展开全部 ${SECS.length} 个栏目</summary><div class="mall">${BLOCKS.map((b,bi)=>`<div class="mblk">${b}</div><div class="mgrid2">${SECS.filter(s=>s.b===bi).map(s=>`<button type="button" data-p="${s.id}"><span>${s.n}</span><small>${secCnt[s.id]||0}</small></button>`).join('')}</div>`).join('')}</div></details>`}</section>
     ${member()&&stars.length?`<section class="mcard"><div class="mhd"><h2>我收藏的</h2><span class="small">${stars.length} 条</span></div>${stars.slice(0,4).map(x=>`<button type="button" class="mrow" data-goto="${x.id}"><span class="mbdg">★</span><span class="mtxt"><b>${esc(x.title)}</b><small>${esc(SEC[x.sec].n)}</small></span></button>`).join('')}${stars.length>4?`<details class="mfold"><summary>还有 ${stars.length-4} 条收藏</summary>${stars.slice(4).map(x=>`<button type="button" class="mrow" data-goto="${x.id}"><span class="mbdg">★</span><span class="mtxt"><b>${esc(x.title)}</b><small>${esc(SEC[x.sec].n)}</small></span></button>`).join('')}</details>`:''}</section>`:''}
     <section class="mcard"><div class="mhd"><h2>${neu.length?`你上次来之后（${neu.length} 条新动态）`:'最近动态'}</h2><button type="button" class="mlink" data-p="log">全部动态 →</button></div>${mFeed||'<div class="small">暂时没有动态</div>'}</section>
   </div>`;
   const pchome=`<div class="pchome">${mine}${box}
-  <div class="home">${BLOCKS.map((b,bi)=>`<h2>${b}</h2>`+SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}"><b>${s.n}</b><span>${s.d}</span></button>`).join('')).join('')}</div>
+  ${VIEWMODE==='mod'?`<div class="modhome-hd"><h2>六大板块</h2><button class="btn ghost" type="button" data-view="sec">切回原 14 栏目</button></div><div class="home">${MODS.map(m=>`<button data-p="mod${m.id}"><b>${m.id}. ${esc(m.n)}</b><span>${esc(m.d)}</span></button>`).join('')}</div>`
+  :`<div class="home">${BLOCKS.map((b,bi)=>`<h2>${b}</h2>`+SECS.filter(s=>s.b===bi).map(s=>`<button data-p="${s.id}"><b>${s.n}</b><span>${s.d}</span></button>`).join('')).join('')}</div>`}
   <h2 style="font-size:16px;margin:20px 0 8px">最近的动态</h2><div class="log">${recent.map(logRow).join('')}</div></div>`;
   return `<div class="ph home-ph"><img class="m-logo" src="img/icon-180.png" alt="" aria-hidden="true"><div><h1>欢迎回来，${esc(nm(S.me))}</h1><p class="desc">一共 ${ps.length} 条内容、${filesN} 个文件、${todos.length} 件待办没做完。</p><div class="zz">今天也辛苦了，小鸟们会记得你。</div></div></div>${mhome}${pchome}`;
 }
@@ -281,14 +284,14 @@ function render(){
   $('side').innerHTML=navHTML();
   $('acct').textContent=ME?ME.name:SESSION?'加入小组':'登录';
   $('gq').value=S.gq;
-  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():secPage(S.page);
+  $('main').innerHTML=S.page==='report'?reportPage():S.page==='trash'?trashPage():S.page==='tidy'?tidyPage():S.page==='settings'?setPage():S.page==='backup'?backupPage():S.page==='home'?homePage():S.page==='board'?boardPage():S.page==='anjian'?casesPage():S.page==='gaptable'?gapTablePage():S.page==='map'?mapPage():S.page==='log'?logPage():S.page==='search'?searchPage():/^mod[1-6]$/.test(S.page)?modPage(+S.page.slice(3)):secPage(S.page);
   if(member()&&S.page==='home'&&typeof dropBox==='function'){const ph=$('main').querySelector('.ph');(ph||$('main')).insertAdjacentHTML(ph?'afterend':'afterbegin',dropBox(true))}
   if(!member()&&S.page==='home')$('main').insertAdjacentHTML('afterbegin',`<div class="note" style="margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span style="flex:1 1 220px">${SESSION?'你已经登录，再输入加入码就能看到组内资料。':'你还没登录，现在只能看公开的内容。'}</span><button class="btn acc" data-login="1">${SESSION?'输入加入码':'登录或注册'}</button></div>`);
   if($('sort'))$('sort').value=S.sort;
   $('hlBtn').style.display='none';
   $('fabg').hidden=!member();
   $('fab').textContent=SEC[S.page]?'+ 添加到'+SEC[S.page].n:'+ 添加';
-  document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.page||(b.dataset.tab==='menu'&&!!SEC[S.page])||(b.dataset.tab==='search'&&S.page==='search'))));
+  document.querySelectorAll('#tabbar button').forEach(b=>b.setAttribute('aria-current',String(b.dataset.tab===S.page||(b.dataset.tab==='menu'&&(!!SEC[S.page]||/^mod[1-6]$/.test(S.page)))||(b.dataset.tab==='search'&&S.page==='search'))));
   if(S.pop){const b=document.querySelector(`[data-star="${S.pop}"]`);if(b)b.classList.add('pop');S.pop=0}
   saveDirty();
 }
@@ -312,7 +315,10 @@ function bindFile(inp,fn){
   inp.addEventListener('change',()=>{const fs=inp.files?[...inp.files]:[];try{inp.value=''}catch(e){};if(fs.length)fn(fs,inp)});
 }
 const size=b=>b>1073741824?(b/1073741824).toFixed(2)+' GB':b>1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
-const go=p=>{if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist=''}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+const go=p=>{
+  /* 6 大板块视图下点到了某个原栏目的快捷入口（如置顶栏目），直接打开它所在的板块，保持视图一致 */
+  if(VIEWMODE==='mod'&&SEC[p]&&typeof MOD_SEC2MOD!=='undefined'&&MOD_SEC2MOD[p]){const m=MOD_SEC2MOD[p];if('mod'+m!==S.page)toast('6 大板块视图：已打开「'+MODS[m-1].n+'」板块');p='mod'+m}
+  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p))S.msub='';else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub=''}}S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){

@@ -18,8 +18,8 @@ const needFold=b=>foldLines(b)>foldLim()*FOLD.slack;
 
 /* —— 返回上一步 —— 每换一个页面、栏目、筛选，都记一步；手机返回键、浏览器返回、左上角“‹ 返回”都能退回，并回到原来的展开状态和滚动位置 */
 const NAVX={ready:false,cur:0,n:0,key:'',mem:{},restoring:false,skip:0,exitAt:0};
-const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.ctab||'',S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null]);
-const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,ctab:S.ctab||'',fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
+const navKey=()=>JSON.stringify([S.page,S.col||'',S.place||'',S.topic||'',S.stF||null,S.fx||{},S.ctab||'',S.from||'',S.to||'',S.mem||[],S.act||[],S.caseId||null,S.caseSec||'',S.bcur||null,S.msp||'',S.mscene||[],S.mcore?1:0,S.m3d?1:0,S.msub||'']);
+const navSnap=()=>({page:S.page,q:S.q||'',gq:S.gq||'',col:S.col||'',place:S.place||'',topic:S.topic||'',stF:S.stF||null,ctab:S.ctab||'',fx:JSON.parse(JSON.stringify(S.fx||{})),from:S.from||'',to:S.to||'',mem:[...(S.mem||[])],act:[...(S.act||[])],caseId:S.caseId??null,caseSec:S.caseSec||'',bcur:S.bcur??null,msp:S.msp||'',mscene:[...(S.mscene||[])],mcore:!!S.mcore,m3d:!!S.m3d,msub:S.msub||'',open:{...(S.open||{})},full:{...(S.full||{})},fdOpen:{...(S.fdOpen||{})},y:(NAVX.mem[NAVX.cur]||{}).y||0,sy:(NAVX.mem[NAVX.cur]||{}).sy||0});
 function navAfter(){
   if(typeof history==='undefined'||!history.replaceState)return;
   if(!NAVX.ready){NAVX.ready=true;NAVX.key=navKey();NAVX.mem[0]=navSnap();try{history.replaceState({bird:0,root:1,nav:{...NAVX.mem[0],open:{},full:{},fdOpen:{}}},'')}catch(e){}backBtnUI();return}
@@ -29,12 +29,12 @@ function navAfter(){
   const idx=++NAVX.n;NAVX.cur=idx;NAVX.key=k;NAVX.mem[idx]={...navSnap(),y:0};
   try{history.pushState({bird:idx,nav:{...NAVX.mem[idx],open:{},full:{},fdOpen:{}}},'',navURL())}catch(e){}
   backBtnUI()}
-/* 网址跟着栏目走：#/section/栏目，方便复制给别人或从别处链接过来 */
-const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.page:'');
+/* 网址跟着栏目 / 板块走：#/section/栏目、#/module/1~6，方便复制给别人或从别处链接过来 */
+const navURL=()=>location.pathname+location.search+(SEC[S.page]?'#/section/'+S.page:(/^mod[1-6]$/.test(S.page)?'#/module/'+S.page.slice(3):''));
 function navRestore(idx,st){
   const sn=NAVX.mem[idx]||(st&&st.nav);if(!sn)return;
   NAVX.restoring=true;
-  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,ctab:sn.ctab||'',fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
+  try{Object.assign(S,{page:sn.page,q:sn.q,gq:sn.gq,col:sn.col,place:sn.place,topic:sn.topic,stF:sn.stF,ctab:sn.ctab||'',fx:JSON.parse(JSON.stringify(sn.fx||{})),from:sn.from,to:sn.to,mem:[...sn.mem],act:[...sn.act],caseId:sn.caseId,caseSec:sn.caseSec,bcur:sn.bcur,msp:sn.msp||'',mscene:[...(sn.mscene||[])],mcore:!!sn.mcore,m3d:!!sn.m3d,msub:sn.msub||'',open:{...sn.open},full:{...(sn.full||{})},fdOpen:{...(sn.fdOpen||{})}});
     render()}finally{NAVX.restoring=false}
   NAVX.cur=idx;NAVX.key=navKey();NAVX.mem[idx]={...navSnap(),y:sn.y||0};try{history.replaceState(history.state,'',navURL())}catch(e){}
   const sd=document.getElementById('side');if(sd){sd.scrollTop=sn.sy||0;requestAnimationFrame(()=>{sd.scrollTop=sn.sy||0})}NAVX.mem[idx].sy=sn.sy||0;
@@ -77,8 +77,7 @@ if(typeof document!=='undefined'&&document.getElementById('sheet'))ovWatch();
 function jumpNote(id,nid){
   const it=find(id);if(!it)return;const n=it.notes.find(x=>String(x.id)===String(nid));if(!n)return;
   if($('sheet').classList.contains('on'))close();
-  if(isWaterSite(it)){if(S.page!=='timeline'){S.waterOpen=true;S.waterDist='';go('timeline')}else{S.waterOpen=true;S.waterDist=''}}
-  else if(S.page!==it.sec&&S.page!=='search'){go(it.sec);revealItem(it)}
+  openItPage(it);
   S.open[it.id]=true;S.hideHL=false;if(nf(n)==='body'&&needFold(it.body)&&n.e>foldCut(it.body,foldLim()))(S.full||(S.full={}))[it.id]=true;
   if(S.mem.length&&!memOK(n.by,it)&&!n.rep.some(x=>memOK(x.by,it))){S.mem=[];toast('先清除了成员筛选，才能看到这条划线')}
   render();
@@ -149,13 +148,24 @@ document.addEventListener('click',e=>{
    资料：…/bird82/#/item/编号（比如 #/item/102，就是卡片左上角 No.0102 的数字）
    打开网址就直接跳到那个栏目，或者跳到那条资料并展开。资料被删了、或者这个账号看不到时，会说一声，然后回到首页。 */
 const ROUTE={done:false};
-/* 跳到某条资料：打开它所在的栏目，展开这张卡片，滚过去闪一下 */
-function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.contains('on'))close();S.tdyF='all';S.tdyFocus=it.id;go('tidy');setTimeout(()=>{const e=$('tdy-'+it.id);if(e)e.scrollIntoView({block:'center'})},60);return}if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';if(isWaterSite(it)){S.waterOpen=true;S.waterDist='';go('timeline')}else go(it.sec);revealItem(it);S.open[it.id]=true;render();
+/* 跳到某条资料：打开它所在的栏目（6 大板块视图下则打开它所属的板块），展开这张卡片，滚过去闪一下 */
+const openItPage=it=>{
+  if(VIEWMODE==='mod'&&it.sec!=='inbox'){
+    const pg='mod'+getDisplayModule(it);
+    if(S.page!==pg){S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';go(pg)}
+    else if(S.q||S.msp||(S.mscene&&S.mscene.length)||S.mcore||S.m3d||S.msub){S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.q=''}
+    return;
+  }
+  if(isWaterSite(it)){if(S.page!=='timeline'){S.waterOpen=true;S.waterDist='';go('timeline')}else{S.waterOpen=true;S.waterDist=''}}
+  else if(S.page!==it.sec&&S.page!=='search'){go(it.sec);revealItem(it)}
+};
+function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.contains('on'))close();S.tdyF='all';S.tdyFocus=it.id;go('tidy');setTimeout(()=>{const e=$('tdy-'+it.id);if(e)e.scrollIntoView({block:'center'})},60);return}if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';openItPage(it);if(VIEWMODE!=='mod')revealItem(it);S.open[it.id]=true;render();
   const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}}
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
   const [k,v]=h.split('/').map(x=>{try{return decodeURIComponent(x||'')}catch(e){return x||''}});
   if(k==='section'){if(SEC[v]){go(v);return true}if(['home','log','board','map','anjian','gaptable','report','tidy'].includes(v)){go(v);return true}toast('没有这个栏目：'+v);return false}
+  if(k==='module'){if(/^[1-6]$/.test(v)){go('mod'+v);return true}toast('没有这个板块：'+v);return false}
   if(k==='item'){const id=parseInt(v,10),it=Number.isFinite(id)?S.items.find(x=>x.id===id):null;
     if(!it||it.del||!(member()||it.vis==='public')){go('home');toast(it&&it.del?'这条资料（No.'+String(id).padStart(4,'0')+'）已经被删除，在回收站里':member()?'找不到这条资料（No.'+String(id).padStart(4,'0')+'），可能已经被彻底删除':'这条资料只给组内看，先登录再打开这个网址');return false}
     gotoItem(it);
@@ -285,7 +295,7 @@ HOOK.afterRender.push(()=>{if(ATBOX.inp&&!document.body.contains(ATBOX.inp))atCl
 /* —— 搜索时把关键词标出来：旁边一条小栏显示共几处，用上下箭头一处一处跳 ——
    本页搜索和全局搜索都算；只标看得见的文字（收起的卡片里面的要展开后才算） */
 const QH={q:'',i:-1,n:0};
-const qNow=()=>{const q=S.page==='search'?(S.gq||''):(SEC[S.page]?(S.q||''):'');return q.trim()};
+const qNow=()=>{const q=S.page==='search'?(S.gq||''):((SEC[S.page]||/^mod[1-6]$/.test(S.page))?(S.q||''):'');return q.trim()};
 function qMark(){if(typeof NodeFilter==='undefined')return;const main=document.getElementById('main');let bar=document.getElementById('qbar');const q=qNow();
   if(!main||!q){if(bar)bar.remove();QH.q='';return}
   const ql=q.toLowerCase(),hits=[];
