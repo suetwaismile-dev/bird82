@@ -200,7 +200,8 @@ function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'
         const mx=GEO_MACRO.map(([mk,keys])=>{
           const subs=keys.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
           if(!subs.length)return ['',''];
-          const open=!!go[mk],n=subs.reduce((s,[,a])=>s+a.length,0);
+          /* 组里有已选中的标签时自动展开，免得选中项被收起看不见 */
+          const open=!!go[mk]||subs.some(([,a])=>a.some(t=>tsel.includes(t))),n=subs.reduce((s,[,a])=>s+a.length,0);
           const btn=`<button type="button" class="exp geofold" data-fxmore="G:${mk}" aria-expanded="${open}">${open?'▾':'▸'} ${mk} <span class="small">${n}</span></button>`;
           return [btn,open?`<div class="subrows geosub">${subs.map(([rk,all])=>rowHtml(rk,all)).join('')}</div>`:'']});
         const others=G[g].filter(t=>tagBase(t)==='场所类型');
