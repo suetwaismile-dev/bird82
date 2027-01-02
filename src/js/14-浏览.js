@@ -78,10 +78,11 @@ function jumpNote(id,nid){
   const it=find(id);if(!it)return;const n=it.notes.find(x=>String(x.id)===String(nid));if(!n)return;
   if($('sheet').classList.contains('on'))close();
   openItPage(it);
-  S.open[it.id]=true;S.hideHL=false;if(nf(n)==='body'&&needFold(it.body)&&n.e>foldCut(it.body,foldLim()))(S.full||(S.full={}))[it.id]=true;
+  if(typeof openItemDetail==='function')openItemDetail(it.id);else S.open[it.id]=true;
+  S.hideHL=false;if(nf(n)==='body'&&needFold(it.body)&&n.e>foldCut(it.body,foldLim()))(S.full||(S.full={}))[it.id]=true;
   if(S.mem.length&&!memOK(n.by,it)&&!n.rep.some(x=>memOK(x.by,it))){S.mem=[];toast('先清除了成员筛选，才能看到这条划线')}
   render();
-  const m=document.querySelector(`mark[data-note="${it.id}:${n.id}"]`);
+  const m=document.querySelector(`#rdrawer.on mark[data-note="${it.id}:${n.id}"]`)||document.querySelector(`mark[data-note="${it.id}:${n.id}"]`);
   if(!m){const c=document.getElementById('note-'+it.id+'-'+n.id);if(c)c.scrollIntoView({block:'center'});toast('原文后来改过，找不到这段了');return}
   m.scrollIntoView({block:'center'});m.classList.remove('flash');void m.offsetWidth;m.classList.add('flash');setTimeout(()=>m.classList.remove('flash'),1700)}
 
@@ -159,8 +160,8 @@ const openItPage=it=>{
   if(isWaterSite(it)){if(S.page!=='timeline'){S.waterOpen=true;S.waterDist='';go('timeline')}else{S.waterOpen=true;S.waterDist=''}}
   else if(S.page!==it.sec&&S.page!=='search'){go(it.sec);revealItem(it)}
 };
-function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.contains('on'))close();S.tdyF='all';S.tdyFocus=it.id;go('tidy');setTimeout(()=>{const e=$('tdy-'+it.id);if(e)e.scrollIntoView({block:'center'})},60);return}if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';openItPage(it);if(VIEWMODE!=='mod')revealItem(it);S.open[it.id]=true;render();
-  const el=document.querySelector(`[data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}}
+function gotoItem(it){if(it&&it.sec==='inbox'&&!it.del){if($('sheet').classList.contains('on'))close();S.tdyF='all';S.tdyFocus=it.id;go('tidy');setTimeout(()=>{const e=$('tdy-'+it.id);if(e)e.scrollIntoView({block:'center'})},60);return}if(!it||it.del)return;if($('sheet').classList.contains('on'))close();S.q='';openItPage(it);if(VIEWMODE!=='mod')revealItem(it);if(typeof openItemDetail==='function')openItemDetail(it.id);else S.open[it.id]=true;render();
+  const el=document.querySelector(`#main [data-id="${it.id}"]`);if(el){el.scrollIntoView({block:'start'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)}}
 function routeHash(){
   const h=(typeof location!=='undefined'&&location.hash||'').replace(/^#\/?/,'');if(!h)return false;
   const [k,v]=h.split('/').map(x=>{try{return decodeURIComponent(x||'')}catch(e){return x||''}});
@@ -189,50 +190,65 @@ function fxApply(a,skip){const F=S.fx||{},inc=k=>Object.keys(F[k]||{}).filter(v=
   const me=exc('mem');if(me.length)a=a.filter(i=>i.anon||!me.includes(i.by));
   return a}
 function fxChip(k,v,label,cnt){const s=k==='place'&&S.place===v?1:fxOf(k,v);return `<button type="button" data-fx="${k}" data-fv="${esc(String(v))}" aria-pressed="${s>0}" class="${s<0?'fxno':''}" title="${s>0?'只看这个，再点一下排除':s<0?'排除这个，再点一下取消':'点一下只看，再点一下排除'}">${s>0?'✓ ':s<0?'✕ ':''}${esc(label)}${cnt!=null?` <span class="small">${cnt}</span>`:''}</button>`}
+function fxTagCount(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'||!S.ctab||ctHas(i,S.ctab))),set=new Set();
+  list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)set.add(t)}));return set.size}
 function fxRows(sec){const list=seen().filter(i=>inSec(i,sec)&&(sec!=='contacts'||!S.ctab||ctHas(i,S.ctab))),out=[];
   /* 筛选面板不再单列「案件」分组（案件在「案件」页单独看；想恢复把 CASE_FX 改成 true） */
   const CASE_FX=false;
   if(CASE_FX&&(S.cases||[]).length){const cs=S.cases.map(c=>[c,list.filter(i=>caseHit(c,i)).length]).filter(([c,n])=>n||fxOf('case',c.id));
     if(cs.length)out.push(`<div class="small" style="margin-bottom:4px">案件（点一下只看，再点一下排除，第三下取消；可以几个一起选）</div><div class="chips" style="margin-bottom:10px">${cs.map(([c,n])=>fxChip('case',c.id,c.n,n)).join('')}</div>`)}
   const tc={};list.forEach(i=>(i.tags||[]).forEach(t=>{t=String(t).trim();if(t)tc[t]=(tc[t]||0)+1}));
-  /* 标签按类别分行；每类里按用得多少排，一样多的按名字排。
-     「地域与场所」先分 全球 / 国内 / 国外 三组（GEO_MACRO），点开才展开下面细的地域行。 */
-  const tsel=Object.keys((S.fx||{}).tag||{}),tn=Object.keys(tc).length,G={};Object.keys(tc).forEach(t=>(G[tagGroup(t)]||(G[tagGroup(t)]=[])).push(t));
-  const lim=12,openT=S.fxOpenT||{};
+  /* 标签按类别分行；每类按数量降序、同数按名称排。常规类默认展示前 7 个，子行默认前 6 个，已选标签绝不折叠；
+     顶部输入关键词 S.fpTagQ 时实时过滤并全量展示匹配项。 */
+  const tsel=Object.keys((S.fx||{}).tag||{}),tn=Object.keys(tc).length,G={};
+  const tq=String(S.fpTagQ||'').trim().toLowerCase();
+  Object.keys(tc).forEach(t=>{if(!tq||t.toLowerCase().includes(tq))(G[tagGroup(t)]||(G[tagGroup(t)]=[])).push(t)});
+  const lim=7,subLim=6,openT=S.fxOpenT||{};
   const pick=(all,limN,open)=>[...new Set([...(open?all:all.slice(0,limN)),...all.filter(t=>tsel.includes(t))])];
-  /* 类别已合并到 9 类，标签一律全量显示，不再折叠/展开（地点块仍保留展开） */
-  if(tn){const rows=tagOrder(sec).filter(g=>G[g]).map(g=>{
+  const foldChips=(all,limN,key)=>{
+    if(tq)return all.map(t=>fxChip('tag',t,t,tc[t]||0)).join('');
+    const open=!!openT[key],show=pick(all,limN,open),hid=all.length-show.length;
+    const more=(open&&all.length>limN)?`<button type="button" class="exp" data-fxmore="T:${esc(key)}" aria-expanded="true">收起</button>`
+      :(hid>0?`<button type="button" class="exp" data-fxmore="T:${esc(key)}" aria-expanded="false">+${hid}</button>`:'');
+    return show.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')+more;
+  };
+  if(tn){const rows=tagOrder(sec).filter(g=>G[g]&&G[g].length).map(g=>{
       const subDef=TAG_SUB_ORDER[g];
       if(g==='地域与场所'){
-        /* 地域先分 全球 / 国内 / 国外 三组，默认收起，点开才展开下面细的地域行；场所类型照旧平铺 */
+        /* 地域先分 全球 / 国内 / 国外 三组，默认收起，点开才展开下面细的地域行；有搜索词时直接展开匹配子行 */
         const go=S.fxOpenG||{};
         const rowHtml=(rk,all)=>{const sorted=[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh'));
           return `<div class="fxline"><span class="subgl">${rk}</span><div class="chips" style="margin:0">${sorted.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div>`};
         const mx=GEO_MACRO.map(([mk,keys])=>{
           const subs=keys.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
           if(!subs.length)return ['',''];
-          /* 组里有已选中的标签时默认展开，免得选中项被收起看不见；
-             用户亲手点开/收起过就以他为准（go[mk] 有值），否则选中后收不起来 */
-          const auto=subs.some(([,a])=>a.some(t=>tsel.includes(t)));
-          const open=go[mk]===undefined?auto:!!go[mk],n=subs.reduce((s,[,a])=>s+a.length,0);
+          const auto=!!tq||subs.some(([,a])=>a.some(t=>tsel.includes(t)));
+          const open=tq?true:(go[mk]===undefined?auto:!!go[mk]),n=subs.reduce((s,[,a])=>s+a.length,0);
           const btn=`<button type="button" class="exp geofold" data-fxmore="G:${mk}" aria-expanded="${open}">${open?'▾':'▸'} ${mk} <span class="small">${n}</span></button>`;
           return [btn,open?`<div class="subrows geosub">${subs.map(([rk,all])=>rowHtml(rk,all)).join('')}</div>`:'']});
-        const others=G[g].filter(t=>tagBase(t)==='场所类型');
-        const oth=others.length?`<div class="subrows geosub" style="margin-top:6px"><div class="fxline"><span class="subgl">场所类型</span><div class="chips" style="margin:0">${[...others].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh')).map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div></div>`:'';
+        const others=G[g].filter(t=>tagBase(t)==='场所类型').sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));
+        const oth=others.length?`<div class="subrows geosub" style="margin-top:6px"><div class="fxline"><span class="subgl">场所类型</span><div class="chips" style="margin:0">${foldChips(others,subLim,g+':场所类型')}</div></div></div>`:'';
+        const usedGeo=new Set([...GEO_MACRO.flatMap(([,ks])=>ks)]);
+        const restGeo=G[g].filter(t=>tagBase(t)!=='场所类型'&&!usedGeo.has(tagSub(t))).sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));
+        const rest=restGeo.length?`<div class="chips" style="margin:${mx.some(x=>x[0])?'6px 0 0':'0'}">${foldChips(restGeo,subLim,g+':其他地域')}</div>`:'';
         const openBodies=mx.map(x=>x[1]).filter(Boolean).join('');
-        return `<div class="tgrp"><span class="small tgl">${g}</span><div style="margin:0"><div class="chips geomx" style="margin:0">${mx.map(x=>x[0]).join('')}</div>${openBodies?`<div class="geobd">${openBodies}</div>`:''}${oth}</div></div>`;
+        const mxBtns=mx.map(x=>x[0]).filter(Boolean).join('');
+        if(!mxBtns&&!openBodies&&!oth&&!rest)return '';
+        return `<div class="tgrp"><span class="small tgl">${g}</span><div style="margin:0">${mxBtns?`<div class="chips geomx" style="margin:0">${mxBtns}</div>`:''}${openBodies?`<div class="geobd">${openBodies}</div>`:''}${rest}${oth}</div></div>`;
       }
       if(subDef){
         const subs=subDef.map(rk=>[rk,G[g].filter(t=>tagSub(t)===rk)]).filter(([,all])=>all.length);
         const multi=subs.length>1;
         const inner=subs.map(([rk,all])=>{const geo=REGION_ROWS.some(([k])=>k===rk);
           const sorted=geo?[...all].sort((x,y)=>geoRank(x)-geoRank(y)||tc[y]-tc[x]||x.localeCompare(y,'zh')):[...all].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));
-          const chips=`<div class="chips" style="margin:0">${sorted.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div>`;
+          const chips=`<div class="chips" style="margin:0">${foldChips(sorted,subLim,g+':'+rk)}</div>`;
           return multi?`<div class="fxline"><span class="subgl">${rk}</span>${chips}</div>`:chips}).join('');
         return `<div class="tgrp"><span class="small tgl">${g}</span><div class="${multi?'subrows':''}" style="margin:0">${inner}</div></div>`}
       const all=G[g].sort((x,y)=>tc[y]-tc[x]||x.localeCompare(y,'zh'));
-      return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${all.map(t=>fxChip('tag',t,t,tc[t]||0)).join('')}</div></div>`});
-    out.push(`<div class="small" style="margin-bottom:4px">标签（按类别分行）</div><div style="margin-bottom:10px">${rows.join('')}</div>`)}
+      return `<div class="tgrp"><span class="small tgl">${g}</span><div class="chips" style="margin:0">${foldChips(all,lim,g)}</div></div>`}).filter(Boolean);
+    if(rows.length)out.push(`<div class="fp-tgrps">${rows.join('')}</div>`);
+    else if(tq)out.push(`<div class="small fp-empty">没有匹配的标签</div>`);
+  }
   /* 地点块：只列“当前筛选（案件/标签/成员，不含地点本身）之后”还在的地点；选了地域，就只剩这个地域里的地点。
      再按地域分行（全球 / 全国 / 上海市内 / 外省 / 港澳台 / 境外 / 其他），每行可单独展开；排序沿用 GEO_ORDER，标签用地点简称。 */
   const selRegions=Object.keys(((S.fx||{}).tag)||{}).filter(t=>S.fx.tag[t]>0&&tagBase(t)==='地域');

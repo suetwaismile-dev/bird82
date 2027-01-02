@@ -113,7 +113,7 @@ function secPage(sec){
   if(sec==='contacts')extra=ctTabs();
   if(sec==='cols')extra=`<div class="chips" style="margin-bottom:10px">${['',...S.colList].map(c=>`<button data-col="${esc(c)}" aria-pressed="${S.col===c}">${c?esc(c):'全部专栏'}</button>`).join('')}</div>`;
   if(sec==='calendar')extra=(typeof calView==='function'?calNext()+calView():'');
-  return `<div class="ph${sec==='calendar'?' calph':''}"><h1>${s.n}</h1><p class="desc">${s.d}</p><div class="zz">${s.z}</div>${member()?`<div class="calpin" style="margin-top:10px"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div>
+  return `<div class="ph${sec==='calendar'?' calph':''}"><div class="ph-top"><h1>${s.n}</h1>${member()?`<div class="calpin"><button class="btn ghost" data-pin="${sec}">${pinned(sec)?'★ 已置顶到首页（点一下取消）':'☆ 置顶到首页'}</button></div>`:''}</div><p class="desc">${s.d}</p><div class="zz">${s.z}</div></div>
   ${sec==='calendar'?extra:''}
   <div class="tools"><input class="grow" type="search" id="pq" placeholder="在「${s.n}」里搜索" value="${esc(S.q)}" aria-label="本页搜索">
   <select id="sort" aria-label="排序"><option value="pnew">${sec==='calendar'?'按日期（从近到远）':'最新发布'}</option><option value="pold">最旧发布</option><option value="enew">最新修改</option><option value="eold">最旧修改</option><option value="dnew">按事件日期</option></select>
@@ -324,7 +324,7 @@ const go=p=>{
   /* 6 大板块视图下点到了某个原栏目的快捷入口（如置顶栏目 / 放生日历），直接打开它所在的板块；板块 6 的工具子栏目自动落到对应子 Tab */
   let _sub='';
   if(VIEWMODE==='mod'&&SEC[p]&&typeof MOD_SEC2MOD!=='undefined'&&MOD_SEC2MOD[p]){const m=MOD_SEC2MOD[p];if(m===6&&['contacts','calendar','species'].includes(p))_sub=p;if('mod'+m!==S.page)toast('6 大板块视图：已打开「'+MODS[m-1].n+'」板块');p='mod'+m}
-  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.fpop=false;S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}if(p==='core')S.coreTab='core'}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
+  if(SEC[p])S.fold[SEC[p].b]=false;if(p!==S.page){S.readId=0;S.fpop=false;S.place='';S.topic='';S.stF=null;S.fx={};S.ctab='';S.from='';S.to='';S.mem=[];S.act=[];S.waterDist='';if(/^mod[1-6]$/.test(p)){S.msub=_sub;S.mfOpen=false}else{S.msp='';S.mscene=[];S.mcore=false;S.m3d=false;S.msub='';S.mfOpen=false}if(p==='core')S.coreTab='core'}if(_sub)S.msub=_sub;S.page=p;S.q='';S.col='';render();$('side').classList.remove('on');if(!$('sheet').classList.contains('on'))$('scrim').classList.remove('on');scrollTo(0,0)};
 const find=id=>S.items.find(i=>i.id===+id);
 
 function form(sec,it){
@@ -405,12 +405,12 @@ function form(sec,it){
         const was=it.files.map(f=>f.name),now=v.files.map(f=>f.name),add=now.filter(x=>!was.includes(x)),gone=was.filter(x=>!now.includes(x)),other=ch.filter(k=>k!=='files');
         const w=[other.length?'修改了'+other.flatMap(k=>k==='ex'?exNames(it.ex,v.ex,sec):[({title:'标题',sum:'摘要',body:'正文',src:'来源',place:'地点',d1:'日期',d2:'日期',tags:'标签',vis:'谁能看',anon:'匿名',ex:'字段',links:'关联',lang:'语言',topic:'主题',cols:'专栏',snap:'存档'}[k]||k)]).filter((x,i,a)=>a.indexOf(x)===i).join('、'):'',add.length?'加了附件 '+add.join('、'):'',gone.length?'移除了附件 '+gone.join('、'):'',ch.includes('files')&&!add.length&&!gone.length?'改了附件说明':''].filter(Boolean).join('；');
         Object.assign(it,v);it.ed=at;it.hist.push({by:S.me,at,w})}
-      if(it.id<0)obSave();S.open[it.id]=true;close();render();toast(ch.length?(it.id<0||offline()?'已保存在这台设备上，有网会自动上传':'已保存，修改日期已更新'):'没有改动');if(wantSnap)snapPage(it,true);return}
+      if(it.id<0)obSave();if(typeof openItemDetail==='function')openItemDetail(it.id);else S.open[it.id]=true;close();render();toast(ch.length?(it.id<0||offline()?'已保存在这台设备上，有网会自动上传':'已保存，修改日期已更新'):'没有改动');if(wantSnap)snapPage(it,true);return}
     const n=I(sec,{...v,files:[],by:S.me,at,hist:[{by:S.me,at,w:'添加'}]});
-    const keepLocal=msg=>{n.files=v.files;obNew(n,ups);S.open[n.id]=true;close();render();toast(msg)};
+    const keepLocal=msg=>{n.files=v.files;obNew(n,ups);if(typeof openItemDetail==='function')openItemDetail(n.id);else S.open[n.id]=true;close();render();toast(msg)};
     if(offline()){keepLocal('没网：先存在这台设备上，有网会自动上传');return}
-    let ins=false;try{await insertItem(n);ins=true;n.files=v.files;await upAll(n.id)}catch(err){if(isNetErr(err)){if(!ins){keepLocal('网不好：先存在这台设备上，有网会自动上传');return}n.files=v.files;const rest=ups.filter(([g])=>!g.vers[0].a);if(rest.length)obAdd(n,rest);if(!S.items.includes(n))S.items.push(n);S.open[n.id]=true;close();render();queueSync();toast('资料存上了，附件等网好了自动上传');return}if(ins){n.files=v.files.filter(f=>f.vers[0].a);if(!S.items.includes(n))S.items.push(n);S.open[n.id]=true;close();render();toast('资料已经存上了，但有附件没传上（'+(err.message||err)+'）。打开这条点修改，可以再加附件');return}fail(err);return}
-    S.items.push(n);S.open[n.id]=true;close();render();toast('证据已入档！');if(wantSnap)snapPage(n,true);
+    let ins=false;try{await insertItem(n);ins=true;n.files=v.files;await upAll(n.id)}catch(err){if(isNetErr(err)){if(!ins){keepLocal('网不好：先存在这台设备上，有网会自动上传');return}n.files=v.files;const rest=ups.filter(([g])=>!g.vers[0].a);if(rest.length)obAdd(n,rest);if(!S.items.includes(n))S.items.push(n);if(typeof openItemDetail==='function')openItemDetail(n.id);else S.open[n.id]=true;close();render();queueSync();toast('资料存上了，附件等网好了自动上传');return}if(ins){n.files=v.files.filter(f=>f.vers[0].a);if(!S.items.includes(n))S.items.push(n);if(typeof openItemDetail==='function')openItemDetail(n.id);else S.open[n.id]=true;close();render();toast('资料已经存上了，但有附件没传上（'+(err.message||err)+'）。打开这条点修改，可以再加附件');return}fail(err);return}
+    S.items.push(n);if(typeof openItemDetail==='function')openItemDetail(n.id);else S.open[n.id]=true;close();render();toast('证据已入档！');if(wantSnap)snapPage(n,true);
   };
 }
 

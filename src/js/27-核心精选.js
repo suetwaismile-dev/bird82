@@ -86,5 +86,5 @@ if(typeof document!=='undefined')document.addEventListener('click',e=>{
   if(e.target.closest('button,a,input,select,textarea,summary,label,details,mark,.ibody,.ac-ft,.ac-dl'))return;
   const sel=typeof getSelection==='function'?String(getSelection()):'';if(sel)return;
   const id=+row.dataset.id;if(!id)return;
-  S.open[id]=!S.open[id];render();
+  if(typeof toggleItem==='function')toggleItem(id);else{S.open[id]=!S.open[id];render()}
 });

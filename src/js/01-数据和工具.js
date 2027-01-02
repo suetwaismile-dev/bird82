@@ -225,34 +225,9 @@ function bodyHTML(it){
   ${vis.length?`<div><div class="sec">划线备注 ${vis.length} 条${vis.length<it.notes.length?`（另有 ${it.notes.length-vis.length} 条被筛选隐藏）`:''}</div><div class="notes">${vis.slice().sort((x,y)=>x.s-y.s).map(n=>`<div class="note" id="note-${it.id}-${n.id}">${FLBL(it,nf(n))?`<span class="small">在「${esc(FLBL(it,nf(n)))}」上：</span>`:''}<q data-jn="${it.id}:${n.id}" role="button" tabindex="0" title="跳到原文这一处">${esc(n.q)}</q><span class="k">${esc(n.k)}</span>${adot(n.by,it)}<b>${esc(anm(n.by,it))}</b> <span class="small">${esc(n.at)}</span>${member()&&(n.by===S.me||ADMIN.includes(S.me))?`<span style="float:right">${n.by===S.me?`<button class="exp" type="button" data-ne="${it.id}:${n.id}">修改</button> `:''}<button class="exp" type="button" data-dn="${it.id}:${n.id}">删除</button></span>`:''}<div>${mt(n.t)}</div>${n.rep.filter(x=>memOK(x.by,it)).map(r=>`<div class="rep">${adot(r.by,it)}<b>${esc(anm(r.by,it))}</b> <span class="small">${esc(r.at)}</span><div>${mt(r.t)}</div></div>`).join('')}${member()?`<form class="cin" data-rp="${it.id}:${n.id}" style="margin-top:6px"><input type="text" id="rp-${it.id}-${n.id}" placeholder="回复这条划线，可以 @名字" aria-label="回复划线"><button class="btn ghost">回复</button></form>`:''}</div>`).join('')}</div></div>`:''}`;
 }
 
-function itemHTML(it){
-  const s=SEC[it.sec],o=S.open[it.id];
-  /* 案卷夹卡片：左上角栏目抽签，右上角回形针（收藏），底边右侧档案袋口袋（下载附件），修改删除收进底栏的“···” */
-  const days=it.sec==='calendar'&&it.d1?(()=>{const d=Math.round((new Date(it.d1+'T12:00')-new Date(today()+'T12:00'))/864e5);return Number.isFinite(d)?(d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'):''})():'';
-  const no=it.id>0?'No.'+String(it.id).padStart(4,'0'):'待上传';
-  const nc=it.cmts.filter(c=>memOK(c.by,it)).length,nn=it.notes.filter(n=>memOK(n.by,it)||(n.rep||[]).some(x=>memOK(x.by,it))).length;
-  const cnt=[nc?'留言 '+nc:'',nn?'划线 '+nn:''].filter(Boolean).join(' · ');
-  const meta=[esc(author(it)),esc(it.d1?(it.d1+(it.d2&&it.d2!==it.d1?' 至 '+it.d2:'')):it.at.slice(0,10)),plc(it)?esc(plc(it)):'',cnt].filter(Boolean).join(' · ');
-  const menu=[`<button type="button" data-tog="${it.id}">${o?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',it.id>0?`<button type="button" data-link="${it.id}">复制网址</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${ADMIN.includes(S.me)&&it.id>0?`<button type="button" data-mv="${it.id}">移到别的栏目</button>`:''}${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
-  const nf=it.files.length;
-  const xref=SEC[S.page]&&S.page!==it.sec&&!isWaterSite(it);
-  /* 核心精选简报页：第一行改成「等宽编号 + 地区/原栏目小字 + 物证小标」，其余卡片逻辑完全复用 */
-  const corePageTab=S.page==='core';
-  const coreReg=corePageTab?String(plc(it)||(it.ex&&it.ex.region)||'').trim():'';
-  const evb=typeof evBadgeHTML==='function'?evBadgeHTML(it,corePageTab):'';
-  const coreMeta=[coreReg,s.n].filter(Boolean).join(' · ');
-  const tabTxt=corePageTab?`<span class="cr-no">${no}</span>${coreMeta?`<span class="cr-meta">${esc(coreMeta)}</span>`:''}${evb}`:`${evb}${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}`;
-  /* 已显示 ★ 核心理由 红条的条目：摘要只留第一个 —— 之前的客观事实，避免和红条重复；普通条目保持完整摘要 */
-  const cbar=typeof coreBarHTML==='function'?coreBarHTML(it):'';
-  const sumCut=s=>{const k=s.indexOf('——');return k>0?s.slice(0,k).replace(/[\s，,；;：:]+$/,''):s};
-  return `<article class="item ac${nf?' hasdl':''}${o?' open':''}" data-id="${it.id}"><div class="ac-tab">${tabTxt}</div><div class="ihead ac-hd">
-  <div class="ac-r1"><button class="ttl" data-tog="${it.id}" aria-expanded="${!!o}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>${days?`<span class="ac-stamp">${days}</span>`:''}${member()?`<button class="ac-clip${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'别上回形针＝收藏'}" aria-label="收藏"><svg viewBox="0 0 26 52" aria-hidden="true"><path d="M9 40V12a5 5 0 0 1 10 0v26a8 8 0 0 1-16 0V16"/></svg></button>`:''}</div>
-  ${cbar}
-  ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',cbar?sumCut(it.sum):it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(cbar?sumCut(sumOf(it)):sumOf(it))}</div>`:'')}
-  <div class="ac-ft">${tagsHTML(it,s)}<span class="ac-sp"></span><span class="ac-meta">${meta}</span>${menu?`<details class="imenu"><summary class="ac-more" title="更多" aria-label="更多操作">···</summary><div class="imenu-pop">${menu}</div></details>`:''}</div></div>
-  ${nf?`<button class="ac-dl" data-vw="${it.id}:0" title="${nf===1?'打开 '+esc(it.files[0].name):'打开附件（'+nf+' 个），也能下载'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>附件${nf>1?' ×'+nf:''}</button>`:''}
-  ${o?`<div class="ibody">
-   ${it.lang&&it.lang!=='zh'&&it.body?`<div><button class="btn ghost" data-tr="${it.id}">${S.tr[it.id]?'收起翻译':'翻译成中文'}</button>${S.tr[it.id]?`<div class="note" style="margin-top:8px"><div class="small">机器翻译，引用时以原文为准</div><div class="txt">${esc(it.tr||'')}</div></div>`:''}</div>`:''}
+function itemDetailHTML(it){
+  const s=SEC[it.sec];
+  return `${it.lang&&it.lang!=='zh'&&it.body?`<div><button class="btn ghost" data-tr="${it.id}">${S.tr[it.id]?'收起翻译':'翻译成中文'}</button>${S.tr[it.id]?`<div class="note" style="margin-top:8px"><div class="small">机器翻译，引用时以原文为准</div><div class="txt">${esc(it.tr||'')}</div></div>`:''}</div>`:''}
    ${it.sec==='law'&&it.body?`<div><button class="btn ghost" data-cite="${it.id}">复制引用</button></div>`:''}
    <dl>${s.ex.map(([k,l])=>it.ex[k]!==undefined&&(it.ex[k]||k==='done')?`<dt>${l}</dt>${hlOK(k)?`<dd class="txt" data-body="${it.id}" data-f="ex:${k}">${hl(it,'ex:'+k,it.ex[k])}</dd>`:`<dd class="txt">${esc(exVal(k,it.ex[k]))}</dd>`}`:'').join('')}</dl>
    ${bodyHTML(it)}
@@ -265,8 +240,37 @@ function itemHTML(it){
    <div><div class="sec">感想和留言</div><div style="display:grid;gap:6px">${it.cmts.filter(c=>memOK(c.by,it)).map(c=>`<div class="cm">${adot(c.by,it)}<b>${esc(anm(c.by,it))}</b><span>${esc(c.at)}${c.ed?' · 改过':''}</span>${member()&&(c.by===S.me||ADMIN.includes(S.me))?`<span style="float:right">${c.by===S.me?`<button class="exp" type="button" data-ce="${it.id}:${c.id}">修改</button> `:''}<button class="exp" type="button" data-cd="${it.id}:${c.id}">删除</button></span>`:''}<div>${mt(c.t)}</div></div>`).join('')||`<div class="small">${S.mem.length&&it.cmts.length?'筛选的成员没有留言':'还没有留言'}</div>`}</div>
    ${member()?`<form class="cin" data-cm="${it.id}" style="margin-top:6px"><input type="text" id="cm-${it.id}" placeholder="写感想或评价，@名字 可以提醒组员" aria-label="写留言"><button class="btn acc">发送</button></form>`:''}</div>
    ${edits(it).length?`<details ${S.mem.length?'open':''}><summary class="small">修改记录 ${edits(it).length} 条${S.mem.length?'（颜色区分每个人，没选的人变淡）':''}</summary><ul class="hist">${edits(it).slice().reverse().map(h=>`<li style="border-left:3px solid ${pc(isAnonBy(h.by,it)?'':h.by)};margin-left:-2px;${memOK(h.by,it)?'':'opacity:.35'}">${adot(h.by,it)}${esc(anm(h.by,it))} ${esc(h.w)}<div class="t">${esc(h.at)}</div></li>`).join('')}</ul></details>`:'<div class="small">还没有人修改过</div>'}
-   ${member()?`<div style="display:flex;gap:8px;flex-wrap:wrap">${it.sec==='todo'?`<button class="btn ghost" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:''}<button class="btn lineb" data-edit="${it.id}">修改</button>${it.id>0?`<button class="btn ghost" data-vers="${it.id}">旧版本</button>`:''}${canMng(it)?`<button class="btn ghost" data-del="${it.id}">删除</button>`:''}</div>`:''}
-  </div>`:''}</article>`;
+   ${member()?`<div style="display:flex;gap:8px;flex-wrap:wrap">${it.sec==='todo'?`<button class="btn ghost" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:''}<button class="btn lineb" data-edit="${it.id}">修改</button>${it.id>0?`<button class="btn ghost" data-vers="${it.id}">旧版本</button>`:''}${canMng(it)?`<button class="btn ghost" data-del="${it.id}">删除</button>`:''}</div>`:''}`;
+}
+
+function itemHTML(it){
+  const s=SEC[it.sec],dr=typeof useRDrawer==='function'&&typeof isDrawerPage==='function'&&useRDrawer()&&isDrawerPage();
+  const o=dr?false:!!S.open[it.id],rd=dr&&S.readId===it.id,exp=dr?rd:o;
+  /* 案卷夹卡片：左上角栏目抽签，右上角回形针（收藏），底边右侧档案袋口袋（下载附件），修改删除收进底栏的“···” */
+  const days=it.sec==='calendar'&&it.d1?(()=>{const d=Math.round((new Date(it.d1+'T12:00')-new Date(today()+'T12:00'))/864e5);return Number.isFinite(d)?(d>0?'还有 '+d+' 天':d===0?'就是今天':'已过 '+(-d)+' 天'):''})():'';
+  const no=it.id>0?'No.'+String(it.id).padStart(4,'0'):'待上传';
+  const nc=it.cmts.filter(c=>memOK(c.by,it)).length,nn=it.notes.filter(n=>memOK(n.by,it)||(n.rep||[]).some(x=>memOK(x.by,it))).length;
+  const cnt=[nc?'留言 '+nc:'',nn?'划线 '+nn:''].filter(Boolean).join(' · ');
+  const meta=[esc(author(it)),esc(it.d1?(it.d1+(it.d2&&it.d2!==it.d1?' 至 '+it.d2:'')):it.at.slice(0,10)),plc(it)?esc(plc(it)):'',cnt].filter(Boolean).join(' · ');
+  const menu=[`<button type="button" data-tog="${it.id}">${exp?'收起详情':'展开详情'}</button>`,member()&&it.sec==='todo'?`<button type="button" data-done="${it.id}">${it.ex.done?'标为未完成':'标为完成'}</button>`:'',it.sec==='law'&&it.body?`<button type="button" data-cite="${it.id}">复制引用</button>`:'',it.id>0?`<button type="button" data-link="${it.id}">复制网址</button>`:'',member()?`<button type="button" data-edit="${it.id}">修改</button>${ADMIN.includes(S.me)&&it.id>0?`<button type="button" data-mv="${it.id}">移到别的栏目</button>`:''}${canMng(it)?`<button type="button" class="dang" data-del="${it.id}">删除</button>`:''}`:''].join('');
+  const nf=it.files.length;
+  const xref=SEC[S.page]&&S.page!==it.sec&&!isWaterSite(it);
+  /* 核心精选简报页：第一行改成「等宽编号 + 地区/原栏目小字 + 物证小标」，其余卡片逻辑完全复用 */
+  const corePageTab=S.page==='core';
+  const coreReg=corePageTab?String(plc(it)||(it.ex&&it.ex.region)||'').trim():'';
+  const evb=typeof evBadgeHTML==='function'?evBadgeHTML(it,corePageTab):'';
+  const coreMeta=[coreReg,s.n].filter(Boolean).join(' · ');
+  const tabTxt=corePageTab?`<span class="cr-no">${no}</span>${coreMeta?`<span class="cr-meta">${esc(coreMeta)}</span>`:''}${evb}`:`${evb}${esc(isWaterSite(it)?'适宜放生水域':s.n)} · ${no}${xref?' · 跨栏目引用':''}`;
+  /* 已显示 ★ 核心理由 红条的条目：摘要只留第一个 —— 之前的客观事实，避免和红条重复；普通条目保持完整摘要 */
+  const cbar=typeof coreBarHTML==='function'?coreBarHTML(it):'';
+  const sumCut=s=>{const k=s.indexOf('——');return k>0?s.slice(0,k).replace(/[\s，,；;：:]+$/,''):s};
+  return `<article class="item ac${nf?' hasdl':''}${o?' open':''}${rd?' reading':''}" data-id="${it.id}"><div class="ac-tab">${tabTxt}</div><div class="ihead ac-hd">
+  <div class="ac-r1"><button class="ttl" data-tog="${it.id}" aria-expanded="${exp}">${it.sec==='todo'?(it.ex.done?'✓ ':'○ '):''}${esc(it.title)}</button>${days?`<span class="ac-stamp">${days}</span>`:''}${member()?`<button class="ac-clip${starred(it.id)?' on':''}" data-star="${it.id}" aria-pressed="${starred(it.id)}" title="${starred(it.id)?'已收藏，点一下取消':'别上回形针＝收藏'}" aria-label="收藏"><svg viewBox="0 0 26 52" aria-hidden="true"><path d="M9 40V12a5 5 0 0 1 10 0v26a8 8 0 0 1-16 0V16"/></svg></button>`:''}</div>
+  ${cbar}
+  ${it.sum?`<div class="sum" data-body="${it.id}" data-f="sum">${hl(it,'sum',cbar?sumCut(it.sum):it.sum)}</div>`:(sumOf(it)?`<div class="sum"><span class="small" title="没写摘要，从正文自动挑的句子">自动摘要：</span>${esc(cbar?sumCut(sumOf(it)):sumOf(it))}</div>`:'')}
+  <div class="ac-ft">${tagsHTML(it,s)}<span class="ac-sp"></span><span class="ac-meta">${meta}</span>${menu?`<details class="imenu"><summary class="ac-more" title="更多" aria-label="更多操作">···</summary><div class="imenu-pop">${menu}</div></details>`:''}</div></div>
+  ${nf?`<button class="ac-dl" data-vw="${it.id}:0" title="${nf===1?'打开 '+esc(it.files[0].name):'打开附件（'+nf+' 个），也能下载'}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14"/></svg>附件${nf>1?' ×'+nf:''}</button>`:''}
+  ${o?`<div class="ibody">${itemDetailHTML(it)}</div>`:''}</article>`;
 }
 
 /* 筛选面板已改为工具栏「筛选 ▾」按钮 + 浮层（见 28-筛选浮层.js）；

@@ -1,0 +1,61 @@
+/* ===== 6a 置顶按钮同行右对齐 + 桌面端右侧滑出阅读抽屉（仅 >820px 生效） ===== */
+/* 6a：栏目标题与「☆ 置顶到首页」同一行左右对齐（兼容 14-日历优化.css 的 .calph） */
+.ph-top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.ph-top h1{margin:0;flex:1 1 auto}
+.ph-top .calpin{position:static!important;margin:0!important;flex:none}
+
+/* 桌面端阅读抽屉：z-index: 6（严格低于 .scrim:7 / .sheet:9 / #hlBtn:11 / .toast:12 / .atbox:60 / .fpop:70） */
+:root{--rdw:clamp(430px,42vw,560px)}
+.rdrawer{position:fixed;top:0;right:0;bottom:0;z-index:6;width:var(--rdw);max-width:calc(100vw - 260px);background:var(--card);color:var(--ink);border-left:1px solid var(--line);box-shadow:-10px 0 28px rgba(0,0,0,.14);display:flex;flex-direction:column;transform:translateX(104%);transition:transform .2s ease}
+.rdrawer.on{transform:none}
+.rdrawer[hidden]{display:none}
+@media(prefers-reduced-motion:reduce){.rdrawer{transition:none}}
+
+/* 抽屉打开时隐藏右下角 #fabg，避免挡住抽屉底部的留言输入框 */
+body.rdrawer-on #fabg{display:none!important}
+
+/* >=1140px 宽屏：抽屉打开时给主内容与顶栏留出右侧空间，左侧卡片完整可见不被遮挡 */
+@media(min-width:1140px){
+  body.rdrawer-on main{max-width:none;padding-right:calc(var(--rdw) + 20px)}
+  body.rdrawer-on header.bar{padding-right:calc(var(--rdw) + 20px);flex-wrap:nowrap}
+  body.rdrawer-on header.bar .gsearch{flex:1 1 120px;min-width:120px}
+}
+
+/* 左侧正在阅读的卡片高亮（不改动原卡片字体、万字夹、黑底抽签与附件口袋） */
+article.item.ac.reading{border-color:var(--acc);box-shadow:0 0 0 2px color-mix(in srgb,var(--acc) 22%,transparent)}
+.core-page article.item.ac.reading{background:light-dark(#FEF6F5,color-mix(in srgb,var(--acc) 14%,var(--card)));box-shadow:inset 3px 0 0 var(--acc)}
+
+/* 抽屉顶部栏：黑底栏目编号牌 + 位置计数 + 上/下一条 + 收藏 + 关闭 */
+.rd-hd{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--card)}
+.rd-hl{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto}
+.rd-tab{display:inline-flex;align-items:center;gap:4px;max-width:100%;padding:3px 9px;border-radius:6px;background:var(--ink);color:var(--bg);font-size:12px;font-weight:600;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rd-tab .ac-ev{margin-right:2px}
+.rd-cnt{flex:none;font-size:12px;color:var(--mut);font-variant-numeric:tabular-nums;white-space:nowrap}
+.rd-acts{flex:none;display:flex;align-items:center;gap:4px}
+.rd-btn{display:inline-grid;place-items:center;min-width:32px;height:32px;padding:0 7px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);font-size:15px;line-height:1;cursor:pointer}
+.rd-btn:hover:not(:disabled){background:var(--soft);border-color:var(--mut)}
+.rd-btn:disabled{opacity:.35;cursor:not-allowed}
+.rd-star.on{color:var(--acc);border-color:var(--acc);background:var(--accs)}
+.rd-close{font-size:18px}
+
+/* 抽屉主体区：独立滚动，复用原站正文与详情样式 */
+.rd-body{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:16px 18px 28px;display:grid;gap:10px;align-content:start}
+.rd-ttl{margin:0;font-size:19px;font-weight:700;line-height:1.4;color:var(--ink)}
+.rd-meta{font-size:12.5px;color:var(--mut);line-height:1.5}
+.rd-tags{margin-top:-2px}
+.rd-body .corebar{margin:2px 0;padding:6px 10px;border-left:3px solid var(--acc);border-radius:0 6px 6px 0;background:light-dark(#FEF6F5,color-mix(in srgb,var(--acc) 14%,var(--card)));font-size:13.5px;line-height:1.55}
+.rd-body .corebar b{color:var(--acc)}
+.rd-sum{font-size:14.5px;line-height:1.65;color:var(--ink);padding:8px 11px;border-radius:10px;background:var(--soft)}
+.rd-detail{border-top:1px solid var(--line);margin-top:4px;padding:14px 0 0;background:transparent}
+.rd-detail .cin{display:flex;gap:6px}
+.rd-detail .cin input{flex:1 1 auto;min-width:0}
+
+/* <=820px 手机/窄屏与打印：彻底隐藏抽屉，完全保持原逻辑 */
+@media(max-width:820px){
+  .rdrawer{display:none!important}
+  body.rdrawer-on #fabg{display:flex!important}
+}
+@media print{
+  .rdrawer{display:none!important}
+  body.rdrawer-on main,body.rdrawer-on header.bar{padding-right:0!important}
+}
